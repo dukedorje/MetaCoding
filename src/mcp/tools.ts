@@ -1,3 +1,4 @@
+import { lookupSummary } from "./source-lookup";
 // MCP tool implementations.
 //
 // Pure functions over a Store. server.ts wires them into the MCP SDK;
@@ -403,6 +404,19 @@ export interface ToolDescription {
 
 export const TOOL_DESCRIPTIONS: ToolDescription[] = [
   {
+    name: "source_lookup",
+    summary: lookupSummary,
+    input_schema: {
+      type: "object", required: ["term", "repo_commit_sha"],
+      properties: {
+        term: { type: "string", minLength: 1, maxLength: 256 },
+        role: { enum: ["call", "declaration", "identifier", "string"] },
+        repo_commit_sha: { type: "string" }, directory: { type: "string" },
+        limit: { type: "integer", minimum: 1, maximum: 50, default: 12 },
+      },
+    },
+  },
+  {
     name: "graph_callers",
     summary: "Find symbols that call or reference the given symbol (incoming CALLS/REFERENCES edges). Convenience wrapper over graph_neighbors. Useful for 'who depends on this'. Pass repo_commit_sha to scope to one indexed snapshot.",
     input_schema: {
@@ -595,7 +609,7 @@ function indexStateHint(state: IndexState): string {
       `⚠ INDEX FITNESS NOT ESTABLISHED${bad ? ` (${bad})` : " (no index-health record beside this graph)"}. ` +
       "Graph tools REFUSE empty results here rather than returning [] — an empty answer from an " +
       "unfit graph is indistinguishable from an empty answer from a fit one (bead MetaCoding-hy6.16). " +
-      "Fix: metacoding index . --scip"
+      "For pinned TS/JS syntax leads use source_lookup. To rebuild the graph: metacoding index . --scip"
     );
   }
   if (!state.indexed) {

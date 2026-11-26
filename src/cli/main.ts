@@ -14,6 +14,7 @@ import { basename, join, resolve } from "node:path";
 import { Store } from "../store";
 import { serveMcp } from "../mcp/server";
 import { resolveScipBin, type ScipLanguage } from "../scip";
+import { lookupScip } from "../scip/lookup";
 import { currentGitBranch } from "./branch";
 import { resolveDataDir } from "./data-dir";
 import { runExport } from "./export";
@@ -89,6 +90,7 @@ Usage:
   metacoding serve             [--data-dir <dir>] [--workspace <path>]
   metacoding status [path]     [--data-dir <dir>] [--workspace <path>] [--json]
   metacoding query <cypher>    [--data-dir <dir>]
+  metacoding lookup-scip <part.scip> <short-name-or-full-symbol> [--limit 1..100]
   metacoding export <out-dir>  [--data-dir <dir>]
   metacoding doctor
   metacoding install-skill     [--dir <skills-root>]
@@ -554,6 +556,12 @@ async function main(): Promise<void> {
       return cmdIndexAll(args);
     case "status":
       return cmdStatus(args);
+    case "lookup-scip": {
+      const [artifact, symbol] = args.positional;
+      if (!artifact || !symbol || args.positional.length !== 2) usage();
+      console.log(JSON.stringify(lookupScip(artifact, symbol, Number(args.flags.limit ?? 12))));
+      return;
+    }
     case "query":
       return cmdQuery(args);
     case "watch":
