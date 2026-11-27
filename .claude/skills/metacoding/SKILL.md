@@ -41,6 +41,14 @@ live tool list with exact input schemas, plus the valid `edge_kinds` /
 `token_kinds`. The surface evolves; `describe_api` is authoritative (a drift
 guard keeps it in sync with the live registrations).
 
+### Pinned TypeScript and JavaScript discovery
+
+Read a known Git blob and range directly. For a literal registration or uniquely named operation, start with a scoped Git search or `source_lookup` at the required commit. Use compiler references when an import has a different local spelling, several declarations have the same name, or you need to follow a declaration across files.
+
+Prepare one package with `metacoding index-package <workspace> <package-directory> --commit <sha>`, using the same data directory as the MCP server. Inspect the receipt for coverage and missing files. Repeating the command reuses its local cache. A package build leaves the whole-repository graph's fitness status unchanged.
+
+Call `package_references` with the SHA, package directory, declaration file and one-based line, using `limit: 3` for the first page. Supply `column_utf16` for an ambiguous declaration. Each hit identifies its spelling, role, blob, enclosing function when present, and a source excerpt. Read the consequential caller or helper next. A manifest reference can establish registration; the dispatcher body is needed to establish forwarding. Page using `next_offset` when the next edge remains unresolved. Search beyond the package separately for dynamic or external consumers.
+
 ### If the `metacoding` tools aren't connected
 
 The server ships on npm as `@identikey/metacoding`. It's a [Bun](https://bun.sh)
