@@ -193,6 +193,12 @@ shared across all worktrees of the same project. `metacoding index` prints
 the resolved `dataDir` in its JSON output. `--workspace` (for `serve`)
 defaults to `.`.
 
+### Navigate one package at a pinned revision
+
+Run `metacoding index-package . src/packages/example --commit <sha>` to build a TypeScript/JavaScript package in a private checkout. The command returns its artifact path, Git revision, compiler version and document coverage. Repeating it reuses the cache. Supply the same workspace and data directory to the MCP server. Use `--force` to rebuild.
+
+Use `source_lookup` to locate a declaration, then pass its repository-relative file, one-based line, package directory and commit to `package_references`. The result follows the compiler identity through renamed imports and includes use-site spellings, locations, enclosing functions and pinned excerpts. Use `column_utf16` to select among declarations on one line, and `next_offset` to request another page. References cover indexed global symbols in that package. Dynamic dispatch, untracked dependencies and callers in other packages require further investigation.
+
 ### From a clone (hacking on MetaCoding itself)
 
 ```bash

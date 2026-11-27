@@ -14,6 +14,7 @@ import { basename, join, resolve } from "node:path";
 import { Store } from "../store";
 import { serveMcp } from "../mcp/server";
 import { resolveScipBin, type ScipLanguage } from "../scip";
+import { buildPackage } from "../scip/package-index";
 import { lookupScip } from "../scip/lookup";
 import { currentGitBranch } from "./branch";
 import { resolveDataDir } from "./data-dir";
@@ -90,6 +91,7 @@ Usage:
   metacoding serve             [--data-dir <dir>] [--workspace <path>]
   metacoding status [path]     [--data-dir <dir>] [--workspace <path>] [--json]
   metacoding query <cypher>    [--data-dir <dir>]
+  metacoding index-package <workspace> <package-dir> --commit <sha> [--data-dir <dir>] [--force]
   metacoding lookup-scip <part.scip> <short-name-or-full-symbol> [--limit 1..100]
   metacoding export <out-dir>  [--data-dir <dir>]
   metacoding doctor
@@ -556,6 +558,13 @@ async function main(): Promise<void> {
       return cmdIndexAll(args);
     case "status":
       return cmdStatus(args);
+    case "index-package": {
+      const [workspace, directory] = args.positional;
+      if (!workspace || !directory || !args.flags.commit || args.positional.length !== 2) usage();
+      const dataDir = await resolveDataDir(resolve(workspace), args.flags["data-dir"]);
+      console.log(JSON.stringify(buildPackage(workspace, dataDir, args.flags.commit, directory, args.flags.force === "true")));
+      return;
+    }
     case "lookup-scip": {
       const [artifact, symbol] = args.positional;
       if (!artifact || !symbol || args.positional.length !== 2) usage();

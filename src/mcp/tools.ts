@@ -1,3 +1,4 @@
+import { referencesSummary } from "../scip/package-index";
 import { lookupSummary } from "./source-lookup";
 // MCP tool implementations.
 //
@@ -403,6 +404,18 @@ export interface ToolDescription {
 }
 
 export const TOOL_DESCRIPTIONS: ToolDescription[] = [
+  {
+    name: "package_references",
+    summary: referencesSummary,
+    input_schema: {
+      type: "object", required: ["repo_commit_sha", "directory", "file", "line"],
+      properties: {
+        repo_commit_sha: { type: "string" }, directory: { type: "string" }, file: { type: "string" },
+        line: { type: "integer", minimum: 1 }, column_utf16: { type: "integer", minimum: 1 },
+        offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 50 },
+      },
+    },
+  },
   {
     name: "source_lookup",
     summary: lookupSummary,

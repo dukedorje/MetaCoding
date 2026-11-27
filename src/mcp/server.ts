@@ -6,6 +6,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
+import { packageReferences, referencesSchema, referencesSummary } from "../scip/package-index";
 import { lookupSchema, lookupSummary, sourceLookup } from "./source-lookup";
 import { Store } from "../store";
 import { LspService } from "../lsp";
@@ -111,6 +112,14 @@ export async function serveMcp(opts: ServeOpts): Promise<void> {
   const TOKEN_KIND = z.enum([
     "literal", "identifier", "comment", "annotation_arg", "config_value",
   ]);
+
+  server.registerTool(
+    "package_references",
+    { description: referencesSummary, inputSchema: referencesSchema },
+    async args => ({
+      content: [{ type: "text", text: JSON.stringify(await packageReferences(opts.workspace, opts.dataDir, args)) }],
+    }),
+  );
 
   server.registerTool(
     "source_lookup",
