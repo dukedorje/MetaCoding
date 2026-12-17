@@ -4,7 +4,7 @@
   "description": "A local-first code-graph for AI coding agents. SCIP + LSP + Tree-sitter + FTS5 into an embedded graph, served over MCP.",
   "type": "module",
   "license": "MIT",
-  "author": "identikey",
+  "author": "World Tree Network Foundation <duke@worldtree.io>",
   "homepage": "https://github.com/WorldTreeNetwork/MetaCoding#readme",
   "repository": {
     "type": "git",

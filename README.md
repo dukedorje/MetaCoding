@@ -284,7 +284,11 @@ Design docs are the prose source of truth:
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 World Tree Network
+Foundation. MetaCoding is a local-first dev tool (not a network
+service); MIT is the Foundation's license for consumer / client
+artifacts. The npm scope `@identikey/metacoding` is a historical
+package name, not the copyright holder.
 
 ---
 
