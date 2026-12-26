@@ -1,22 +1,39 @@
-ok bounded charge is cap+1 on a long refusal
-ok hidden-full charge matches bounded
-ok hidden-full visits every cell
-ok exact fuel takes under ordinary accounting
-ok one-unit skew refuses the same charge and fuel
-ok skew does not change the charge or the cells visited
-ok one under budget still takes
-ok one over budget still refuses
-ok identity charges agree
-ok identity visits agree
-ok timed hidden-full charge still matches
-ok timed hidden-full visits the whole list
-ok hidden-full median is slower than ordinary
-ok timed decisions disagree at exact fuel
-ok exact-budget skew stays within 10x on this timer
-bounded charge=17 visits=17
-hidden charge=17 visits=200000
-identity median ns 416 416 range 375-500 375-417
-hidden median ns 4498875 range 4431041-4883583
-decide ordinary take 125ns skew refuse 84ns ratio 1.49
-protocol warmup=2 rounds=7 n=200000 cap=16 fuel=17
-ok
+pin 3122521938cc8c953b0915eb0a52740af8a836f3
+lean Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+ok arith-16
+ok arith-200
+ok step-16
+ok step-200
+ok step-big
+ok within-cap16-on-200
+ok within-cap17-on-200
+ok within-cap16-on-big
+ok within-cap17-on-big
+ok wrong-cap-admits-big
+ok fuel-cap-refuses-big
+ok exact-budget-admits
+ok neighbor-refuses
+ok agree-refuse-big
+ok agree-exact
+ok agree-neighbor
+ok agree-empty
+ok agree-fuel0
+ok unbounded-same-charge
+ok unbounded-more-visits
+ok result-only-misses-unbounded
+ok visits-catch-unbounded
+ok unit-low-long-both-refuse
+ok unit-low-exact-both-admit
+ok unit-low-neighbor-detected
+ok unit-high-exact-detected
+note shape-big-17 22
+note shape-left-big-17 22
+note credit-left-big 50
+note shape-exact 11
+note shape-left-exact 11
+note credit-left-exact 999965
+note shape-neighbor 22
+note shape-empty 11
+note credit-left-empty 999997
+c-files-mentioning-stepCostWithin 4
+audit-ok
