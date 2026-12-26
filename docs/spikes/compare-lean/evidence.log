@@ -1,0 +1,34 @@
+Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+'stream_batch' depends on axioms: [propext]
+'decode_stream' depends on axioms: [propext]
+'collapse_confuses' does not depend on any axioms
+'batch_separates' does not depend on any axioms
+'sent_separates' does not depend on any axioms
+'reference_pointwise' depends on axioms: [propext]
+'reference_csimp_proof' depends on axioms: [propext, Quot.sound]
+----- l_caller (csimp) -----
+LEAN_EXPORT lean_object* l_caller(lean_object* v_xs_150_){
+_start:
+{
+lean_object* v___x_151_; 
+v___x_151_ = l_sentBody(v_xs_150_);
+return v___x_151_;
+}
+----- l_callerPlain (no csimp) -----
+LEAN_EXPORT lean_object* l_callerPlain(lean_object* v_xs_154_){
+_start:
+{
+lean_object* v___x_155_; 
+v___x_155_ = l_referencePlain(v_xs_154_);
+return v___x_155_;
+}
+----- l_reference (exported body, not the caller) -----
+LEAN_EXPORT lean_object* l_reference(lean_object* v_xs_146_){
+_start:
+{
+lean_object* v___x_147_; 
+v___x_147_ = l_streamBody(v_xs_146_);
+return v___x_147_;
+}
+c-file: /tmp/compare-lean-build/Compare.c
+workdir: /Users/dukejones/work/WorldTree/MetaCoding/docs/spikes/compare-lean
