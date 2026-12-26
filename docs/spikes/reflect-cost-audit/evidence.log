@@ -1,0 +1,22 @@
+ok bounded charge is cap+1 on a long refusal
+ok hidden-full charge matches bounded
+ok hidden-full visits every cell
+ok exact fuel takes under ordinary accounting
+ok one-unit skew refuses the same charge and fuel
+ok skew does not change the charge or the cells visited
+ok one under budget still takes
+ok one over budget still refuses
+ok identity charges agree
+ok identity visits agree
+ok timed hidden-full charge still matches
+ok timed hidden-full visits the whole list
+ok hidden-full median is slower than ordinary
+ok timed decisions disagree at exact fuel
+ok exact-budget skew stays within 10x on this timer
+bounded charge=17 visits=17
+hidden charge=17 visits=200000
+identity median ns 416 416 range 375-500 375-417
+hidden median ns 4498875 range 4431041-4883583
+decide ordinary take 125ns skew refuse 84ns ratio 1.49
+protocol warmup=2 rounds=7 n=200000 cap=16 fuel=17
+ok
