@@ -1,0 +1,31 @@
+lean-version:
+Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+'tick_comm' does not depend on any axioms
+'step_agree' depends on axioms: [propext, Quot.sound]
+'wrong_translation_fails' does not depend on any axioms
+'hidden_tick_differs' does not depend on any axioms
+----- caller (csimp of stepBits) -----
+LEAN_EXPORT uint8_t l_caller(uint8_t v_p_262_){
+_start:
+{
+uint8_t v___x_263_; 
+v___x_263_ = l_stepPhase(v_p_262_);
+return v___x_263_;
+}
+----- callerPlain (stepBitsPlain, no csimp) -----
+LEAN_EXPORT uint8_t l_callerPlain(uint8_t v_p_268_){
+_start:
+{
+uint8_t v___x_269_; 
+v___x_269_ = l_stepBitsPlain(v_p_268_);
+return v___x_269_;
+}
+lean-seconds: 0
+src/Lib.antt: 35 declaration(s) admitted, 0 rejected, 0 with holes
+src/Lib.antt: 35 declaration(s) admitted, 0 rejected, 0 with holes
+antt-project.json: library `proof-boundary`: 1 module(s), 35 declaration(s) admitted, 0 not, with 10 module(s) of its dependencies (10 elaborated)
+antt-project.json: 1 library checked together: 1 module(s), 35 declaration(s) admitted, 0 not, in 0.17 s
+antt-seconds: 1
+mutant-exit: 1
+mutant/src/Lib.antt:28:16: TypeMismatch: in `false-comm`: expected type `toSwap (tickP p) ≡ tickB (toSwap p)`, but this has type `toSwap (tickP p) ≡ toSwap (tickP p)`
+scratch: (temporary directory, not kept)

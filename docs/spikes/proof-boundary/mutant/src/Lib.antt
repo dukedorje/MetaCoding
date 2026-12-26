@@ -1,0 +1,28 @@
+-- Negative control. Swapped bit weights do not commute with tickB.
+-- The checker must reject false-comm.
+from std.Bool use Bool, false, true
+from std.Path use refl, ◌≡◌
+
+pub data Phase : Type 0 where
+  p0 p1 p2 p3 : Phase
+
+abbrev pub tickP : Phase → Phase
+tickP p0 = p1
+tickP p1 = p2
+tickP p2 = p3
+tickP p3 = p0
+
+abbrev pub tickB : Bool × Bool → Bool × Bool
+tickB (false, false) = (false, true)
+tickB (false, true) = (true, false)
+tickB (true, false) = (true, true)
+tickB (true, true) = (false, false)
+
+abbrev pub toSwap : Phase → Bool × Bool
+toSwap p0 = (false, false)
+toSwap p1 = (true, false)
+toSwap p2 = (false, true)
+toSwap p3 = (true, true)
+
+pub false-comm : (p : Phase) → toSwap (tickP p) ≡ tickB (toSwap p)
+false-comm p = refl

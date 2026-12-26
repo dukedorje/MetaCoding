@@ -1,0 +1,170 @@
+-- Proof model of a 4-phase scheduler. Source meaning is stated in finding.md.
+-- Phase and a high/low bit pair. Tick and reset are the operations. Due is the observation.
+-- Unary tick is packed as a binary operation that ignores its second argument so
+-- ua-glue_op₂ can carry it. That packing is an adapter, not part of the source story.
+from std.Bool use Bool, false, true
+from std.Equiv use Iso, iso_to_equiv, ◌≃◌
+from std.Nat use ℕ, pred, suc, suc-ne-zero, zero
+from std.Path use PathP, ap, refl, sym, transport, ◌≡◌
+from std.Univalence use ua, ua-glue_op₂
+
+pub data Phase : Type 0 where
+  p0 p1 p2 p3 : Phase
+
+abbrev pub tickP : Phase → Phase
+tickP p0 = p1
+tickP p1 = p2
+tickP p2 = p3
+tickP p3 = p0
+
+abbrev pub resetP : Phase → Phase
+resetP p = p0
+
+abbrev pub dueP : Phase → Bool
+dueP p0 = true
+dueP p1 = false
+dueP p2 = false
+dueP p3 = false
+
+abbrev pub codeP : Phase → ℕ
+codeP p0 = zero
+codeP p1 = suc zero
+codeP p2 = suc (suc zero)
+codeP p3 = suc (suc (suc zero))
+
+-- High bit, low bit. p0 = 00, p1 = 01, p2 = 10, p3 = 11.
+abbrev pub toBits : Phase → Bool × Bool
+toBits p0 = (false, false)
+toBits p1 = (false, true)
+toBits p2 = (true, false)
+toBits p3 = (true, true)
+
+abbrev pub fromBits : Bool × Bool → Phase
+fromBits (false, false) = p0
+fromBits (false, true) = p1
+fromBits (true, false) = p2
+fromBits (true, true) = p3
+
+abbrev pub tickB : Bool × Bool → Bool × Bool
+tickB (false, false) = (false, true)
+tickB (false, true) = (true, false)
+tickB (true, false) = (true, true)
+tickB (true, true) = (false, false)
+
+abbrev pub resetB : Bool × Bool → Bool × Bool
+resetB b = (false, false)
+
+abbrev pub dueB : Bool × Bool → Bool
+dueB (false, false) = true
+dueB (false, true) = false
+dueB (true, false) = false
+dueB (true, true) = false
+
+pub to-from : (b : Bool × Bool) → toBits (fromBits b) ≡ b
+to-from (false, false) = refl
+to-from (false, true) = refl
+to-from (true, false) = refl
+to-from (true, true) = refl
+
+pub from-to : (p : Phase) → fromBits (toBits p) ≡ p
+from-to p0 = refl
+from-to p1 = refl
+from-to p2 = refl
+from-to p3 = refl
+
+pub tick-hom : (p : Phase) → toBits (tickP p) ≡ tickB (toBits p)
+tick-hom p0 = refl
+tick-hom p1 = refl
+tick-hom p2 = refl
+tick-hom p3 = refl
+
+pub reset-hom : (p : Phase) → toBits (resetP p) ≡ resetB (toBits p)
+reset-hom p0 = refl
+reset-hom p1 = refl
+reset-hom p2 = refl
+reset-hom p3 = refl
+
+pub due-hom : (p : Phase) → dueP p ≡ dueB (toBits p)
+due-hom p0 = refl
+due-hom p1 = refl
+due-hom p2 = refl
+due-hom p3 = refl
+
+-- Empty start, reset from p2, and four ticks: the same final phase, hence the same due.
+pub story-empty : dueP p0 ≡ true
+story-empty = refl
+
+pub story-reset : dueP (resetP p2) ≡ true
+story-reset = refl
+
+pub story-four : dueP (tickP (tickP (tickP (tickP p0)))) ≡ true
+story-four = refl
+
+pub reset-always : (p : Phase) → dueP (resetP p) ≡ true
+reset-always p0 = refl
+reset-always p1 = refl
+reset-always p2 = refl
+reset-always p3 = refl
+
+pub tick-p1-not-due : dueP (tickP p1) ≡ false
+tick-p1-not-due = refl
+
+pub hidden-same-due : dueP p1 ≡ dueP p2
+hidden-same-due = refl
+
+pub hidden-codes : codeP (tickP p1) ≡ suc (suc zero)
+hidden-codes = refl
+
+pub hidden-codes-2 : codeP (tickP p2) ≡ suc (suc (suc zero))
+hidden-codes-2 = refl
+
+-- The two next codes are not the same number. Ancestry is suc-ne-zero, not dueP.
+pub hidden-differ : codeP (tickP p1) ≡ codeP (tickP p2) → ⊥
+hidden-differ h = suc-ne-zero zero (sym (suc_inj (suc_inj h)))
+  where
+    suc_inj : {m n : ℕ} → suc m ≡ suc n → m ≡ n
+    suc_inj q = ap pred q
+
+-- Wrong translation: exchange the weights, keep tickB.
+abbrev pub toSwap : Phase → Bool × Bool
+toSwap p0 = (false, false)
+toSwap p1 = (true, false)
+toSwap p2 = (false, true)
+toSwap p3 = (true, true)
+
+pub wrong-at-p0 : toSwap (tickP p0) ≡ (true, false)
+wrong-at-p0 = refl
+
+pub wrong-tick-at-p0 : tickB (toSwap p0) ≡ (false, true)
+wrong-tick-at-p0 = refl
+
+abbrev pub phase-iso : Iso Phase (Bool × Bool)
+phase-iso = record { fun = toBits; inv = fromBits; rinv = to-from; linv = from-to }
+
+abbrev pub phase-equiv : Phase ≃ Bool × Bool
+phase-equiv = iso_to_equiv phase-iso
+
+pub transport-p1 : transport (ua phase-equiv) p1 ≡ (false, true)
+unfolding transport
+transport-p1 = refl
+
+-- Ignore the second argument so the unary tick matches ua-glue_op₂.
+abbrev pub tickP2 : Phase → Phase → Phase
+tickP2 p q = tickP p
+
+abbrev pub tickB2 : Bool × Bool → Bool × Bool → Bool × Bool
+tickB2 b c = tickB b
+
+pub tick2-hom : (p q : Phase) → toBits (tickP2 p q) ≡ tickB2 (toBits p) (toBits q)
+tick2-hom p0 q = tick-hom p0
+tick2-hom p1 q = tick-hom p1
+tick2-hom p2 q = tick-hom p2
+tick2-hom p3 q = tick-hom p3
+
+abbrev pub tick-path :
+    PathP (λ i. ua phase-equiv i → ua phase-equiv i → ua phase-equiv i) tickP2 tickB2
+tick-path = ua-glue_op₂ phase-equiv tick2-hom
+
+-- Endpoint of the carried operation at 00. The proof is tick-hom p0, not a new bit proof.
+pub tick-at-zero : tickB (false, false) ≡ (false, true)
+tick-at-zero = sym (tick-hom p0)
