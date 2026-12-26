@@ -1,0 +1,8 @@
+Reader packet, sealed by separation.
+
+Give one reader only `common/` plus `baseline/README.md`.
+Give the other reader only `common/` plus `entry/README.md` and `entry/corrections.md`.
+Give both the same time and the same restriction: offline, no other source, no answer sheet.
+
+Do not include the other reader's note, this file, `finding.md`, or `repro-command.sh`.
+Do not add names, paths, or a solution key. There is no held-out key in this directory.

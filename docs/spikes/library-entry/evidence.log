@@ -1,0 +1,24 @@
+PASS examples match register.py
+PASS entry CHECK lines match examples.txt
+PASS both notes under 2000 words (1217, 181)
+PASS packet has no /Users/
+PASS packet has no http://
+PASS packet has no https://
+PASS packet has no MetaCoding
+PASS packet has no Duke
+PASS dissent is only in the entry
+PASS failed alternative is only in the entry
+PASS correction history keeps the withdrawn claim
+PASS separation note exists beside the packets
+PASS separation note is outside common
+PASS finding is outside common
+PASS separation note is outside baseline
+PASS finding is outside baseline
+PASS separation note is outside entry
+PASS finding is outside entry
+PASS negative control: flipped retry flag is caught
+PASS negative control: strict rewritten as >= is caught
+words entry 1217 baseline 181 corrections 148
+sha256 common/register.py 6c89bcc6e4761e96933f9f1cbee0b62556193e367a273da9aea1b0b79a3ffe0e
+sha256 common/examples.txt bc77ac8854420e69b2fd8e3bbfb8df9ad7e00c9cf5af0b86aaa308284607fa99
+ok

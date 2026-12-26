@@ -1,0 +1,8 @@
+# name rule | rank value repeated => true/false flags | final rank value | values after each write
+# The store starts empty. Ranks and values are integers.
+retry strict | 10 7 | 10 7 => true false | 10 7 | 7 7
+retry tie | 10 7 | 10 7 => true true | 10 7 | 7 7
+losers strict | 8 1 | 4 2 | 4 3 => true false false | 8 1 | 1 1 1
+losers tie | 8 1 | 4 2 | 4 3 => true false false | 8 1 | 1 1 1
+hidden strict | 1 7 | 1 9 | 2 4 => true false true | 2 4 | 7 7 4
+hidden tie | 1 7 | 1 9 | 2 4 => true true true | 2 4 | 7 9 4
