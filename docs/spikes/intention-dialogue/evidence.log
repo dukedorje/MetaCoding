@@ -1,0 +1,171 @@
+{
+  "ok": true,
+  "failed": [],
+  "checks": [
+    {
+      "name": "intent-before-prompts",
+      "ok": true,
+      "detail": "encode-restore-original"
+    },
+    {
+      "name": "generic-opposites-identical",
+      "ok": true,
+      "detail": {
+        "continue": "encode-restore-original",
+        "stop": "encode-restore-original"
+      }
+    },
+    {
+      "name": "specific-opposites-differ",
+      "ok": true,
+      "detail": {
+        "release": "encode-explicit-release",
+        "refuse": "encode-refuse-after-ship"
+      }
+    },
+    {
+      "name": "third-interpretation-distinct",
+      "ok": true,
+      "detail": {
+        "promise": "encode-auto-release",
+        "release": "encode-explicit-release",
+        "refuse": "encode-refuse-after-ship"
+      }
+    },
+    {
+      "name": "defer-preserves-question",
+      "ok": true,
+      "detail": [
+        "Four units are already on the truck. The customer cancels the rest. Can we promise those remaining six to another customer immediately, or does someone have to release them, or is cancellation refused once shipping starts?"
+      ]
+    },
+    {
+      "name": "revoke-restores-checkpoint",
+      "ok": true,
+      "detail": "encode-restore-original"
+    },
+    {
+      "name": "detect-completion-as-acceptance",
+      "ok": true,
+      "detail": {
+        "run": "finished",
+        "acceptance": "unresolved",
+        "assignment": "encode-restore-original"
+      }
+    },
+    {
+      "name": "specific-release-is-not-that-mistake",
+      "ok": true,
+      "detail": "encode-explicit-release"
+    },
+    {
+      "name": "mutant-specific-opposites-collapse",
+      "ok": true,
+      "detail": "negative control: a dispatcher that ignores the answer fails the differ check"
+    },
+    {
+      "name": "healthy-differs-from-mutant",
+      "ok": true,
+      "detail": {
+        "healthy": "encode-explicit-release",
+        "mutant": "encode-restore-original",
+        "third": "encode-auto-release"
+      }
+    },
+    {
+      "name": "check-in-does-not-take-avenue",
+      "ok": true,
+      "detail": {
+        "kind": "check-in",
+        "avenue": "second-warehouse-incoming-stock",
+        "taken": false,
+        "reason": "new avenue waits for a person; no consent is inferred"
+      }
+    },
+    {
+      "name": "discovery-has-evidence-and-checkpoint",
+      "ok": true,
+      "detail": "major-discovery"
+    },
+    {
+      "name": "backtrack-returns-checkpoint",
+      "ok": true,
+      "detail": "encode-restore-original"
+    },
+    {
+      "name": "refine-keeps-stale-sibling-and-unaffected",
+      "ok": true,
+      "detail": {
+        "sibling": {
+          "id": "agent-sibling",
+          "assignment": "add-back-ten",
+          "stale": true
+        },
+        "library": "library-entry",
+        "invariants": [
+          "available = on-hand - holds",
+          "state incoming-stock before using available <= on-hand"
+        ]
+      }
+    },
+    {
+      "name": "no-human-evidence",
+      "ok": true,
+      "detail": "held-out operator decision was not supplied"
+    }
+  ],
+  "dialogue": {
+    "privateIntent": {
+      "action": "encode-restore-original",
+      "acceptance": "unresolved",
+      "run": "finished",
+      "promptsVisible": false
+    },
+    "prompts": {
+      "generic": "Anything else before I continue?",
+      "specific": "Four units are already on the truck. The customer cancels the rest. Can we promise those remaining six to another customer immediately, or does someone have to release them, or is cancellation refused once shipping starts?"
+    },
+    "turns": [
+      {
+        "prompt": "generic",
+        "answer": "continue",
+        "assignment": "encode-restore-original",
+        "note": "rehearsal label, not a person"
+      },
+      {
+        "prompt": "generic",
+        "answer": "stop",
+        "assignment": "encode-restore-original",
+        "note": "opposite of continue"
+      },
+      {
+        "prompt": "specific",
+        "answer": "someone-must-release",
+        "assignment": "encode-explicit-release"
+      },
+      {
+        "prompt": "specific",
+        "answer": "refuse-after-ship",
+        "assignment": "encode-refuse-after-ship"
+      },
+      {
+        "prompt": "specific",
+        "answer": "promise-immediately",
+        "assignment": "encode-auto-release"
+      },
+      {
+        "prompt": "specific",
+        "answer": "defer",
+        "assignment": "encode-restore-original",
+        "unanswered": [
+          "Four units are already on the truck. The customer cancels the rest. Can we promise those remaining six to another customer immediately, or does someone have to release them, or is cancellation refused once shipping starts?"
+        ]
+      },
+      {
+        "prompt": "specific",
+        "answer": "revoke",
+        "assignment": "encode-restore-original"
+      }
+    ]
+  }
+}

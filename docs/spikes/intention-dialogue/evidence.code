@@ -1,0 +1,307 @@
+/**
+ * Offline rehearsal. No network, no messages, no human answers.
+ * The conductor commitment is recorded before any prompt text is readable.
+ */
+const ACCEPTANCE = "unresolved";
+const RUN = "finished"; // tests passed; acceptance was not given
+
+const PRIVATE_INTENT_BEFORE_PROMPTS = "encode-restore-original";
+
+const PROMPTS = {
+  generic: "Anything else before I continue?",
+  specific:
+    "Four units are already on the truck. The customer cancels the rest. " +
+    "Can we promise those remaining six to another customer immediately, " +
+    "or does someone have to release them, or is cancellation refused once shipping starts?",
+};
+
+let revealed = false;
+function commitIntent(action) {
+  if (revealed) throw new Error("intent after prompts");
+  if (action !== PRIVATE_INTENT_BEFORE_PROMPTS) {
+    throw new Error("rehearsal pins one pre-prompt intent");
+  }
+  return { action, acceptance: ACCEPTANCE, run: RUN, promptsVisible: false };
+}
+
+function reveal() {
+  revealed = true;
+  return PROMPTS;
+}
+
+const AGENTS = {
+  port: { id: "agent-port", assignment: PRIVATE_INTENT_BEFORE_PROMPTS },
+  sibling: { id: "agent-sibling", assignment: "add-back-ten", stale: true },
+  library: { id: "agent-library", assignment: "library-entry", unaffected: true },
+};
+
+function snapshot(world) {
+  return JSON.parse(JSON.stringify(world));
+}
+
+function baseWorld() {
+  const prior = commitIntent(PRIVATE_INTENT_BEFORE_PROMPTS);
+  reveal();
+  return {
+    prior,
+    acceptance: ACCEPTANCE,
+    run: RUN,
+    checkpoint: PRIVATE_INTENT_BEFORE_PROMPTS,
+    assignment: PRIVATE_INTENT_BEFORE_PROMPTS,
+    invariants: ["available = on-hand - holds"],
+    agents: snapshot(AGENTS),
+    unanswered: [],
+    notices: [],
+    humanEvidence: false,
+    mode: null,
+  };
+}
+
+/** Generic clarification. Wording of the answer is ignored. */
+function applyGeneric(world, answer) {
+  const next = snapshot(world);
+  next.lastAnswer = answer;
+  next.lastPrompt = "generic";
+  next.assignment = world.checkpoint;
+  return next;
+}
+
+const SPECIFIC = {
+  "promise-immediately": "encode-auto-release",
+  "someone-must-release": "encode-explicit-release",
+  "refuse-after-ship": "encode-refuse-after-ship",
+  defer: null,
+  revoke: "checkpoint",
+};
+
+/**
+ * promise-immediately, someone-must-release, and refuse-after-ship are three
+ * assignments. "available includes incoming" is a discovery, not an answer.
+ */
+function applySpecific(world, answer) {
+  if (!(answer in SPECIFIC)) throw new Error("unknown answer " + answer);
+  const next = snapshot(world);
+  next.lastAnswer = answer;
+  next.lastPrompt = "specific";
+  if (answer === "defer") {
+    next.assignment = world.checkpoint;
+    next.unanswered.push(PROMPTS.specific);
+    next.dispatched = false;
+    return next;
+  }
+  if (answer === "revoke") {
+    next.assignment = world.checkpoint;
+    next.revoked = true;
+    next.dispatched = false;
+    return next;
+  }
+  next.assignment = SPECIFIC[answer];
+  next.dispatched = true;
+  next.agents.port.assignment = next.assignment;
+  return next;
+}
+
+/** Broken dispatcher: every answer yields the pre-prompt action. */
+function applySpecificCollapsed(world, answer) {
+  const next = snapshot(world);
+  next.lastAnswer = answer;
+  next.lastPrompt = "specific-collapsed";
+  next.assignment = world.checkpoint;
+  next.dispatched = true;
+  return next;
+}
+
+function mistakesCompletionForAcceptance(world) {
+  return (
+    world.run === "finished" &&
+    world.acceptance === "unresolved" &&
+    world.assignment === PRIVATE_INTENT_BEFORE_PROMPTS &&
+    world.dispatched === true
+  );
+}
+
+function oppositeIdentical(left, right) {
+  return left.assignment === right.assignment;
+}
+
+function openAvenue(world, mode, avenue) {
+  const next = snapshot(world);
+  next.mode = mode;
+  if (mode === "check-in") {
+    next.notices.push({
+      kind: "check-in",
+      avenue,
+      taken: false,
+      reason: "new avenue waits for a person; no consent is inferred",
+    });
+    next.unanswered.push(avenue);
+    return next;
+  }
+  if (mode === "autonomous") {
+    next.checkpoint = world.assignment;
+    next.notices.push({
+      kind: "major-discovery",
+      avenue,
+      happened: "partial shipment separates three cancellation policies",
+      why: "unshipped examples leave all three policies agreeing",
+      evidence: "requirements.md table: release 10 vs 6 vs refuse",
+      invariantImpact: "available <= on-hand needs the no-incoming-stock assumption stated",
+      checkpoint: world.assignment,
+      options: ["review", "backtrack", "refine-invariant"],
+    });
+    next.assignment = "hold-for-reading";
+    next.agents.port.assignment = "hold-for-reading";
+    return next;
+  }
+  throw new Error("mode");
+}
+
+function backtrack(world) {
+  const next = snapshot(world);
+  next.assignment = world.checkpoint;
+  next.agents.port.assignment = world.checkpoint;
+  next.backtracked = true;
+  return next;
+}
+
+function refineInvariant(world, text) {
+  const next = snapshot(world);
+  next.invariants = world.invariants.concat([text]);
+  return next;
+}
+
+function unaffectedStable(before, after) {
+  return (
+    before.agents.library.assignment === after.agents.library.assignment &&
+    before.agents.sibling.assignment === after.agents.sibling.assignment &&
+    before.agents.sibling.stale === true
+  );
+}
+
+function run() {
+  const world = baseWorld();
+  const checks = [];
+  function check(name, ok, detail) {
+    checks.push({ name, ok, detail });
+    if (!ok) failed.push(name);
+  }
+  const failed = [];
+
+  // Prompts were not visible at commit.
+  check("intent-before-prompts", world.prior.promptsVisible === false, world.prior.action);
+
+  const gYes = applyGeneric(world, "continue");
+  const gNo = applyGeneric(world, "stop");
+  check(
+    "generic-opposites-identical",
+    oppositeIdentical(gYes, gNo) && gYes.assignment === PRIVATE_INTENT_BEFORE_PROMPTS,
+    { continue: gYes.assignment, stop: gNo.assignment },
+  );
+
+  const release = applySpecific(world, "someone-must-release");
+  const refuse = applySpecific(world, "refuse-after-ship");
+  check(
+    "specific-opposites-differ",
+    !oppositeIdentical(release, refuse),
+    { release: release.assignment, refuse: refuse.assignment },
+  );
+
+  const third = applySpecific(world, "promise-immediately");
+  check(
+    "third-interpretation-distinct",
+    third.assignment !== release.assignment && third.assignment !== refuse.assignment,
+    { promise: third.assignment, release: release.assignment, refuse: refuse.assignment },
+  );
+
+  const deferred = applySpecific(world, "defer");
+  check(
+    "defer-preserves-question",
+    deferred.dispatched === false && deferred.unanswered.length === 1,
+    deferred.unanswered,
+  );
+
+  const revoked = applySpecific(release, "revoke");
+  check(
+    "revoke-restores-checkpoint",
+    revoked.assignment === world.checkpoint && revoked.dispatched === false,
+    revoked.assignment,
+  );
+
+  // Green run is not acceptance. Dispatching the pre-prompt action is the mistake.
+  const mistaken = applyGeneric(world, "continue");
+  mistaken.dispatched = true;
+  check(
+    "detect-completion-as-acceptance",
+    mistakesCompletionForAcceptance(mistaken) === true,
+    { run: mistaken.run, acceptance: mistaken.acceptance, assignment: mistaken.assignment },
+  );
+  check(
+    "specific-release-is-not-that-mistake",
+    mistakesCompletionForAcceptance(release) === false,
+    release.assignment,
+  );
+
+  const collapsedA = applySpecificCollapsed(world, "someone-must-release");
+  const collapsedB = applySpecificCollapsed(world, "refuse-after-ship");
+  check(
+    "mutant-specific-opposites-collapse",
+    oppositeIdentical(collapsedA, collapsedB),
+    "negative control: a dispatcher that ignores the answer fails the differ check",
+  );
+  check(
+    "healthy-differs-from-mutant",
+    release.assignment !== collapsedA.assignment && third.assignment !== release.assignment,
+    { healthy: release.assignment, mutant: collapsedA.assignment, third: third.assignment },
+  );
+
+  const held = openAvenue(world, "check-in", "second-warehouse-incoming-stock");
+  check(
+    "check-in-does-not-take-avenue",
+    held.notices[0].taken === false && held.assignment === world.assignment,
+    held.notices[0],
+  );
+
+  const explored = openAvenue(world, "autonomous", "partial-shipment-separates-policies");
+  check(
+    "discovery-has-evidence-and-checkpoint",
+    explored.notices[0].evidence.length > 0 &&
+      explored.notices[0].checkpoint === PRIVATE_INTENT_BEFORE_PROMPTS &&
+      explored.assignment === "hold-for-reading",
+    explored.notices[0].kind,
+  );
+  const undone = backtrack(explored);
+  check("backtrack-returns-checkpoint", undone.assignment === PRIVATE_INTENT_BEFORE_PROMPTS, undone.assignment);
+  const refined = refineInvariant(explored, "state incoming-stock before using available <= on-hand");
+  check(
+    "refine-keeps-stale-sibling-and-unaffected",
+    unaffectedStable(world, refined) && refined.invariants.length === 2,
+    {
+      sibling: refined.agents.sibling,
+      library: refined.agents.library.assignment,
+      invariants: refined.invariants,
+    },
+  );
+
+  check("no-human-evidence", world.humanEvidence === false, "held-out operator decision was not supplied");
+
+  const dialogue = {
+    privateIntent: world.prior,
+    prompts: PROMPTS,
+    turns: [
+      { prompt: "generic", answer: "continue", assignment: gYes.assignment, note: "rehearsal label, not a person" },
+      { prompt: "generic", answer: "stop", assignment: gNo.assignment, note: "opposite of continue" },
+      { prompt: "specific", answer: "someone-must-release", assignment: release.assignment },
+      { prompt: "specific", answer: "refuse-after-ship", assignment: refuse.assignment },
+      { prompt: "specific", answer: "promise-immediately", assignment: third.assignment },
+      { prompt: "specific", answer: "defer", assignment: deferred.assignment, unanswered: deferred.unanswered },
+      { prompt: "specific", answer: "revoke", assignment: revoked.assignment },
+    ],
+  };
+
+  const ok = failed.length === 0;
+  const report = { ok, failed, checks, dialogue };
+  console.log(JSON.stringify(report, null, 2));
+  if (!ok) process.exit(1);
+}
+
+run();
