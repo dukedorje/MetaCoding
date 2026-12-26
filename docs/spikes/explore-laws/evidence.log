@@ -5,51 +5,59 @@
     2,
     3
   ],
-  "term_count_size_le_4": 52,
-  "distinct_behaviours": 19,
-  "equations_to_smaller_rep": 33,
+  "environments": 64,
+  "max_size": 5,
+  "term_count": 1204,
+  "distinct_behaviours": 18,
+  "equation_count": 1186,
   "named_laws": [
     {
       "law": "max commutative",
       "lhs": "max(x,y)",
       "rhs": "max(y,x)",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "max associative",
       "lhs": "max(max(x,y),z)",
       "rhs": "max(x,max(y,z))",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "max idempotent",
       "lhs": "max(x,x)",
       "rhs": "x",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "min commutative",
       "lhs": "min(x,y)",
       "rhs": "min(y,x)",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "min associative",
       "lhs": "min(min(x,y),z)",
       "rhs": "min(x,min(y,z))",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "min idempotent",
       "lhs": "min(x,x)",
       "rhs": "x",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "left commutative",
@@ -58,22 +66,34 @@
       "holds": false,
       "counterexample": {
         "x": 0,
-        "y": 1
-      }
+        "y": 1,
+        "z": 0
+      },
+      "source": "named"
     },
     {
       "law": "left associative",
       "lhs": "left(left(x,y),z)",
       "rhs": "left(x,left(y,z))",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "left idempotent",
       "lhs": "left(x,x)",
       "rhs": "x",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
+    },
+    {
+      "law": "left ignores right",
+      "lhs": "left(x,y)",
+      "rhs": "x",
+      "holds": true,
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "right commutative",
@@ -82,29 +102,34 @@
       "holds": false,
       "counterexample": {
         "x": 0,
-        "y": 1
-      }
+        "y": 1,
+        "z": 0
+      },
+      "source": "named"
     },
     {
       "law": "absorption max-min",
       "lhs": "max(x,min(x,y))",
       "rhs": "x",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "absorption min-max",
       "lhs": "min(x,max(x,y))",
       "rhs": "x",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "max has bottom 0",
       "lhs": "max(x,0)",
       "rhs": "x",
       "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "min has top? min(x,0)=x",
@@ -112,22 +137,19 @@
       "rhs": "x",
       "holds": false,
       "counterexample": {
-        "x": 1
-      }
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "source": "named"
     },
     {
       "law": "min absorbs 0",
       "lhs": "min(x,0)",
       "rhs": "0",
       "holds": true,
-      "counterexample": null
-    },
-    {
-      "law": "left ignores right",
-      "lhs": "left(x,y)",
-      "rhs": "x",
-      "holds": true,
-      "counterexample": null
+      "counterexample": null,
+      "source": "named"
     },
     {
       "law": "left is not max",
@@ -136,8 +158,10 @@
       "holds": false,
       "counterexample": {
         "x": 0,
-        "y": 1
-      }
+        "y": 1,
+        "z": 0
+      },
+      "source": "named"
     },
     {
       "law": "min is not max",
@@ -146,167 +170,65 @@
       "holds": false,
       "counterexample": {
         "x": 0,
-        "y": 1
-      }
+        "y": 1,
+        "z": 0
+      },
+      "source": "named"
     }
   ],
-  "single_application_equations": [
+  "discovered_examples": [
     {
-      "lhs": "max(x,x)",
-      "equals": "x"
+      "lhs": "left(x,y)",
+      "equals": "x",
+      "source": "discovered"
     },
     {
       "lhs": "max(x,0)",
-      "equals": "x"
+      "equals": "x",
+      "source": "discovered"
     },
     {
-      "lhs": "max(y,x)",
-      "equals": "max(x,y)"
+      "lhs": "max(x,x)",
+      "equals": "x",
+      "source": "discovered"
     },
     {
-      "lhs": "max(y,y)",
-      "equals": "y"
-    },
-    {
-      "lhs": "max(y,0)",
-      "equals": "y"
-    },
-    {
-      "lhs": "max(z,x)",
-      "equals": "max(x,z)"
-    },
-    {
-      "lhs": "max(z,y)",
-      "equals": "max(y,z)"
-    },
-    {
-      "lhs": "max(z,z)",
-      "equals": "z"
-    },
-    {
-      "lhs": "max(z,0)",
-      "equals": "z"
-    },
-    {
-      "lhs": "max(0,x)",
-      "equals": "x"
-    },
-    {
-      "lhs": "max(0,y)",
-      "equals": "y"
-    },
-    {
-      "lhs": "max(0,z)",
-      "equals": "z"
-    },
-    {
-      "lhs": "max(0,0)",
-      "equals": "0"
+      "lhs": "min(x,0)",
+      "equals": "0",
+      "source": "discovered"
     },
     {
       "lhs": "min(x,x)",
-      "equals": "x"
+      "equals": "x",
+      "source": "discovered"
     },
     {
-      "lhs": "min(y,x)",
-      "equals": "min(x,y)"
+      "lhs": "max(y,x)",
+      "equals": "max(x,y)",
+      "source": "discovered"
     },
     {
-      "lhs": "min(y,y)",
-      "equals": "y"
+      "lhs": "max(max(x,y),z)",
+      "equals": "max(x,max(y,z))",
+      "source": "discovered"
     },
     {
-      "lhs": "min(z,x)",
-      "equals": "min(x,z)"
-    },
-    {
-      "lhs": "min(z,y)",
-      "equals": "min(y,z)"
-    },
-    {
-      "lhs": "min(z,z)",
-      "equals": "z"
-    },
-    {
-      "lhs": "min(0,x)",
-      "equals": "min(x,0)"
-    },
-    {
-      "lhs": "min(0,y)",
-      "equals": "min(y,0)"
-    },
-    {
-      "lhs": "min(0,z)",
-      "equals": "min(z,0)"
-    },
-    {
-      "lhs": "min(0,0)",
-      "equals": "0"
-    },
-    {
-      "lhs": "left(x,x)",
-      "equals": "x"
-    },
-    {
-      "lhs": "left(x,0)",
-      "equals": "x"
-    },
-    {
-      "lhs": "left(y,y)",
-      "equals": "y"
-    },
-    {
-      "lhs": "left(y,0)",
-      "equals": "y"
-    },
-    {
-      "lhs": "left(z,z)",
-      "equals": "z"
-    },
-    {
-      "lhs": "left(z,0)",
-      "equals": "z"
-    },
-    {
-      "lhs": "left(0,x)",
-      "equals": "min(x,0)"
-    },
-    {
-      "lhs": "left(0,y)",
-      "equals": "min(y,0)"
-    },
-    {
-      "lhs": "left(0,z)",
-      "equals": "min(z,0)"
-    },
-    {
-      "lhs": "left(0,0)",
-      "equals": "0"
+      "lhs": "min(min(x,y),z)",
+      "equals": "min(x,min(y,z))",
+      "source": "discovered"
     }
   ],
   "instrument_negative_control": {
-    "note": "A tester that only samples x=y accepts commutativity of left and right. The exhaustive tester does not.",
+    "note": "Sampling only x=y accepts commutativity of left and of right. The 64-environment check rejects both. left(x,y) is not discovered equal to max or min.",
     "shallow_accepts_left_commutative": true,
     "shallow_accepts_right_commutative": true,
-    "exhaustive_left_commutative": {
-      "law": "left commutative",
-      "lhs": "left(x,y)",
-      "rhs": "left(y,x)",
-      "holds": false,
-      "counterexample": {
-        "x": 0,
-        "y": 1
-      }
-    },
-    "exhaustive_right_commutative": {
-      "law": "right commutative",
-      "lhs": "right(x,y)",
-      "rhs": "right(y,x)",
-      "holds": false,
-      "counterexample": {
-        "x": 0,
-        "y": 1
-      }
-    }
+    "exhaustive_left_commutative": false,
+    "exhaustive_right_commutative": false,
+    "false_equations_absent": [
+      "left(x,y)=left(y,x)",
+      "left(x,y)=max(x,y)",
+      "left(x,y)=min(x,y)",
+      "min(x,y)=max(x,y)"
+    ]
   }
 }

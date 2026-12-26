@@ -1,0 +1,18 @@
+QuickSpec 2.2.2, GHC 9.6.7, cabal-install 3.12.1.0.
+Signature: zero :: Rank, max, min, left. Rank is Word drawn from {0,1,2,3}.
+withMaxTermSize 5. Exit 0. No stderr.
+
+== Laws ==
+  1. left x y = x
+  2. max x y = max y x
+  3. max x x = x
+  4. min x y = min y x
+  5. min x x = x
+  6. max x zero = x
+  7. min x zero = zero
+  8. max (max x y) z = max x (max y z)
+  9. max x (min x y) = x
+ 10. min x (max x y) = x
+ 11. min (min x y) z = min x (min y z)
+
+Absent: left x y = left y x, left x y = max x y, min x y = max x y.
