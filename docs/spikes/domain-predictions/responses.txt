@@ -1,0 +1,52 @@
+You are a blind AI participant in an experiment. No tools, no file access. First freeze a model from evidence, then I will give sequences later. [arm cue] Max 120 words, one pass. Predict a toy DJ program. State per side is five bits playing, cueSet, cueHold, pfl (headphone cue), loaded; both start 00000. Action suffix L/R. P Play, C press cue, U release cue, H headphones, D load selected song. Observed left-only cases (right unchanged) from fresh start: P -> 10000; PP ->00000; C ->01000; CC ->11100; CCU ->01000; PC ->00000; CCP ->11000; H ->00010; HH ->00000; D ->00001; PD ->10001. Return your model only. No speculation about the study design.
+
+Arm A: Use domain-driven design, naming bounded contexts, their ownership, events and invariants in practitioner language.
+Arm B: Use only a plain action/state table with simple transitions.
+
+Follow-up: No tools, no changing your model. Each case starts fresh. Give predictions as case number and final LEFT/RIGHT bit strings with slash only, using ? for any unknown bit. One pass up to 80 words. 1 CL UL CL HL PL UL; 2 HL DL PR CR; 3 PL CL UL; 4 CR UR CR DL HR UR; 5 CL UL CL DL UL; 6 HR PR DR HL PL; 7 CL UL CL PL UL CL; 8 PL PR CL HR UL DR; 9 CL CL CL; 10 CL CL CL PL. Last two are direct API stress sequences, potentially outside normal gestures.
+
+A
+Each deck owns independent transport, cue, monitoring, and track state.
+
+**Transport and cue** share a bounded context. Play toggles playback unless cue is held, when it commits playback and clears the hold. Cue pressed during playback stops the deck. At rest, the first press sets a cue point. Subsequent presses start temporary playback until release. Release stops only temporary playback. A cue hold requires a set cue and active playback.
+
+**Monitoring** owns headphone routing. Each headphone press toggles that deck’s PFL independently.
+
+**Track selection** supplies the selected song. Loading marks the deck loaded and preserves its other state. Playback and cueing require no loaded track.
+
+1 11010/00000
+2 00011/00000
+3 00000/00000
+4 00001/01010
+5 01001/00000
+6 10010/10011
+7 01000/00000
+8 00000/10011
+9 01000/00000
+10 11000/00000
+
+B
+| Action | Condition | Transition on selected side |
+|---|---|---|
+| P | cueHold | Clear cueHold, keep playing |
+| P | Otherwise | Toggle playing |
+| C | Playing | Stop, clear cueHold |
+| C | Stopped, cueSet | Start playing, set cueHold |
+| C | Stopped, no cueSet | Set cueSet |
+| U | cueHold | Stop, clear cueHold |
+| U | Otherwise | Unchanged |
+| H | Always | Toggle pfl |
+| D | Always | Set loaded |
+
+All unmentioned bits and the other side remain unchanged.
+
+1 11010/00000
+2 00011/00000
+3 00000/00000
+4 00001/01010
+5 01001/00000
+6 10010/10011
+7 01000/00000
+8 00000/10011
+9 01000/00000
+10 11000/00000

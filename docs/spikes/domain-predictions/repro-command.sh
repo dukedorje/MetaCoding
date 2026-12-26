@@ -5,7 +5,8 @@
 set -eu
 cd "$(dirname "$0")"
 python3 - "$@" << 'PY'
-import os, subprocess, sys
+import os, subprocess, sys, json, re, tempfile
+from pathlib import Path
 
 # Bits: playing, cueSet, cueHold, pfl, loaded. 1 = set.
 # Transcribed from HeyDJ 828b175 src/lib/deck/deck-state.svelte.ts
@@ -119,12 +120,12 @@ if run(SEQ[8], readers) != PRED[8] or run(SEQ[9], readers) != PRED[9]:
     fails += 1
 else:
     print("N3 ok: recorded stress answers equal C-while-playing clears cueHold")
-# N4: arms are identical, so an ablation that deletes only DDD wording changes nothing.
-if len(set(PRED)) != len(PRED) and False:
-    pass
-if PRED != PRED:
-    fails += 1
-print("N4 ok: one prediction list; wording ablation cannot split the arms")
+raw = Path("responses.txt").read_text()
+arms = [re.findall(r"(?m)^\d+ ([01?]{5}/[01?]{5})$", text)
+        for text in raw.split("\nA\n")[1].split("\nB\n")]
+if arms != [PRED, PRED] or len(PRED) != len(SEQ) or len(SEQ) != 10:
+    raise SystemExit("recorded arms differ from reported predictions")
+print("matched both frozen records against the scored strings")
 
 print(f"summary normal {normal_ok}/8 stress {stress_ok}/2 fails {fails}")
 if normal_ok != 8 or stress_ok != 0 or fails:
@@ -138,27 +139,33 @@ show = subprocess.run(
     ["git", "-C", repo, "show", "828b175:src/lib/deck/deck-state.svelte.ts"],
     check=True, capture_output=True, text=True,
 ).stdout
-need = [
-    "if (deckView.cueHold[side])",
-    "deckView.playing[side] = !deckView.playing[side]",
-    "deckView.playing[side] = false",
-    "deckView.cueHold[side] = true",
-    "deckView.cueSet[side] = true",
-    "if (!deckView.cueHold[side]) return",
-    "deckView.pfl[side] = deckView.pfl[side] > 0 ? 0 : 1",
-    "deckView.loaded[side] = deckView.selectedRow",
-    "selectedRow: 0",
-]
-for n in need:
-    if n not in show:
-        print("source missing: " + n)
-        sys.exit(1)
-# The cue-while-playing branch must assign playing only, in that function.
-start = show.index("export function pressCue")
-end = show.index("export function releaseCue")
-body = show[start:end]
-if "cueHold" in body.split("playing[side] = false", 1)[0].split("if (deckView.playing")[1]:
-    print("source: cueHold cleared inside the playing branch")
-    sys.exit(1)
-print("source check ok against 828b175 deck-state.svelte.ts")
+# Run committed methods with plain state. None needs browser row contents.
+src = show.replace("import { browserRows } from '../browser/rows';",
+                   "const browserRows = [{}]; const $state = x => x;")
+extra = """
+const v = deckView;
+const bits = side => [v.playing[side],v.cueSet[side],v.cueHold[side],
+  v.pfl[side],v.loaded[side] !== null].map(Number).join("");
+const result = [];
+for (const seq of JSON.parse(process.argv[2])) {
+  for (const side of ["left", "right"]) {
+    v.playing[side]=v.cueSet[side]=v.cueHold[side]=false;
+    v.pfl[side]=0; v.loaded[side]=null;
+  }
+  for (const [k, side] of seq.split(" ")) {
+    ({P:togglePlay,C:pressCue,U:releaseCue,H:togglePfl,D:loadSelectedRow})[k](
+      side === "L" ? "left" : "right");
+  }
+  result.push(bits("left") + "/" + bits("right"));
+}
+console.log(JSON.stringify(result));
+"""
+cases = [" ".join(c + "L" for c in history) for history in TRAIN] + SEQ
+with tempfile.TemporaryDirectory() as d:
+    script = Path(d) / "probe.ts"
+    script.write_text(src + extra)
+    actual = json.loads(subprocess.check_output(["bun", str(script), json.dumps(cases)]))
+if actual != [run(case, code) for case in cases]:
+    raise SystemExit("ground truth transcription differs from pinned HeyDJ")
+print("21 cases matched HeyDJ 828b175 under Bun with plain state")
 PY

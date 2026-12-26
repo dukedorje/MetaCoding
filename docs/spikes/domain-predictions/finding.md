@@ -61,7 +61,7 @@ The shared miss is one unforced effect. `pressCue` while `playing` sets `playing
 
 Arm A named transport, cue, monitoring, and track contexts. Arm B wrote the same five transitions in a table, including "Stop, clear cueHold". The context names did not change any of the ten strings.
 
-Ablation on the tie: delete only the domain vocabulary and the predictions stay the ten strings above. Delete the extra "clear cueHold on cue while playing" from that shared rule and cases 9 and 10 match the program, while the eleven training rows and cases 1–8 stay the same. The distinction that repairs the miss is a line in the action table. It is not a bounded context.
+The two [recorded responses](responses.txt) give identical predictions. This compares two independent prompts, not a causal ablation of the vocabulary. Delete the extra "clear cueHold on cue while playing" from that shared rule and cases 9 and 10 match the program, while the eleven training rows and cases 1–8 stay the same. The distinction that repairs the miss is a line in the action table. It is not a bounded context.
 
 Smallest model that passes the eleven training rows and all ten held-out cases: one action table, no contexts.
 
@@ -83,7 +83,7 @@ Effort: one model pass (120 word cap) and one prediction pass (80 word cap), sam
 
 ## Verdict: no-go
 
-On this trial, domain language did not buy a more accurate prediction than the action table. The two accounts were the same account. Both were right on every ordinary sequence in the set and wrong in the same way on both stress histories. With no accuracy gap, the cheaper account is the action table. Nothing here shows that domain language would help a later, unfamiliar case. Nothing here shows that it would hurt one either, beyond the cost of writing the extra prose.
+On this trial, domain language did not buy a more accurate prediction than the action table. The predictions coincided. Only the table explicitly said to clear the hold, so the shared-rule explanation is a reconstruction. Both were right on every ordinary sequence in the set and wrong in the same way on both stress histories. With no accuracy gap, the plainer table suffices for these predictions. Actual cost was not measured. Nothing here shows that domain language would help a later, unfamiliar case. Nothing here shows that it would hurt one either, beyond the cost of writing the extra prose.
 
 ## Why the Hypothesis Is Wrong
 
@@ -99,4 +99,4 @@ Do not adopt domain-driven design as a prediction method on the strength of this
 - The bit encoding and the ten sequences were fixed by the trial. This note did not invent further inputs.
 - Audio, pitch, loops, and sync are outside the five bits. A context split could matter there and was not scored.
 - "Smallest" means smallest among the program table and the two reader models on these cases, counting one less effect as smaller. It is not a proof over every possible model.
-- Re-check with `sh repro-command.sh` in this directory. Set `HEYDJ_REPO` to a checkout that contains `828b175` to confirm the quoted source lines are still in that blob. The score itself does not need the checkout.
+- Re-check with `sh repro-command.sh` in this directory. Set `HEYDJ_REPO` to a checkout that contains `828b175` and have Bun on PATH to execute the pinned methods with plain objects for Svelte state and a stubbed browser row. The score itself does not need the checkout.
