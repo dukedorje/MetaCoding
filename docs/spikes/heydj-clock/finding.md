@@ -3,7 +3,6 @@ spike_id: heydj-clock
 hypothesis_id: null
 source_synthesis: null
 run_at: 2026-12-26
-time_spent_min: 25
 verdict: no-go
 version-pinned: HeyDJ commit 828b175, deck-state blob 006d40f0244535439baf5438cbbcc9d3e7e32b68, svelte 5.57.3, bun 1.3.14
 ---
@@ -13,6 +12,10 @@ version-pinned: HeyDJ commit 828b175, deck-state blob 006d40f0244535439baf5438cb
 ## Claim Tested
 
 Replacing two calls to the deck transport update with one call of the same total sample count does not change the next DJ-visible position. Compared with a fixed 512-sample stream.
+
+## Replay
+
+From MetaCoding, set `HEYDJ_ROOT` to the local HeyDJ checkout with installed Svelte and run `sh docs/spikes/heydj-clock/repro-command.sh`. The four working blob IDs are in [the original account](../../research/proving-grounds.md#heydj). The script needs the uncommitted clock module. A checkout at the HEAD alone is insufficient.
 
 ## Minimal Test
 
@@ -59,7 +62,7 @@ These did not separate a merged direct call from a split, on `published120`:
 
 - Pause, then the same 1378 versus 689+689. Both stay at sample 1, not playing.
 - No loop, play from sample 1, same totals. Both end at 1378.9999999999998.
-- Pitch −1 (the sign `wrapLoopMotion` treats as reverse) for 1378 versus 689+689. Both end at 690.0000000000001. The frame path ends at 355, so direction still changes how much time the scheduler emits, and it does not by itself reproduce the forward split.
+- Pitch −1 (the sign `wrapLoopMotion` treats as reverse) for 1378 versus 689+689. Both end at 690.0000000000001. The frame path ends at 355, since only 1024 samples have been dispatched. Reversing the pitch did not reproduce the forward split.
 - One-sample regroupings of 689, 690, 1378, and 1379 (a leading 1, or a trailing 1). No separation above 1e-4. The published split is not "any nearby cut."
 
 Frame delivery agreeing with itself is the scheduler control. A difference that appears only when the test calls `advanceTransport` with a non-512 size is not evidence of a control-surface bug.

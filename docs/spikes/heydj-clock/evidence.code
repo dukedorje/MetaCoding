@@ -146,11 +146,12 @@ function record(name, body) {
 // Next gesture after the published split: double the loop, then 100 samples.
 function afterResize(kind, parts) {
   arm(1);
-  deliver(kind, parts);
+  const send = kind === "frame" ? createTransportStream(deck.advanceTransport) : deck.advanceTransport;
+  for (const n of parts) send(n);
   const before = sample();
   deck.pressLoopDouble("left");
   const afterDouble = sample();
-  deliver(kind === "frame" ? "frame" : "direct", [100]);
+  send(100);
   return { before, afterDouble, after100: sample(), out: deck.deckView.loopOutSample.left };
 }
 record("resize-after-published", {
@@ -237,7 +238,8 @@ record("resize-after-published", {
       arm(1); deliver("direct", [1, total - 1]); const head = sample();
       arm(1); deliver("direct", [cut, total - cut]); const tail = sample();
       arm(1); deliver("frame", [total]); const frame = sample();
-      rows.push({ total, one, head, tail, frame, directHeadDiffers: !near(one, head, 1e-4), frameAgreesWithSelf: true });
+      arm(1); deliver("frame", [cut, total-cut]); const splitFrame = sample();
+      rows.push({ total, one, head, tail, frame, directHeadDiffers: !near(one, head, 1e-4), frameAgreesWithSelf: near(frame, splitFrame) });
     }
   }
   record("one-sample-offsets", { rows });
@@ -295,4 +297,14 @@ record("resize-after-published", {
   });
 }
 
+const get = name => report.cases.find(row => row.name === name);
+const check = (ok, name) => { if (!ok) throw new Error(name); };
+const result = get("resize-after-published");
+const published = fixtureMode === "published120";
+check(near(result.directOne.after100, result.directTwo.after100) === !published, "resize contrast");
+check(near(result.frameOne.after100, result.frameTwo.after100), "frame continuation");
+check(get("scheduler-control-frame-splits").mismatches.length === 0, "frame split");
+check(get("one-sample-offsets").rows.every(row => row.frameAgreesWithSelf), "offset frame split");
+check(!get("no-loop-negative-control").differ && !get("pause-negative-control").differ, "inactive controls");
+check(get("remainder-probe").heldStill && get("remainder-probe").nextBlockMoved, "frame remainder");
 console.log("FIXTURE", fixtureMode);
