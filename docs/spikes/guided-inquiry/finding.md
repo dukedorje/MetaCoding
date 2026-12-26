@@ -101,3 +101,13 @@ The guide received only the public rows and grammar in one isolated turn.
 The saved guide file also records the key for retrospective inspection.
 The replay fixes the orders in code and tests their consequences. It cannot
 recreate blindness or measure an inference bill.
+
+## Beyond the grammar
+
+After scoring, the independent verifier generalized the rule to any positive
+capacity. In each nonempty batch, ask how many items occupy its last
+container, counting a full last container as capacity. Combining batches
+saves one container precisely when those two occupancies fit together.
+Otherwise it saves none. The theorem `guided_capacity` proves the condition
+for no saving, including capacity one. Capacity was fixed at five during
+search. This further generalization was proposed and checked separately.
