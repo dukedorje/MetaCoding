@@ -1,6 +1,6 @@
 === rustc idiom ===
-rank_fwd=Some(2) rank_rev=Some(2) rank_agree=true
-ident_fwd=Some((3, 30)) ident_rev=Some((2, 20)) ident_agree=false
+rank_fwd=2 rank_rev=2
+id_payload_fwd=(3, 30) id_payload_rev=(2, 20)
 generated=64 rank_agree=64 ident_agree=26 tied_max=38
 === bun kernel ===
 CLASSES
@@ -11,7 +11,8 @@ class 3: nearMissGe
 dup_compare=0 dup_payloads=1,2
 equal_value=7 stamps=10:0:A vs 10:1:A
 continuation=10:0:B accept=true,false values=9,7
-train_n=4 dup_in_train=2 blinded_accept=cand_alpha blinded_reject=cand_beta,cand_gamma
+unique_stamp_n=26 matches=cand_alpha,cand_beta
+including_conflicts_n=28 matches=cand_alpha
 near_miss_witness=[{"hlc":{"physical":5,"logical":0,"replicaId":"A"},"payload":1},{"hlc":{"physical":5,"logical":0,"replicaId":"A"},"payload":2}] lww=1 near=2
 probe_ok
 === python ast bucket ===

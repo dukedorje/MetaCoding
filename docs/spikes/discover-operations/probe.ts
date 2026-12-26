@@ -150,9 +150,12 @@ if (order1?.payload === order2?.payload) {
 }
 
 // Equal current values, unequal stamps. Search a bounded extension set.
-function accepts(incumbent: Hlc, incoming: Hlc, latest: boolean): boolean {
-  const c = compareHlc(incoming, incumbent);
-  return latest ? c > 0 : c < 0;
+function extend(stamp: Hlc, next: Hlc) {
+  const state = new LwwRegister<number>();
+  state.set(7, stamp);
+  const before = state.value;
+  const won = state.set(9, next);
+  return { before, won, after: state.value };
 }
 
 const left = h(10, 0, "A");
@@ -168,9 +171,9 @@ for (const physical of [9, 10, 11]) {
   }
 }
 for (const ext of grid) {
-  const a = accepts(left, ext, true);
-  const b = accepts(right, ext, true);
-  if (a !== b) {
+  const a = extend(left, ext);
+  const b = extend(right, ext);
+  if (a.before === b.before && a.after !== b.after) {
     sep = ext;
     break;
   }
@@ -191,41 +194,33 @@ console.log(
 console.log(
   `continuation=${sep.physical}:${sep.logical}:${sep.replicaId} accept=${wonA},${wonB} values=${regA.value},${regB.value}`,
 );
-if (wonA === wonB || regA.value === 7 && regB.value === 7) {
+if (!wonA || wonB || regA.value !== 9 || regB.value !== 7) {
   console.error("continuation did not separate registers");
   process.exit(1);
 }
 
 // Aliases test output grouping on chosen examples. This is not an independent holdout.
 // Reject near miss when it disagrees, and bound the witness size.
-const blinded: Record<string, (items: Ev[]) => number | undefined> = {
+const aliases: Record<string, (items: Ev[]) => number | undefined> = {
   cand_alpha: ops.pickLatest!,
   cand_beta: ops.nearMissGe!,
   cand_gamma: ops.biasedReplicaA!,
+  always_first: items => items[0]?.payload,
 };
-// Train is bounded: empty, one replica-bias pair, and full-stamp duplicates (compare === 0).
-const dups = hs.filter(
-  (items) =>
-    items.length === 2 &&
-    compareHlc(items[0]!.hlc, items[1]!.hlc) === 0 &&
-    items[0]!.payload !== items[1]!.payload,
-);
-const biasPair: Ev[] = [
-  { hlc: h(1, 0, "B"), payload: 1 },
-  { hlc: h(1, 0, "A"), payload: 2 },
-];
-const train = [hs[0]!, biasPair, ...dups];
-const target = signature(ops.lwwFold!, train);
-const accepted: string[] = [];
-const rejected: string[] = [];
-for (const [name, fn] of Object.entries(blinded)) {
-  if (signature(fn, train) === target) accepted.push(name);
-  else rejected.push(name);
+function matches(traces: Ev[][]) {
+  const target = signature(ops.lwwFold!, traces);
+  return Object.keys(aliases).filter(name => signature(aliases[name]!, traces) === target);
 }
-console.log(`train_n=${train.length} dup_in_train=${dups.length} blinded_accept=${accepted.join(",")} blinded_reject=${rejected.join(",")}`);
-if (accepted.join(",") !== "cand_alpha" || !rejected.includes("cand_beta")) {
-  console.error("blinded test failed");
-  process.exit(1);
+// Conflicting values under one complete stamp are outside the kernel convention.
+const valid = hs.filter(items =>
+  items.length < 2 || compareHlc(items[0]!.hlc, items[1]!.hlc) !== 0
+);
+const onValid = matches(valid).join(",");
+const onAll = matches(hs).join(",");
+console.log(`unique_stamp_n=${valid.length} matches=${onValid}`);
+console.log(`including_conflicts_n=${hs.length} matches=${onAll}`);
+if (onValid !== "cand_alpha,cand_beta" || onAll !== "cand_alpha") {
+  throw new Error("unexpected alias grouping across stamp domains");
 }
 
 // Bounded evidence that near miss differs: first disagreeing history, length cap 2.
