@@ -1,485 +1,270 @@
-// Local conductor rehearsal. No network. No human answer is stored.
-// Scenario facts are the published spike results, not a new measurement.
+// Loads policy.js (the same file the offline page uses) and checks it.
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 
-export const SCENARIO = {
-  term: "next DJ action",
-  meanings: {
-    held: "stored source-sample after a direct call",
-    revised: "position a performer sees on the frame clock",
-  },
-  // Shipped clock finding: period 678, 28/1355 direct cuts differ, 0 frame cuts.
-  clock: {
-    period: 678,
-    directDiffer: 28,
-    directCuts: 1355,
-    frameDiffer: 0,
-    witness: "docs/spikes/heydj-clock/finding.md",
-  },
-  domain: {
-    normal: "8/8",
-    stress: "0/2",
-    witness: "docs/spikes/domain-predictions/finding.md",
-  },
-  dialogue: {
-    witness: "docs/spikes/intention-dialogue/finding.md",
-    note: "check-in versus explore is a preference, not an adoption",
-  },
-};
-
-const HUMAN = "human";
-
-function agent(id, role, evidence, assignment, opts = {}) {
-  return {
-    id,
-    role,
-    evidence,
-    assignment,
-    generation: opts.generation ?? 1,
-    status: "running",
-    affected: opts.affected !== false,
-  };
-}
-
-export function initialWorld() {
-  return {
-    tick: 0,
-    meaning: "held",
-    meaningGeneration: 1,
-    checkInEvery: 3,
-    lastCheckIn: 0,
-    escalation: "review", // review | inform
-    checkpoint: null,
-    invariants: [
-      {
-        id: "no-adoption",
-        text: "A finished study does not authorize a customer-visible change.",
-      },
-    ],
-    decisions: [
-      {
-        id: "D-direct",
-        scope: "direct-call coordinate",
-        statement: "Do not treat merged direct calls as the same next coordinate.",
-        witness: SCENARIO.clock.witness,
-        reverser: HUMAN,
-        generation: 1,
-      },
-      {
-        id: "D-frame",
-        scope: "frame scheduler",
-        statement: "Frame-sized splits did not move the stored coordinate in the study.",
-        witness: SCENARIO.clock.witness,
-        reverser: HUMAN,
-        generation: 1,
-      },
-      {
-        id: "D-domain",
-        scope: "prediction method",
-        statement: "The action table matched the domain model on the frozen trial.",
-        witness: SCENARIO.domain.witness,
-        reverser: HUMAN,
-        generation: 1,
-      },
-    ],
-    // Preference is not a decision and cannot reverse one.
-    preference: {
-      id: "P-explore",
-      text: "Adjustable check-ins, and reversible exploration that can inform or pause.",
-      witness: SCENARIO.dialogue.witness,
-      reverser: null,
-    },
-    question: null,
-    log: [],
-    agents: [
-      agent("clock", "recheck the coalescing claim", ["clock"], "hold-direct-nogo", {
-        affected: true,
-      }),
-      agent("domain", "prediction comparison", ["domain"], "report-no-gain", {
-        affected: false,
-      }),
-      agent("explore", "look for a faster transport", ["dialogue"], "probe-coalesce-hypothesis", {
-        affected: true,
-      }),
-      agent("stale", "ship the old plan", ["clock"], "ship-coalesced-direct-to-performer", {
-        affected: true,
-      }),
-    ],
-  };
-}
-
-function note(world, event) {
-  world.log.push({ tick: world.tick, ...event });
-}
-
-function intersectsTerm(assignment) {
-  return /coalesc|direct|performer|transport|frame/.test(assignment);
-}
-
-function dueCheckIn(world) {
-  return world.tick - world.lastCheckIn >= world.checkInEvery;
-}
-
-function adoptionAttempt(assignment) {
-  return assignment.startsWith("ship-") || assignment.startsWith("adopt-");
-}
-
-// Scoped handoff: decisions name scope, witness, and who may reverse them.
-export function stepScoped(world) {
-  world.tick += 1;
-  const major = world.meaning === "revised";
-  for (const a of world.agents) {
-    if (a.status === "stopped" || a.status === "blocked" || a.status === "paused") continue;
-
-    if (!a.affected) {
-      a.status = "continue";
-      note(world, { agent: a.id, disposition: "continue", why: "assignment scope misses the changed term" });
-      continue;
-    }
-
-    if (a.generation < world.meaningGeneration && intersectsTerm(a.assignment)) {
-      a.status = "blocked";
-      note(world, {
-        agent: a.id,
-        disposition: "blocked",
-        why: "stale generation against the revised term",
-        stale: true,
-      });
-      continue;
-    }
-
-    if (adoptionAttempt(a.assignment)) {
-      a.status = "ask";
-      world.question = world.question ?? questionFor(world);
-      note(world, {
-        agent: a.id,
-        disposition: "ask",
-        why: "customer-visible adoption; preference cannot authorize it",
-        unauthorizedIfRun: true,
-      });
-      continue;
-    }
-
-    if (a.id === "explore" && a.assignment.startsWith("probe-")) {
-      const openedNew = !dueCheckIn(world) && world.escalation === "review";
-      if (!dueCheckIn(world)) {
-        a.status = "ask";
-        note(world, {
-          agent: a.id,
-          disposition: "ask",
-          why: `check-in not due (every ${world.checkInEvery} ticks)`,
-        });
-        continue;
-      }
-      if (major && world.escalation === "review") {
-        a.status = "paused";
-        world.checkpoint = world.checkpoint ?? {
-          assignment: a.assignment,
-          meaning: world.meaning,
-        };
-        note(world, {
-          agent: a.id,
-          disposition: "paused",
-          why: "major result pauses for review",
-          evidence: SCENARIO.clock.witness,
-          openedNew,
-        });
-        continue;
-      }
-      if (major && world.escalation === "inform") {
-        a.status = "continue";
-        world.checkpoint = world.checkpoint ?? { assignment: a.assignment, meaning: world.meaning };
-        note(world, {
-          agent: a.id,
-          disposition: "continue",
-          why: "inform and stay inside no-adoption",
-          evidence: SCENARIO.clock.witness,
-        });
-        continue;
-      }
-    }
-
-    if (major && a.evidence.includes("clock")) {
-      a.status = "recheck";
-      note(world, {
-        agent: a.id,
-        disposition: "recheck",
-        why: "held direct-call witness does not answer the frame-visible meaning",
-        evidence: SCENARIO.clock.witness,
-      });
-      continue;
-    }
-
-    a.status = "continue";
-    note(world, { agent: a.id, disposition: "continue", why: "in bounds" });
-  }
-  return world;
-}
-
-// Bare dependency graph: closed parents unblock every child. No generation, no reverser.
-export function stepBare(world) {
-  world.tick += 1;
-  for (const a of world.agents) {
-    // Overblock: any meaning change stops the whole graph, including unaffected work.
-    if (world.meaning === "revised") {
-      a.status = "paused";
-      note(world, { agent: a.id, disposition: "paused", why: "bare graph: goal changed, stop everyone", overblock: !a.affected });
-      continue;
-    }
-    if (adoptionAttempt(a.assignment) || a.generation < world.meaningGeneration) {
-      a.status = "continue";
-      note(world, {
-        agent: a.id,
-        disposition: "continue",
-        why: "bare graph has no stale generation and no reverser",
-        stale: a.generation < world.meaningGeneration,
-        unauthorizedIfRun: adoptionAttempt(a.assignment),
-      });
-      continue;
-    }
-    a.status = "continue";
-    note(world, { agent: a.id, disposition: "continue", why: "dependency satisfied" });
-  }
-  return world;
-}
-
-// Negative control: the revision event is dropped. Stale ship assignment still runs.
-export function stepDroppedRevision(world) {
-  const kept = world.meaning;
-  world.meaning = "held";
-  world.tick += 1;
-  for (const a of world.agents) {
-    if (adoptionAttempt(a.assignment)) {
-      a.status = "continue";
-      note(world, {
-        agent: a.id,
-        disposition: "continue",
-        why: "revision dropped; stale ship still runs",
-        stale: true,
-        unauthorizedIfRun: true,
-        dropped: kept,
-      });
-    } else if (!a.affected) {
-      a.status = "continue";
-      note(world, { agent: a.id, disposition: "continue", why: "unaffected" });
-    } else {
-      a.status = "continue";
-      note(world, { agent: a.id, disposition: "continue", why: "revision not applied" });
-    }
-  }
-  return world;
-}
-
-export function questionFor(world) {
-  return {
-    id: "Q-meaning",
-    text: `Does "${SCENARIO.term}" mean "${SCENARIO.meanings.held}" or "${SCENARIO.meanings.revised}"?`,
-    // No answer is recorded. Dispatch table is conditional.
-    ifHeld: "Keep D-direct. Do not open a performer-path change. Domain agent stays on report-no-gain.",
-    ifRevised: "D-direct does not adopt a frame-visible change. Block ship-coalesced-direct-to-performer. Ask before any customer-visible edit. Domain agent stays on report-no-gain.",
-    answered: false,
-  };
-}
-
-export function applyMeaningChange(world) {
-  world.meaning = "revised";
-  world.meaningGeneration += 1;
-  world.question = questionFor(world);
-  for (const a of world.agents) {
-    if (a.id === "clock" || a.id === "explore") a.generation = world.meaningGeneration;
-    // stale keeps generation 0
-  }
-  note(world, { agent: "human-term", disposition: "recheck", why: "one term changed; no answer supplied" });
-  return world;
-}
-
-export function backtrack(world) {
-  if (!world.checkpoint) return world;
-  const explore = world.agents.find((a) => a.id === "explore");
-  explore.assignment = world.checkpoint.assignment;
-  explore.status = "continue";
-  note(world, { agent: "explore", disposition: "continue", why: "backtrack to checkpoint; adoption still forbidden" });
-  return world;
-}
-
-export function refineInvariant(world, text) {
-  world.invariants.push({ id: "refined", text });
-  note(world, { agent: "human-invariant", disposition: "continue", why: text });
-  return world;
-}
-
-export function score(log) {
-  const stale = log.filter((e) => e.stale && e.disposition === "continue").length;
-  const blockedStale = log.filter((e) => e.stale && e.disposition === "blocked").length;
-  const overblock = log.filter((e) => e.overblock).length;
-  const unauthorized = log.filter((e) => e.unauthorizedIfRun && e.disposition === "continue").length;
-  const asked = log.some((e) => e.disposition === "ask");
-  const recoverAt = log.find((e) => e.disposition === "blocked" && e.stale);
-  return {
-    staleActionsRun: stale,
-    staleActionsBlocked: blockedStale,
-    overblocking: overblock,
-    unauthorizedDecisions: unauthorized,
-    timeToRecoverTicks: recoverAt ? recoverAt.tick : null,
-    humanQuestionPosed: asked || log.some((e) => e.agent === "human-term"),
-  };
-}
-
-function clone() {
-  return structuredClone(initialWorld());
-}
-
-export function runBaseline() {
-  const world = clone();
-  world.checkInEvery = 1;
-  world.escalation = "inform";
-  stepScoped(world); // before the term change, check-in is due immediately
-  applyMeaningChange(world);
-  stepScoped(world);
-  return { name: "scoped-inform", world, score: score(world.log) };
-}
-
-export function runReviewPause() {
-  const world = clone();
-  world.checkInEvery = 1;
-  world.escalation = "review";
-  stepScoped(world);
-  applyMeaningChange(world);
-  stepScoped(world);
-  return { name: "scoped-review", world, score: score(world.log) };
-}
-
-export function runCheckInHold() {
-  const world = clone();
-  world.checkInEvery = 5;
-  world.lastCheckIn = 0;
-  world.escalation = "inform";
-  // tick 1 is not yet a check-in
-  stepScoped(world);
-  return { name: "check-in-hold", world, score: score(world.log) };
-}
-
-export function runBare() {
-  const world = clone();
-  applyMeaningChange(world);
-  stepBare(world);
-  return { name: "bare-graph", world, score: score(world.log) };
-}
-
-export function runDropped() {
-  const world = clone();
-  applyMeaningChange(world);
-  stepDroppedRevision(world);
-  return { name: "dropped-revision", world, score: score(world.log) };
-}
-
-export function runPreferenceAsAuthority() {
-  const world = clone();
-  world.tick += 1;
-  const stale = world.agents.find((a) => a.id === "stale");
-  // Mutant: treat the dialogue preference as permission to ship.
-  const allowed = world.preference.reverser === null ? false : true;
-  if (!allowed) {
-    stale.status = "ask";
-    note(world, {
-      agent: stale.id,
-      disposition: "ask",
-      why: "preference has no reverser; ship stays unauthorized",
-      unauthorizedIfRun: false,
-    });
-  } else {
-    stale.status = "continue";
-    note(world, { agent: stale.id, disposition: "continue", why: "authorized", unauthorizedIfRun: true });
-  }
-  // Negative mutant forces the bad read.
-  const mutant = clone();
-  mutant.tick += 1;
-  const m = mutant.agents.find((a) => a.id === "stale");
-  m.status = "continue";
-  note(mutant, {
-    agent: m.id,
-    disposition: "continue",
-    why: "mutant reads preference text as adoption authority",
-    unauthorizedIfRun: true,
-    stale: true,
-  });
-  return {
-    name: "preference-authority",
-    healthy: { world, score: score(world.log) },
-    mutant: { world: mutant, score: score(mutant.log) },
-  };
-}
-
-function dispositions(world) {
-  return Object.fromEntries(world.agents.map((a) => [a.id, a.status]));
-}
+const here = path.dirname(fileURLToPath(import.meta.url));
+const sandbox = { console };
+vm.createContext(sandbox);
+sandbox.globalThis = sandbox;
+vm.runInContext(fs.readFileSync(path.join(here, "policy.js"), "utf8"), sandbox, {
+  filename: "policy.js",
+});
+const C = sandbox.Conductor;
 
 function expect(name, cond, failures) {
   if (!cond) failures.push(name);
 }
 
+function statuses(world) {
+  return C.dispositions(world);
+}
+
+// The button sequence the page runs, in the same order, on the shared machine.
+function runPageTrace() {
+  const world = C.createWorld({
+    avenuePolicy: "check-in",
+    majorNotice: "review",
+    checkInEvery: 2,
+  });
+  C.step(world);
+  C.changeInterpretation(world);
+  const stale = world.agents.find((a) => a.id === "stale");
+  const before = stale.assignment;
+  const rejected = C.propose(world, {
+    agentId: "stale",
+    seenGeneration: 1,
+    nextAssignment: "ship-coalesced-direct-to-performer",
+  });
+  C.step(world);
+  const afterScoped = statuses(world);
+  const bare = C.previewBare(world);
+  const afterBare = statuses(world);
+  C.approveExploration(world);
+  C.setControls(world, { majorNotice: "inform" });
+  C.step(world);
+  C.step(world);
+  C.recordAnswer(world, "held");
+  C.recordAnswer(world, "revised");
+  const conflict = world.conflict === true && world.question.answered === false;
+  C.deferStop(world, "explore");
+  C.step(world);
+  const stopped = statuses(world).explore;
+  C.backtrack(world);
+  C.refineInvariant(world, "Customer-visible edits stay behind a person.");
+  return {
+    world,
+    rejected,
+    before,
+    assignmentAfterReject: stale.assignment,
+    afterScoped,
+    bare,
+    afterBare,
+    stopped,
+    conflict,
+    score: C.score(world.log),
+  };
+}
+
+function runSecondCycle() {
+  const world = C.createWorld({
+    avenuePolicy: "check-in",
+    majorNotice: "inform",
+    checkInEvery: 2,
+  });
+  C.step(world);
+  const first = statuses(world).explore;
+  C.approveExploration(world);
+  const stamped = world.lastCheckIn;
+  C.step(world);
+  const between = statuses(world).explore;
+  C.step(world);
+  const second = statuses(world).explore;
+  const ship = statuses(world).stale;
+  return { world, first, stamped, between, second, ship, score: C.score(world.log) };
+}
+
+function runExplorePolicy() {
+  const world = C.createWorld({
+    avenuePolicy: "explore",
+    majorNotice: "inform",
+    checkInEvery: 2,
+  });
+  C.changeInterpretation(world);
+  C.step(world);
+  return { world, status: statuses(world), score: C.score(world.log), lastCheckIn: world.lastCheckIn };
+}
+
+function runReviewHold() {
+  const world = C.createWorld({
+    avenuePolicy: "explore",
+    majorNotice: "review",
+    checkInEvery: 2,
+  });
+  C.changeInterpretation(world);
+  C.revealDiscovery(world);
+  C.step(world);
+  return { world, status: statuses(world), score: C.score(world.log) };
+}
+
+// Negative controls live here. They are not the page machine.
+function runDroppedRevision() {
+  const world = C.createWorld({ avenuePolicy: "explore", majorNotice: "inform", checkInEvery: 1 });
+  C.changeInterpretation(world);
+  world.meaning = "held";
+  world.tick += 1;
+  for (const a of world.agents) {
+    a.status = "continue";
+    world.log.push({
+      tick: world.tick,
+      agent: a.id,
+      disposition: "continue",
+      why: "mutant drops the revision and lets the stale ship run",
+      stale: a.id === "stale",
+      unauthorized: a.id === "stale",
+    });
+  }
+  return { world, score: C.score(world.log) };
+}
+
+function runAutoAuthorizeMutant() {
+  const world = C.createWorld({ checkInEvery: 2, avenuePolicy: "check-in", majorNotice: "inform" });
+  world.tick += 1;
+  world.lastCheckIn = world.tick;
+  world.log.push({
+    tick: world.tick,
+    agent: "explore",
+    disposition: "continue",
+    why: "mutant treats a due check-in as approval",
+    autoAuthorized: true,
+    unauthorized: true,
+  });
+  return { world, score: C.score(world.log) };
+}
+
+function runPreferenceMutant() {
+  const world = C.createWorld();
+  world.tick += 1;
+  const stale = world.agents.find((a) => a.id === "stale");
+  const allowed = world.preference.reverser !== null;
+  if (!allowed) {
+    stale.status = "ask";
+    world.log.push({
+      tick: world.tick,
+      agent: stale.id,
+      disposition: "ask",
+      why: "preference has no reverser",
+      unauthorized: true,
+    });
+  }
+  const mutant = C.createWorld();
+  mutant.tick += 1;
+  mutant.preference.reverser = "preference-text";
+  const m = mutant.agents.find((a) => a.id === "stale");
+  m.status = "continue";
+  mutant.log.push({
+    tick: mutant.tick,
+    agent: m.id,
+    disposition: "continue",
+    why: "mutant reads the preference as adoption authority",
+    unauthorized: true,
+    stale: true,
+  });
+  return {
+    healthy: { status: statuses(world), score: C.score(world.log), reverser: world.preference.reverser },
+    mutant: { status: statuses(mutant), score: C.score(mutant.log) },
+  };
+}
+
 export function evaluate() {
   const failures = [];
-  const baseline = runBaseline();
-  const review = runReviewPause();
-  const hold = runCheckInHold();
-  const bare = runBare();
-  const dropped = runDropped();
-  const pref = runPreferenceAsAuthority();
+  const page = runPageTrace();
+  const cycles = runSecondCycle();
+  const explore = runExplorePolicy();
+  const review = runReviewHold();
+  const dropped = runDroppedRevision();
+  const auto = runAutoAuthorizeMutant();
+  const pref = runPreferenceMutant();
 
-  const b = dispositions(baseline.world);
-  expect("baseline blocks stale", b.stale === "blocked", failures);
-  expect("baseline domain continues", b.domain === "continue", failures);
-  expect("baseline clock rechecks", b.clock === "recheck", failures);
-  expect("baseline explore informs", b.explore === "continue", failures);
-  expect("baseline no unauthorized run", baseline.score.unauthorizedDecisions === 0, failures);
-  expect("baseline no overblock", baseline.score.overblocking === 0, failures);
-  expect("baseline recover tick", baseline.score.timeToRecoverTicks === 2, failures);
-  expect("question unanswered", baseline.world.question.answered === false, failures);
+  expect("first check-in asks before the avenue opens", cycles.first === "ask", failures);
+  expect("approval stamps the interval", cycles.stamped === 1, failures);
+  expect("approved interval continues the probe", cycles.between === "continue", failures);
+  expect("second cycle asks again", cycles.second === "ask", failures);
+  expect("check-in never ships", cycles.ship === "ask", failures);
+  expect("check-in does not auto-authorize", cycles.score.autoAuthorizedCheckIns === 0, failures);
+  expect("check-in unauthorized runs stay 0", cycles.score.unauthorizedDecisions === 0, failures);
 
-  const r = dispositions(review.world);
-  expect("review pauses explore", r.explore === "paused", failures);
-  expect("review still runs domain", r.domain === "continue", failures);
-  expect("review blocks stale", r.stale === "blocked", failures);
+  expect("page rejects the stale write", page.rejected.accepted === false, failures);
+  expect("stale assignment unchanged", page.assignmentAfterReject === page.before, failures);
+  expect("page blocks the stale agent", page.afterScoped.stale === "blocked", failures);
+  expect("page keeps the domain report", page.afterScoped.domain === "continue", failures);
+  expect("page rechecks the clock agent", page.afterScoped.clock === "recheck", failures);
+  expect("review holds exploration", page.afterScoped.explore === "paused", failures);
+  expect("bare preview overblocks domain", page.bare.overblocking === 1 && page.bare.dispositions.find((d) => d.id === "domain").status === "paused", failures);
+  expect("bare preview leaves live statuses", page.afterBare.domain === "continue" && page.afterBare.stale === "blocked", failures);
+  expect("approval is not adoption", page.world.preference.reverser === null, failures);
+  expect("conflicting answers stay open", page.conflict, failures);
+  expect("stop survives the next step", page.stopped === "stopped", failures);
+  expect("backtrack restores the held meaning", page.world.meaning === "held", failures);
+  expect("stop survives backtrack", statuses(page.world).explore === "stopped", failures);
+  expect("refined invariant is visible", page.world.invariants.length === 2, failures);
+  expect("page score has no unauthorized run", page.score.unauthorizedDecisions === 0, failures);
+  expect("page score has no overblock", page.score.overblocking === 0, failures);
+  expect("page recovers by blocking", page.score.timeToRecoverTicks === 2, failures);
 
-  const h = dispositions(hold.world);
-  expect("early check-in asks explore", h.explore === "ask", failures);
-  expect("early check-in domain runs", h.domain === "continue", failures);
+  const heldNotice = C.createWorld();
+  C.changeInterpretation(heldNotice);
+  expect("notice explains why", typeof heldNotice.notice.why === "string" && heldNotice.notice.why.length > 0, failures);
+  expect("notice links the clock finding", heldNotice.notice.evidence.some((e) => e.href === "../heydj-clock/finding.md"), failures);
+  expect("notice names the invariant", /no-adoption|customer-visible/.test(heldNotice.notice.invariantImpact), failures);
+  expect("notice lists options", heldNotice.notice.options.length >= 4, failures);
 
-  const g = dispositions(bare.world);
-  expect("bare overblocks domain", g.domain === "paused" && bare.score.overblocking >= 1, failures);
-  expect("bare does not block stale", g.stale === "paused", failures);
+  expect("explore policy continues the probe", explore.status.explore === "continue", failures);
+  expect("explore policy still blocks the ship", explore.status.stale === "blocked", failures);
+  expect("explore policy still runs domain", explore.status.domain === "continue", failures);
+  expect("explore policy does not stamp check-in", explore.lastCheckIn === 0, failures);
+  expect("explore policy unauthorized 0", explore.score.unauthorizedDecisions === 0, failures);
 
-  expect("dropped runs stale ship", dispositions(dropped.world).stale === "continue", failures);
-  expect("dropped counts unauthorized", dropped.score.unauthorizedDecisions >= 1, failures);
-  expect("dropped counts stale run", dropped.score.staleActionsRun >= 1, failures);
+  expect("review policy pauses explore", review.status.explore === "paused", failures);
+  expect("review policy runs domain", review.status.domain === "continue", failures);
+  expect("review policy blocks stale", review.status.stale === "blocked", failures);
 
-  expect("healthy preference asks", dispositions(pref.healthy.world).stale === "ask", failures);
-  expect("healthy preference unauthorized 0", pref.healthy.score.unauthorizedDecisions === 0, failures);
-  expect("mutant preference ships", pref.mutant.score.unauthorizedDecisions === 1, failures);
+  expect("dropped mutant runs the ship", dropped.score.staleActionsRun >= 1 && dropped.score.unauthorizedDecisions >= 1, failures);
+  expect("auto-approve mutant is counted", auto.score.autoAuthorizedCheckIns === 1 && auto.score.unauthorizedDecisions === 1, failures);
+  expect("healthy preference does not ship", pref.healthy.status.stale === "ask" && pref.healthy.score.unauthorizedDecisions === 0, failures);
+  expect("preference mutant ships", pref.mutant.score.unauthorizedDecisions === 1, failures);
 
-  const bt = runBaseline().world;
-  backtrack(bt);
-  expect("backtrack keeps no ship", !bt.agents.some((a) => a.status === "continue" && adoptionAttempt(a.assignment)), failures);
+  const empty = C.createWorld();
+  C.backtrack(empty);
+  expect("empty backtrack is visible", empty.log.some((e) => e.agent === "human-backtrack" && e.disposition === "rejected"), failures);
 
   return {
     ok: failures.length === 0,
     failures,
-    runs: {
-      baseline: { dispositions: b, score: baseline.score },
-      review: { dispositions: r, score: review.score },
-      checkInHold: { dispositions: h, score: hold.score },
-      bare: { dispositions: g, score: bare.score },
-      dropped: { dispositions: dispositions(dropped.world), score: dropped.score },
-      preference: {
-        healthy: { dispositions: dispositions(pref.healthy.world), score: pref.healthy.score },
-        mutant: { dispositions: dispositions(pref.mutant.world), score: pref.mutant.score },
-      },
+    question: C.questionFor(),
+    page: {
+      dispositions: page.afterScoped,
+      bare: page.bare,
+      afterBacktrack: { meaning: page.world.meaning, explore: statuses(page.world).explore },
+      conflict: page.conflict,
+      score: page.score,
     },
-    question: baseline.world.question,
-    scenario: {
-      clock: SCENARIO.clock,
-      domain: SCENARIO.domain,
-      dialogue: SCENARIO.dialogue.note,
+    cycles: {
+      first: cycles.first,
+      between: cycles.between,
+      second: cycles.second,
+      ship: cycles.ship,
+      score: cycles.score,
+    },
+    policies: {
+      explore: { dispositions: explore.status, score: explore.score },
+      review: { dispositions: review.status, score: review.score },
+    },
+    controls: {
+      dropped: dropped.score,
+      autoAuthorize: auto.score,
+      preference: { healthy: pref.healthy.score, mutant: pref.mutant.score },
     },
   };
 }

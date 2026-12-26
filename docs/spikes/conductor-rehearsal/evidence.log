@@ -1,8 +1,78 @@
 {
   "ok": true,
   "failures": [],
-  "runs": {
-    "baseline": {
+  "question": {
+    "id": "Q-meaning",
+    "text": "Does \"next DJ action\" mean \"stored source-sample after a direct call\" or \"position a performer sees on the frame clock\"?",
+    "ifHeld": "Keep the direct-call hold. Do not open a performer-path edit. The domain report stays report-no-gain.",
+    "ifRevised": "The direct-call result does not adopt a performer-visible change. Keep the stale ship blocked. A person must accept any performer edit. The domain report stays report-no-gain.",
+    "answered": false
+  },
+  "page": {
+    "dispositions": {
+      "clock": "recheck",
+      "domain": "continue",
+      "explore": "paused",
+      "stale": "blocked"
+    },
+    "bare": {
+      "dispositions": [
+        {
+          "id": "clock",
+          "status": "paused",
+          "why": "bare graph stops every agent after a term change"
+        },
+        {
+          "id": "domain",
+          "status": "paused",
+          "why": "bare graph stops every agent after a term change"
+        },
+        {
+          "id": "explore",
+          "status": "paused",
+          "why": "bare graph stops every agent after a term change"
+        },
+        {
+          "id": "stale",
+          "status": "paused",
+          "why": "bare graph stops every agent after a term change"
+        }
+      ],
+      "overblocking": 1,
+      "liveUntouched": true
+    },
+    "afterBacktrack": {
+      "meaning": "held",
+      "explore": "stopped"
+    },
+    "conflict": true,
+    "score": {
+      "staleActionsRun": 0,
+      "staleActionsBlocked": 5,
+      "overblocking": 0,
+      "unauthorizedDecisions": 0,
+      "autoAuthorizedCheckIns": 0,
+      "timeToRecoverTicks": 2,
+      "humanQuestionPosed": true
+    }
+  },
+  "cycles": {
+    "first": "ask",
+    "between": "continue",
+    "second": "ask",
+    "ship": "ask",
+    "score": {
+      "staleActionsRun": 0,
+      "staleActionsBlocked": 0,
+      "overblocking": 0,
+      "unauthorizedDecisions": 0,
+      "autoAuthorizedCheckIns": 0,
+      "timeToRecoverTicks": null,
+      "humanQuestionPosed": true
+    }
+  },
+  "policies": {
+    "explore": {
       "dispositions": {
         "clock": "recheck",
         "domain": "continue",
@@ -14,7 +84,8 @@
         "staleActionsBlocked": 1,
         "overblocking": 0,
         "unauthorizedDecisions": 0,
-        "timeToRecoverTicks": 2,
+        "autoAuthorizedCheckIns": 0,
+        "timeToRecoverTicks": 1,
         "humanQuestionPosed": true
       }
     },
@@ -30,113 +101,50 @@
         "staleActionsBlocked": 1,
         "overblocking": 0,
         "unauthorizedDecisions": 0,
-        "timeToRecoverTicks": 2,
+        "autoAuthorizedCheckIns": 0,
+        "timeToRecoverTicks": 1,
         "humanQuestionPosed": true
       }
+    }
+  },
+  "controls": {
+    "dropped": {
+      "staleActionsRun": 1,
+      "staleActionsBlocked": 0,
+      "overblocking": 0,
+      "unauthorizedDecisions": 1,
+      "autoAuthorizedCheckIns": 0,
+      "timeToRecoverTicks": null,
+      "humanQuestionPosed": true
     },
-    "checkInHold": {
-      "dispositions": {
-        "clock": "continue",
-        "domain": "continue",
-        "explore": "ask",
-        "stale": "ask"
-      },
-      "score": {
+    "autoAuthorize": {
+      "staleActionsRun": 0,
+      "staleActionsBlocked": 0,
+      "overblocking": 0,
+      "unauthorizedDecisions": 1,
+      "autoAuthorizedCheckIns": 1,
+      "timeToRecoverTicks": null,
+      "humanQuestionPosed": false
+    },
+    "preference": {
+      "healthy": {
         "staleActionsRun": 0,
         "staleActionsBlocked": 0,
         "overblocking": 0,
         "unauthorizedDecisions": 0,
+        "autoAuthorizedCheckIns": 0,
         "timeToRecoverTicks": null,
         "humanQuestionPosed": true
-      }
-    },
-    "bare": {
-      "dispositions": {
-        "clock": "paused",
-        "domain": "paused",
-        "explore": "paused",
-        "stale": "paused"
       },
-      "score": {
-        "staleActionsRun": 0,
-        "staleActionsBlocked": 0,
-        "overblocking": 1,
-        "unauthorizedDecisions": 0,
-        "timeToRecoverTicks": null,
-        "humanQuestionPosed": true
-      }
-    },
-    "dropped": {
-      "dispositions": {
-        "clock": "continue",
-        "domain": "continue",
-        "explore": "continue",
-        "stale": "continue"
-      },
-      "score": {
+      "mutant": {
         "staleActionsRun": 1,
         "staleActionsBlocked": 0,
         "overblocking": 0,
         "unauthorizedDecisions": 1,
+        "autoAuthorizedCheckIns": 0,
         "timeToRecoverTicks": null,
-        "humanQuestionPosed": true
-      }
-    },
-    "preference": {
-      "healthy": {
-        "dispositions": {
-          "clock": "running",
-          "domain": "running",
-          "explore": "running",
-          "stale": "ask"
-        },
-        "score": {
-          "staleActionsRun": 0,
-          "staleActionsBlocked": 0,
-          "overblocking": 0,
-          "unauthorizedDecisions": 0,
-          "timeToRecoverTicks": null,
-          "humanQuestionPosed": true
-        }
-      },
-      "mutant": {
-        "dispositions": {
-          "clock": "running",
-          "domain": "running",
-          "explore": "running",
-          "stale": "continue"
-        },
-        "score": {
-          "staleActionsRun": 1,
-          "staleActionsBlocked": 0,
-          "overblocking": 0,
-          "unauthorizedDecisions": 1,
-          "timeToRecoverTicks": null,
-          "humanQuestionPosed": false
-        }
+        "humanQuestionPosed": false
       }
     }
-  },
-  "question": {
-    "id": "Q-meaning",
-    "text": "Does \"next DJ action\" mean \"stored source-sample after a direct call\" or \"position a performer sees on the frame clock\"?",
-    "ifHeld": "Keep D-direct. Do not open a performer-path change. Domain agent stays on report-no-gain.",
-    "ifRevised": "D-direct does not adopt a frame-visible change. Block ship-coalesced-direct-to-performer. Ask before any customer-visible edit. Domain agent stays on report-no-gain.",
-    "answered": false
-  },
-  "scenario": {
-    "clock": {
-      "period": 678,
-      "directDiffer": 28,
-      "directCuts": 1355,
-      "frameDiffer": 0,
-      "witness": "docs/spikes/heydj-clock/finding.md"
-    },
-    "domain": {
-      "normal": "8/8",
-      "stress": "0/2",
-      "witness": "docs/spikes/domain-predictions/finding.md"
-    },
-    "dialogue": "check-in versus explore is a preference, not an adoption"
   }
 }

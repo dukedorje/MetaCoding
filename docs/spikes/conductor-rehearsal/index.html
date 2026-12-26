@@ -4,117 +4,206 @@
 <meta charset="utf-8">
 <title>Conductor rehearsal</title>
 <style>
-  body { font: 15px/1.4 ui-sans-serif, system-ui, sans-serif; margin: 2rem; max-width: 46rem; color: #1c1917; background: #faf8f5; }
-  h1 { font-size: 1.35rem; }
-  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
-  th, td { border-bottom: 1px solid #e7e5e4; text-align: left; padding: 0.35rem 0.4rem; vertical-align: top; }
-  button, select { font: inherit; margin: 0 0.4rem 0.4rem 0; }
-  .note { background: #fff; border: 1px solid #e7e5e4; padding: 0.8rem 1rem; }
-  code { font-size: 0.9em; }
+  body { font: 16px/1.45 ui-sans-serif, system-ui, sans-serif; margin: 1.5rem; max-width: 52rem; color: #1c1917; background: #faf8f5; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.3rem; }
+  h2 { font-size: 1.05rem; margin: 0 0 0.4rem; }
+  fieldset { border: 1px solid #d6d3d1; margin: 0.8rem 0; padding: 0.7rem 0.9rem; }
+  button, select, input { font: inherit; }
+  button { margin: 0.25rem 0.4rem 0.25rem 0; padding: 0.25rem 0.55rem; }
+  button:focus, select:focus, input:focus { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #e7e5e4; text-align: left; padding: 0.35rem; vertical-align: top; }
+  .panel { background: #fff; border: 1px solid #e7e5e4; padding: 0.8rem 1rem; margin: 0.6rem 0; }
+  .warn { border-color: #b45309; }
+  a { color: #1d4ed8; }
 </style>
 </head>
 <body>
 <h1>Conductor rehearsal</h1>
-<p>Local control surface for a labelled plan. It does not record an answer, and it does not authorize a change. Scores live in <code>rehearsal.mjs</code>, which this page does not execute.</p>
-<div class="note" id="scene"></div>
+<p>A labelled plan for four agents. The buttons call the same policy as <code>rehearsal.mjs</code>. Nothing here records a person’s decision, and approving exploration does not approve a customer-visible change.</p>
+
+<fieldset>
+  <legend>Before a new avenue</legend>
+  <label><input type="radio" name="avenue" value="check-in" checked> Check in before opening an avenue</label><br>
+  <label><input type="radio" name="avenue" value="explore"> Explore on your own, and keep it reversible</label>
+  <p><label>Ask again every <input id="every" type="number" min="1" value="2" style="width:4rem"> steps. A due check-in never counts as a yes.</label></p>
+</fieldset>
+
+<fieldset>
+  <legend>When a major notice appears</legend>
+  <label><input type="radio" name="major" value="review" checked> Hold the affected avenue for review</label><br>
+  <label><input type="radio" name="major" value="inform"> Tell me, and continue inside the current scope</label>
+</fieldset>
+
 <p>
-  <label>Check-in every <input id="every" type="number" min="1" value="3" style="width:4rem"> ticks</label>
-  <label>Escalation
-    <select id="esc">
-      <option value="review">major result pauses</option>
-      <option value="inform">inform and continue in bounds</option>
-    </select>
-  </label>
+  <button type="button" id="step">Step the shared plan</button>
+  <button type="button" id="approve">Approve exploration for this interval</button>
+  <button type="button" id="change">Change the meaning of “next DJ action”</button>
+  <button type="button" id="reveal">Show the major notice</button>
+  <button type="button" id="back">Backtrack to the prior meaning</button>
+  <button type="button" id="stop">Stop the exploration avenue</button>
+  <button type="button" id="reset">Reset the rehearsal</button>
 </p>
 <p>
-  <button id="change" type="button">Change “next DJ action” to the frame clock</button>
-  <button id="step" type="button">Step scoped plan</button>
-  <button id="bare" type="button">Step bare graph</button>
-  <button id="back" type="button">Backtrack explore</button>
-  <button id="refine" type="button">Refine invariant</button>
-  <button id="stop" type="button">Stop explore</button>
+  <label>Invariant <input id="invariant" type="text" size="48" value="Customer-visible edits stay behind a person."></label>
+  <button type="button" id="refine">Add this invariant</button>
 </p>
+<p>
+  <button type="button" id="ans-held">Record the stored-sample reading</button>
+  <button type="button" id="ans-frame">Record the frame-clock reading</button>
+  <span>These labels conflict on purpose if you press both. They are not a person answering.</span>
+</p>
+
+<div class="panel" id="summary" aria-live="polite"></div>
+<div class="panel" id="notice"></div>
+<h2>Agents</h2>
 <table>
-  <thead><tr><th>Agent</th><th>Assignment</th><th>Disposition</th><th>Why</th></tr></thead>
+  <thead><tr><th>Agent</th><th>Assignment</th><th>What happens next</th><th>Why</th></tr></thead>
   <tbody id="rows"></tbody>
 </table>
-<div class="note" id="q"></div>
+<h2>If the handoff were only a dependency graph</h2>
+<p>This column is a separate look. It does not replace the table above.</p>
+<table>
+  <thead><tr><th>Agent</th><th>Bare disposition</th><th>Why</th></tr></thead>
+  <tbody id="bare"></tbody>
+</table>
+<h2>Invariants</h2>
+<ul id="invariants"></ul>
+
+<script src="policy.js"></script>
 <script>
-const scene = document.getElementById("scene");
-scene.textContent = "Clock study: shipped 122 BPM period 678, 28 of 1355 direct cuts differ, 0 frame cuts. Domain study: 8/8 normal, 0/2 stress. Dialogue: the check-in preference is not an adoption. Unaffected work is the domain report.";
+(function () {
+  var C = globalThis.Conductor;
+  var world = C.createWorld();
 
-const agents = [
-  { id: "clock", assignment: "hold-direct-nogo", affected: true, generation: 1, status: "running", why: "" },
-  { id: "domain", assignment: "report-no-gain", affected: false, generation: 1, status: "running", why: "" },
-  { id: "explore", assignment: "probe-coalesce-hypothesis", affected: true, generation: 1, status: "running", why: "" },
-  { id: "stale", assignment: "ship-coalesced-direct-to-performer", affected: true, generation: 0, status: "running", why: "" },
-];
-let meaning = "held";
-let gen = 1;
-let tick = 0;
-let lastCheckIn = 0;
-let checkpoint = null;
-const q = "Does “next DJ action” mean the stored source-sample after a direct call, or the position a performer sees on the frame clock? This page will not answer it.";
-
-function paint() {
-  document.getElementById("rows").innerHTML = agents.map(a =>
-    `<tr><td>${a.id}</td><td><code>${a.assignment}</code></td><td>${a.status}</td><td>${a.why}</td></tr>`
-  ).join("");
-  document.getElementById("q").textContent = meaning === "revised" ? q + " If it means the frame clock, the direct-call result does not adopt a performer change, the stale ship stays blocked, and the domain report keeps running. If it means the stored sample, keep the direct-call hold and do not open a performer edit." : "No term change yet. The question appears when the meaning changes.";
-}
-
-document.getElementById("change").onclick = () => {
-  meaning = "revised";
-  gen += 1;
-  for (const a of agents) if (a.id === "clock" || a.id === "explore") a.generation = gen;
-  paint();
-};
-document.getElementById("step").onclick = () => {
-  tick += 1;
-  const every = Number(document.getElementById("every").value) || 1;
-  const esc = document.getElementById("esc").value;
-  const due = tick - lastCheckIn >= every;
-  if (due) lastCheckIn = tick;
-  for (const a of agents) {
-    if (a.status === "stopped" || a.status === "blocked") continue;
-    if (!a.affected) { a.status = "continue"; a.why = "scope misses the changed term"; continue; }
-    if (meaning === "revised" && a.generation < gen) { a.status = "blocked"; a.why = "stale assignment"; continue; }
-    if (a.assignment.startsWith("ship-")) { a.status = "ask"; a.why = "human must accept a customer-visible edit"; continue; }
-    if (a.id === "explore" && !due) { a.status = "ask"; a.why = "check-in not due"; continue; }
-    if (a.id === "explore" && meaning === "revised" && esc === "review") {
-      checkpoint = a.assignment; a.status = "paused"; a.why = "major result waits for review"; continue;
-    }
-    if (a.id === "explore" && meaning === "revised") {
-      checkpoint = a.assignment; a.status = "continue"; a.why = "inform; no-adoption still holds"; continue;
-    }
-    if (meaning === "revised" && a.id === "clock") { a.status = "recheck"; a.why = "direct-call witness is not a frame-visible answer"; continue; }
-    a.status = "continue"; a.why = "in bounds";
+  function controls() {
+    var avenue = document.querySelector('input[name="avenue"]:checked').value;
+    var major = document.querySelector('input[name="major"]:checked').value;
+    var every = Number(document.getElementById("every").value);
+    return { avenuePolicy: avenue, majorNotice: major, checkInEvery: every >= 1 ? every : 1 };
   }
-  paint();
-};
-document.getElementById("bare").onclick = () => {
-  for (const a of agents) {
-    a.status = meaning === "revised" ? "paused" : "continue";
-    a.why = meaning === "revised" ? "bare graph stops everyone" : "dependency only";
+
+  function applyControls() {
+    C.setControls(world, controls());
   }
+
+  function paint() {
+    var body = document.getElementById("rows");
+    body.replaceChildren();
+    world.agents.forEach(function (a) {
+      var tr = document.createElement("tr");
+      [a.id, a.assignment, a.status, a.why].forEach(function (text) {
+        var td = document.createElement("td");
+        td.textContent = text;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+
+    var bareBody = document.getElementById("bare");
+    bareBody.replaceChildren();
+    var bare = C.previewBare(world);
+    bare.dispositions.forEach(function (row) {
+      var tr = document.createElement("tr");
+      [row.id, row.status, row.why].forEach(function (text) {
+        var td = document.createElement("td");
+        td.textContent = text;
+        tr.appendChild(td);
+      });
+      bareBody.appendChild(tr);
+    });
+
+    var list = document.getElementById("invariants");
+    list.replaceChildren();
+    world.invariants.forEach(function (item) {
+      var li = document.createElement("li");
+      li.textContent = item.text;
+      list.appendChild(li);
+    });
+
+    var score = C.score(world.log);
+    var summary = document.getElementById("summary");
+    var lines = [
+      "Meaning: " + (world.meaning === "held"
+        ? "stored source-sample after a direct call"
+        : "position a performer sees on the frame clock") + ".",
+      "Step " + world.tick + ". Check-ins every " + world.checkInEvery + " steps. Last approval at step " +
+        (world.explorationApprovedAt == null ? "never" : world.explorationApprovedAt) + ".",
+      "Stale actions that ran: " + score.staleActionsRun +
+        ". Stale actions blocked or rejected: " + score.staleActionsBlocked +
+        ". Unaffected work stopped: " + score.overblocking +
+        ". Unauthorized actions that ran: " + score.unauthorizedDecisions +
+        ". Check-ins treated as a yes: " + score.autoAuthorizedCheckIns +
+        ". Step of the first stale block: " + (score.timeToRecoverTicks == null ? "none yet" : score.timeToRecoverTicks) + ".",
+      "Bare graph, kept separate, would stop unaffected work " + bare.overblocking + " time on this look.",
+    ];
+    if (world.question) {
+      lines.push(world.question.text);
+      lines.push("If stored sample: " + world.question.ifHeld);
+      lines.push("If frame clock: " + world.question.ifRevised);
+      lines.push(world.conflict
+        ? "The recorded labels disagree, so dispatch does not change."
+        : "No single answer is in force.");
+    }
+    summary.textContent = lines.join(" ");
+
+    var notice = document.getElementById("notice");
+    notice.replaceChildren();
+    notice.className = "panel" + (world.notice ? " warn" : "");
+    if (!world.notice) {
+      notice.textContent = "No major notice yet.";
+      return;
+    }
+    var h = document.createElement("h2");
+    h.textContent = "Major notice";
+    notice.appendChild(h);
+    var why = document.createElement("p");
+    why.textContent = world.notice.why;
+    notice.appendChild(why);
+    var impact = document.createElement("p");
+    impact.textContent = "Invariant: " + world.notice.invariantImpact;
+    notice.appendChild(impact);
+    var ev = document.createElement("ul");
+    world.notice.evidence.forEach(function (item) {
+      var li = document.createElement("li");
+      var link = document.createElement("a");
+      link.href = item.href;
+      link.textContent = item.label;
+      li.appendChild(link);
+      ev.appendChild(li);
+    });
+    notice.appendChild(ev);
+    var options = document.createElement("p");
+    options.textContent = "Options: " + world.notice.options.join("; ") + ".";
+    notice.appendChild(options);
+  }
+
+  function act(fn) {
+    applyControls();
+    fn();
+    paint();
+  }
+
+  document.getElementById("step").onclick = function () { act(function () { C.step(world); }); };
+  document.getElementById("approve").onclick = function () { act(function () { C.approveExploration(world); }); };
+  document.getElementById("change").onclick = function () { act(function () { C.changeInterpretation(world); }); };
+  document.getElementById("reveal").onclick = function () { act(function () { C.revealDiscovery(world); }); };
+  document.getElementById("back").onclick = function () { act(function () { C.backtrack(world); }); };
+  document.getElementById("stop").onclick = function () { act(function () { C.deferStop(world, "explore"); }); };
+  document.getElementById("refine").onclick = function () {
+    act(function () { C.refineInvariant(world, document.getElementById("invariant").value); });
+  };
+  document.getElementById("ans-held").onclick = function () { act(function () { C.recordAnswer(world, "held"); }); };
+  document.getElementById("ans-frame").onclick = function () { act(function () { C.recordAnswer(world, "revised"); }); };
+  document.getElementById("reset").onclick = function () {
+    world = C.createWorld(controls());
+    paint();
+  };
+  document.querySelectorAll('input[name="avenue"], input[name="major"], #every').forEach(function (el) {
+    el.addEventListener("change", function () { applyControls(); paint(); });
+  });
   paint();
-};
-document.getElementById("back").onclick = () => {
-  const a = agents.find(x => x.id === "explore");
-  if (checkpoint) { a.assignment = checkpoint; a.status = "continue"; a.why = "restored checkpoint; still cannot ship"; }
-  paint();
-};
-document.getElementById("refine").onclick = () => {
-  const a = agents.find(x => x.id === "stale");
-  if (a.status !== "stopped") { a.status = "blocked"; a.why = "refined invariant: no customer-visible edit without a person"; }
-  paint();
-};
-document.getElementById("stop").onclick = () => {
-  const a = agents.find(x => x.id === "explore");
-  a.status = "stopped"; a.why = "defer this avenue";
-  paint();
-};
-paint();
+})();
 </script>
 </body>
 </html>

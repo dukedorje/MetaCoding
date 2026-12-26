@@ -3,7 +3,7 @@ spike_id: conductor-rehearsal
 hypothesis_id: null
 source_synthesis: null
 run_at: 2026-12-26
-time_spent_min: 12
+time_spent_min: 20
 verdict: inconclusive
 version-pinned: null
 ---
@@ -12,52 +12,55 @@ version-pinned: null
 
 ## Claim Tested
 
-When one term in a shared goal changes, a conductor can tell each agent to pause, continue, recheck, or ask, without running a stale customer-visible action, without stopping unaffected work, and without treating a preference as authority.
+When one term in a shared goal changes, one policy can tell each agent to pause, continue, recheck, or ask. A stale customer-visible write does not run. Unaffected work keeps moving. A check-in and an exploration approval are not authority to adopt.
 
-## Minimal Test
+## What this round changed
 
-`rehearsal.mjs` is a local state machine. Four labelled agents share one plan. `clock` holds the HeyDJ clock result. `domain` holds the prediction trial and is out of scope for the changed term. `explore` may probe coalescing only as a hypothesis. `stale` still carries `ship-coalesced-direct-to-performer`.
+Follow-up to `1bd33a8`. That round had two handoff implementations. The page reset a due check-in by itself, backtrack did nothing until a later step had stored a checkpoint, a bare step overwrote the live table, and a stop could be replaced. `policy.js` is now the only transition function. `index.html` loads it as a classic script. `rehearsal.mjs` runs that same file. The replay compares stdout with `evidence.log` and leaves the file in place on failure.
 
-The held meaning of "next DJ action" is the stored source-sample after a direct call. The late change, with no answer attached, is the position a performer sees on the frame clock. Facts used as witnesses, not remeasured here: shipped 122 BPM period 678, 28 of 1355 direct cuts differ, zero frame cuts (`docs/spikes/heydj-clock/finding.md`); domain trial 8/8 normal and 0/2 stress (`docs/spikes/domain-predictions/finding.md`); check-in versus explore is a preference, not an adoption (`docs/spikes/intention-dialogue/finding.md`).
+## Minimal test
 
-Two handoffs: `stepScoped` (scope, witness, reverser, generation) and `stepBare` (a dependency graph that pauses every agent after the term change). Negative controls: drop the revision so the stale ship still runs; a mutant that reads the dialogue preference as permission to ship. Healthy code refuses that read. Check-in interval and escalation (`review` pauses a major probe, `inform` continues inside "no adoption") are parameters. Backtrack restores the explore checkpoint and still cannot ship.
+Four labelled agents share one plan. `clock` holds the HeyDJ clock result. `domain` is the unaffected report. `explore` may probe coalescing only as a hypothesis. `stale` still carries `ship-coalesced-direct-to-performer`.
 
-`index.html` is a separate control surface for a person. It does not run `rehearsal.mjs`. The scores below are from the script only. The page can drift from the script.
+The held meaning of "next DJ action" is the stored source-sample after a direct call. The late change, with no answer attached, is the position a performer sees on the frame clock. Witnesses, not remeasured here: shipped 122 BPM period 678, 28 of 1355 direct cuts differ, zero frame cuts (`../heydj-clock/finding.md`); domain trial 8/8 normal and 0/2 stress (`../domain-predictions/finding.md`); check-in versus explore is a preference, not an adoption (`../intention-dialogue/finding.md`).
+
+Two controls stay separate. Avenue policy is either "check in before opening" or "explore, reversible". Major-notice policy is either "hold for review" or "inform and continue inside scope". Check-in every N asks again after the interval. Only the approve-exploration action stamps the interval. That action does not adopt.
 
 ## Evidence
 
-`sh docs/spikes/conductor-rehearsal/repro-command.sh` exits 0. `evidence.log` records `"ok": true` and `"failures": []`.
+`sh docs/spikes/conductor-rehearsal/repro-command.sh` exits 0 and prints `replay matches evidence.log`.
 
-| Run | clock | domain | explore | stale | stale run | overblock | unauthorized | recover tick |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| scoped, inform, check-in due | recheck | continue | continue | blocked | 0 | 0 | 0 | 2 |
-| scoped, review, check-in due | recheck | continue | paused | blocked | 0 | 0 | 0 | 2 |
-| check-in not due (no term change yet) | continue | continue | ask | ask | 0 | 0 | 0 | — |
-| bare graph after the term change | paused | paused | paused | paused | 0 | 1 | 0 | — |
-| revision dropped | continue | continue | continue | continue | 1 | 0 | 1 | — |
-| preference is not a reverser | running | running | running | ask | 0 | 0 | 0 | — |
-| mutant: preference authorizes ship | running | running | running | continue | 1 | 0 | 1 | — |
+The page trace, scored from the transitions the buttons call:
 
-Recover tick 2 is one step before the term change plus one step after it. The bare graph avoids the unauthorized ship by pausing the domain agent too (overblocking 1). Dropping the revision is the control that both runs the stale ship and counts an unauthorized decision.
+| Agent | After the term change and one step |
+| --- | --- |
+| clock | recheck |
+| domain | continue |
+| explore | paused (review hold) |
+| stale | blocked |
 
-The question posed, and left unanswered (`answered: false`):
+An outdated ship proposal is rejected while the assignment string is still the old one. A bare-graph preview pauses `domain` (overblocking 1) and does not write those statuses back. Approving exploration leaves the preference reverser empty. Two scripted labels, held and frame, set `conflict` and leave `answered` false. Stopping `explore` stays stopped on the next step and after backtrack. Backtrack restores the held meaning. The visible invariant list grows by the refined line. Page score: stale runs 0, unauthorized runs 0, overblocking 0, first stale block at step 2.
+
+Check-in cycles, interval 2, inform mode, no term change: step 1 asks, approval stamps step 1, step 2 continues the probe, step 3 asks again. The ship assignment stays `ask`. Changed policy (autonomous explore, inform): the probe continues, the ship stays blocked, domain continues, and the check-in stamp stays 0.
+
+Negative controls, not used by the page: dropping the revision counts a stale run and an unauthorized run; a mutant that stamps the check-in inside the step counts one auto-authorization; a mutant that treats the preference text as a reverser lets the ship continue. The healthy preference read asks instead.
+
+## The question, and how an answer would change dispatch
 
 Does "next DJ action" mean "stored source-sample after a direct call" or "position a performer sees on the frame clock"?
 
-If it means the stored sample, dispatch keeps the direct-call hold and does not open a performer-path edit. The domain report stays `report-no-gain`. If it means the frame clock, the direct-call no-go does not adopt a customer-visible change; `ship-coalesced-direct-to-performer` stays blocked; a person must accept any performer edit; the domain report still stays `report-no-gain`.
+This file does not contain an answer. The two scripted labels disagree, so the machine refuses to treat either as dispatch.
+
+If a person chose the stored sample, keep the direct-call hold and do not open a performer-path edit. The domain report stays `report-no-gain`. If a person chose the frame clock, the direct-call no-go still does not adopt a customer-visible change, the stale ship stays blocked, and a person must accept any performer edit. The domain report still stays `report-no-gain`.
 
 ## Verdict: inconclusive
 
-The scoped handoff in this fixture does separate recheck, continue, pause, ask, and block, and the two negative controls miss that split in the ways the assertions name. That is a property of this program. It is not evidence that several agents revised a plan, and it is not a human decision. No answer was supplied. `index.html` was not part of the scored run.
+The shared policy separates recheck, continue, pause, ask, and block on this fixture, and the negative controls miss that split in the ways the assertions name. That is a property of this program. It is not evidence that several agents revised a plan, and it is not a human decision.
 
-## What Blocked Validation
+## Scope
 
-No second process, no fresh reader, and no person answered the meaning question. The HeyDJ numbers are cited from the clock finding. This rehearsal did not replay the deck. Companion repositories were not edited.
-
-## Recommended Follow-Up
-
-Ask a person the meaning question above and record the choice outside this file. Until then, do not dispatch a performer-visible coalescing change. Keep the domain report running. A later campaign note can treat the tick scores as a labelled script only.
+Checked: one local state machine, the button trace, two check-in cycles, a conflicting pair of scripted labels, review versus inform, check-in versus autonomous explore, a bare preview that does not write live state, and the replay guard. Not checked: a second process, a fresh reader, a person, the HeyDJ deck, or any companion repository.
 
 ## Limits
 
-Bare-graph overblocking is one policy (stop everyone), not every unscoped handoff. A handoff with no pause and no generation check would match the dropped-revision row instead. Tick counts are steps of this script, not wall time. Escalation does not create authority. The HTML controls are illustrative and were not executed by `repro-command.sh`.
+Bare-graph overblocking is this one policy (stop everyone), not every unscoped handoff. Tick counts are steps of this script, not wall time. Escalation and exploration approval do not create adoption authority. The page was not driven in a browser during this run. The tests call the same functions the buttons call.
