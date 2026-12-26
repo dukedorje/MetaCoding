@@ -2,7 +2,11 @@
 # Replay from this directory. No network. Python 3 standard library only.
 set -eu
 cd "$(dirname "$0")"
-python3 score.py | tee evidence.log
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+python3 score.py > "$log"
+cat "$log"
+cmp evidence.log "$log"
 python3 - << 'PY'
 from pathlib import Path
 log = Path("evidence.log").read_text()
