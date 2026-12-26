@@ -1,78 +1,108 @@
 # MetaCoding — Vision
 
 A client retries a request to save the value `7`. One implementation
-accepts the repeat. Another ignores it. Both return `7` on the next read.
-Can you swap them?
+accepts the repeat. Another ignores it. Both display `7`.
 
-For a caller that only reads the value, the two agree on this example.
-For a caller that sends a notification after each accepted write, the
-choice determines whether someone gets notified twice.
+A developer has a faster version ready. The tests pass. Then someone
+asks, **“Who gets notified twice?”**
 
-**MetaCoding should help you discover what must stay true when you change
-code, and give you a way to check it.**
+That question changes what we have to prove. It might also change what
+we want the software to do.
 
-## Start with the caller
+**MetaCoding should help people and their agents discover what must stay
+true when they change software, and recognize when it is time to change
+their understanding instead.**
 
-Today, a developer and their coding agent can use the [local code graph](design/mcp-surface.md)
-to find who calls a function, follow a dependency and open the relevant
-source. They can change the code, run the tests, refresh the index and
-check what changed. When the index misses part of a project, the agent
-needs to see that gap before concluding that nobody depends on a behavior.
+## Elenchus
 
-We want to take the next question just as seriously. **What could this
-caller notice?** A return value, a write to disk, the order of two messages,
-or the way the program responds to the next request can all matter.
+We call this practice *Elenchus*. Someone offers their best account of
+how a system works. Someone coming to it fresh looks for an experience
+that would put that account in doubt. Together they ask what the
+disagreement teaches them.
 
-## Find the rule behind the code
+In the [original charter](design/epistemology-charter.md#dialectic-as-the-method),
+Elenchus named the fresh reading. We now want to let the possibility of
+that question organize the whole inquiry. From the moment we make a claim,
+a future reader should be able to tell what would change our minds.
 
-Imagine porting a queue to another language. One project stores items in
-two stacks. Another uses a circular buffer. Both return items in the order
-they arrived. Then the buffer fills up. Does the next write block, fail,
-or discard the oldest item?
+In the retry example, three kinds of knowledge meet.
 
-A useful discovery might be a short sequence of writes and reads that
-exposes the difference. You can keep it as a regression test. A deeper
-discovery would tell you the conditions under which the two queues can
-stand in for each other, and which of those conditions your application
-actually meets.
+- **Observation.** The two calls return different acceptance flags. We can
+  [run the example](discussions/try-it.md) and inspect where each flag goes.
+- **Mathematics.** We can state precisely when two rules agree and
+  [check a proof](spikes/conditional-theories/finding.md) under named
+  assumptions.
+- **Intention.** A person who depends on the notification can tell us whether
+  it acknowledges a request or announces a change. Those are different promises.
 
-That's how we want to find **design patterns in the wild**. Across projects
-and languages, look for implementations that obey a common rule. Keep the
-working examples, the assumptions they rely on and the smallest example
-we know that breaks the rule. Give the pattern a name once we understand it.
+A proof can settle a disagreement about consequences. It cannot choose
+which promise to make. And a vote cannot make an observed failure disappear.
 
-## Search for better implementations
+## Two searches, each changing the other
 
-An AI can suggest a rule or a different way to represent the same information.
-A program can search possible implementations and try to disprove the rule.
-When it finds an exception, we can ask whether the rule needs a condition
-or the code needs a fix. When it finds a proof, we can check the proof
-and see exactly which assumptions it used.
+We search for implementations that satisfy a theory. We also search for
+the theory that explains the implementations. A theory here is a set of
+rules and the assumptions they depend on.
 
-Our [first experiments](spikes/conditional-theories/finding.md) found
-different rules for the value a register stores and the success flag it
-returns. We also [checked a replacement in Lean](spikes/compare-lean/finding.md)
-and saw the compiler use it. The proofs cover the mathematical models.
-Connecting them to existing programs and measuring whether a replacement
-runs faster are separate jobs.
+If a replacement fails, we might have found a missing requirement. If a
+requirement turns out to be stronger than anyone needs, a whole family
+of cheaper implementations may become available. Sometimes the failure
+reveals that one word, like *position* or *available*, has been carrying
+two meanings. That is a reason to [revisit the domain](research/domain-discovery.md)
+with the people who know it.
 
-The ambition is to let a developer write the clearest version of an idea,
-find a more efficient one, and reuse the reasoning that makes the change safe.
+This is how we hope to find **design patterns in the wild**. A warehouse
+ledger and a text editor can [share a way of summarizing history](discussions/two-searches.md)
+without sharing names, code or a programming language. Keep the example
+that breaks the analogy alongside the insight that made it useful.
 
-## How we'll know it helps
+## Where we can start
 
-On an unfamiliar project, can we catch a bad replacement before it ships,
-or reuse a good one with less work? Compare the same change using source
-search, the graph, and the [proposed discovery tools](design/interpretations.md).
-Count missed cases, false leads and the time spent writing tests and proofs.
+Today MetaCoding builds a [local code graph](design/mcp-surface.md).
+Developers and agents can find callers, inspect dependencies, make a
+change, run tests and check the refreshed index. Gaps in coverage matter
+when deciding who depends on a behavior.
 
-If a short test settles the decision, keep the test. Spend the effort on
-a general proof when other implementations can use it or a mistake would
-be especially costly. The [decision brief](briefs/interpretations.md)
-describes how we'll test whether the extra work pays off.
+In [separate experiments](design/interpretations.md#replay), AI suggestions
+have guided a deterministic search, counterexamples have ruled out
+candidates, and Lean has checked a replacement that the compiler used.
+The proofs cover particular models. General discovery and safe automatic
+rewriting of existing software remain research questions.
 
-## Project boundaries
+We want to learn from three [proving grounds](research/proving-grounds.md).
 
-MetaCoding indexes code and helps people understand it. Orchestrators
-tracks the work of changing it. Dreamball defines how its containers
-communicate. Each project can use evidence from the others.
+- **HeyDJ** asks how much of a complicated domain we can recover from
+  incomplete evidence, and where a small difference becomes consequential.
+- **Reflect**, in homoiconic, asks whether we can start with a clear
+  mathematical definition, discover a better implementation, and eventually
+  use programs as data to improve the search itself.
+- **intentional.agency** is where we want to explore how people steer
+  work across agents and projects, especially when a discovery changes
+  the intention they started with.
+
+## What should outlive the program?
+
+Imagine someone a century from now recovering a way of computing that
+our tools can no longer run. They can understand the problem in the
+words of the people who had it, reconstruct the argument, find its limits
+and contribute a correction. That is the intention behind the
+[Living Library of Alexandria](discussions/living-library.md).
+
+Its first test is much closer. Can an unfamiliar developer make a better
+decision tomorrow because we preserved what we learned today?
+
+## What would change our minds?
+
+Give two teams the same real change. Compare ordinary source search, the
+graph and the [proposed method](research/README.md) under comparable budgets.
+Count the time spent on explanations, false leads, proof and review. Ask
+what mistake someone avoided or what work they could safely reuse.
+
+If a short test settles the decision, keep the test. If a domain model
+adds vocabulary without improving a prediction, simplify it. If a fresh
+reader exposes a cost we left out, reopen the claim of improvement.
+Elenchus applies to the method itself.
+
+MetaCoding owns code indexing and understanding. The companion projects
+retain their own decisions. Orchestrators tracks work across changes and
+Dreamball defines how its containers communicate.

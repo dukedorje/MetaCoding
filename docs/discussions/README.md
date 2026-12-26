@@ -16,10 +16,12 @@ in any order.
 
 | Your question | Start here |
 | --- | --- |
+| Why organize research around a question? | [Elenchus](../research/README.md) asks how we would know if an improvement made things worse. |
 | Can I try this on a change today? | [Would you approve this one-character change?](try-it.md) Run a small example, inspect the caller and challenge an AI suggestion. |
 | How can learning a rule lead to a new algorithm? | [How much history does a warehouse need?](two-searches.md) Derive a faster approach with pencil and paper, then find where it breaks. |
 | What if nobody remembers the requirements? | [Which question should we ask next?](requirements.md) Use disagreement between possible rules to design a useful conversation. |
 | Where could this lead? | [What could software development learn to remember?](possibilities.md) Explore a compiler that searches, a library of transferable ideas and a test of whether either helps. |
+| How could this outlive our tools? | [The Living Library of Alexandria](living-library.md) asks what a future reader should inherit, who has a say and how we could tell whether knowledge survived. |
 
 ## What exists today
 

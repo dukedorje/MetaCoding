@@ -1,12 +1,20 @@
 # MetaCoding
 
+**What must stay true when we change this program? Who would notice
+if we were wrong?**
+
 MetaCoding builds a local code graph for developers and AI coding agents.
 Find who calls a function, which classes implement an interface, or how a
-request reaches the database. Follow the connections back to the source
-before making a change.
+request reaches the database. Follow those connections back to the people
+and decisions that give the code its purpose.
 
-Our [vision](docs/VISION.md) starts with the next question. **What would
-those callers notice if we replaced this implementation?**
+We call the practice behind our [research](docs/research/README.md)
+**Elenchus**. State what you think the program does. Invite someone fresh
+to find the case that would change your mind. Then decide together whether
+to revise the code, the rule or the question.
+
+[Read the vision](docs/VISION.md) · [Try an example](docs/discussions/try-it.md) ·
+[Explore the Living Library](docs/discussions/living-library.md) · [Install](#install)
 
 ## How it works
 
@@ -53,10 +61,10 @@ use examples to find such differences, search for rules that explain them
 and check those rules in Lean. The [proposed design](docs/design/interpretations.md)
 explains which claims still need evidence from the running program.
 
-[Read the discussions](docs/discussions/README.md). Try a one-character
-change, work out how a warehouse report could teach an editor to check
-brackets, or explore how an agent might discover an optimization nobody
-suggested.
+The [discussions](docs/discussions/README.md) connect a warehouse report
+to a text editor. Our [three proving grounds](docs/research/proving-grounds.md)
+ask what we can learn from HeyDJ's controls, Reflect's executable mathematics
+and the human decisions we want to explore with intentional.agency.
 
 ## Install
 
@@ -219,7 +227,7 @@ metacoding/
 ├── docs/
 │   ├── design/                   architecture, schema, MCP surface, build plan
 │   ├── discussions/              worked examples and open questions
-│   ├── research/                 paper notes, prior art
+│   ├── research/                 research program, methods, prior art
 │   └── spikes/                   runnable experiments and findings
 └── scripts/                      Smoke tests, peek-scip helpers
 ```

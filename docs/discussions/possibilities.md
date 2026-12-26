@@ -135,4 +135,4 @@ can say exactly where it stops applying.
 The last part is what would make this cumulative. The second developer
 gets to start with a discovery the first one earned.
 
-[Back to the discussions](README.md) · [What you can try now](try-it.md)
+[The Living Library of Alexandria](living-library.md) · [Research program](../research/README.md) · [Back to the discussions](README.md)

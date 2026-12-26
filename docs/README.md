@@ -1,13 +1,21 @@
 # MetaCoding — design and use
 
-MetaCoding helps developers and agents find the code a change affects.
-Our research asks what those callers depend on and how to check that a
-replacement preserves it.
+A program can pass every test and still let somebody down. **Elenchus**
+is the practice of inviting a fresh question that could expose what we
+missed. It connects our everyday work on code navigation with the longer
+search for reusable computational knowledge.
 
 ## Start here
 
-- [Vision](VISION.md) — discovering the rules behind working code.
-- [Discussions](discussions/README.md) — what you can try today, how the two searches work together, and where they could lead. Includes a starting prompt for agents.
+- [Vision](VISION.md) — what we hope to change for a developer and their collaborators.
+- [Research program](research/README.md) — the questions, the evidence and how agents can work in parallel.
+- [Domain discovery](research/domain-discovery.md) — trying domain-driven design in conversation and theorem exploration.
+- [Proving grounds](research/proving-grounds.md) — HeyDJ, Reflect and intentional.agency.
+- [The Living Library of Alexandria](discussions/living-library.md) — the long-term intention in Duke's words and an invitation to future readers.
+- [Discussions](discussions/README.md) — a starting prompt for agents, worked examples and open questions.
+
+## Product reference and experiments
+
 - [Tool reference](design/mcp-surface.md) — what you can query today.
 - [Decision brief](briefs/interpretations.md) — when can a developer reuse an implementation?
 - [Proposed architecture](design/interpretations.md) — how to compare behavior and replay the experiments.

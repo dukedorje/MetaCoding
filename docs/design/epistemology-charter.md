@@ -5,6 +5,11 @@
 > a failure of the work but the natural cost of an unspoken goal. It is spoken
 > now.
 
+> **26 December 2026.** The [vision](../VISION.md) takes the fresh reading
+> described below as an organizing principle for the entire inquiry.
+> The [research program](../research/README.md) asks whether that practice
+> changes decisions enough to justify its cost. The original account follows.
+
 ## The purpose
 
 **Empower humans and AIs to be grounded in a shared epistemology — to

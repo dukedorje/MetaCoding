@@ -5,6 +5,11 @@ The [decision brief](../briefs/interpretations.md) makes that the first
 product question. The implementation today consists of [offline experiments](#replay).
 The graph, kernel and MCP interfaces are unchanged.
 
+The [Elenchus research program](../research/README.md) asks who can
+challenge each claim, including a claim that we have chosen the right
+observation. The [domain study](../research/domain-discovery.md) explores
+how a conversation might change the assumptions of a proof.
+
 ## Start with a separating example
 
 Two last-writer-wins registers both return `7`. The first write had hybrid

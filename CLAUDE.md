@@ -363,3 +363,10 @@ Work loop: intend → steer → change → advise → act → fold.
 Tracker is beads (`bd`; DAG nodes are `--type node`). Living specs are
 `openspec/specs/`; in-flight work is `openspec/changes/`. Read
 [`openspec/AGENTS.md`](openspec/AGENTS.md) before changing behavior.
+
+## Research context
+
+The [vision](docs/VISION.md) explains Elenchus. The
+[research guide](docs/research/README.md) links the proving grounds,
+domain discovery, the Living Library and the Beads campaign. These are
+research questions. Use the living specs for shipped behavior.
