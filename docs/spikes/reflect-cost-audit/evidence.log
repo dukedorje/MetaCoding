@@ -1,5 +1,6 @@
 pin 3122521938cc8c953b0915eb0a52740af8a836f3
 lean Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+info: Audit.lean:19:0: 'measuredResult' depends on axioms: [propext, Quot.sound]
 ok arith-16
 ok arith-200
 ok step-16
@@ -13,6 +14,10 @@ ok wrong-cap-admits-big
 ok fuel-cap-refuses-big
 ok exact-budget-admits
 ok neighbor-refuses
+ok check-refusal-state
+ok check-exact-state
+ok check-neighbor-state
+ok bounded-agrees-kernel
 ok agree-refuse-big
 ok agree-exact
 ok agree-neighbor

@@ -75,14 +75,22 @@ Keep these cases as negative controls. Do not accept a charge probe whose cap is
 - Storage and allocation. Nothing in the log is a resident set or a heap count.
 - Runtime. No duration was recorded, and none is an acceptance check. There is no performance conclusion, including no claim that the fuel-capped walk is faster.
 - Which of the four C files contain the call, and whether the built `runSpace` is the csimp replacement. The name's presence is not that proof.
-- A fresh reader. None was asked here. The split above is the author's, from this run.
+- A second measuring instrument inside the compiled kernel. The local counters were reviewed separately.
 - The meaning of the credit deltas 35 and 3. They are printed, not interpreted.
 - Any edit under `homoiconic/`. The archive was the only Lean source that was compiled.
 
 ## Limits
 
-The visit model is local arithmetic in `Audit.lean` (`chargeFull`, `chargeEarly`). It was checked against `arithCost` at lengths 16, 200, and 200000 for the charge `length + 1`, not against a second instrument inside `stepCost`. The one-unit cases use that same charge number. They are not a mutated `Ops` instance.
+The visit model consists of two local list traversals in `Audit.lean` (`chargeFull`, `chargeEarly`). It was checked against `arithCost` at lengths 16, 200, and 200000 for the charge `length + 1`, not against a second instrument inside `stepCost`. The one-unit cases use that same charge number. They are not a mutated `Ops` instance.
 
 `Space.ledger` counts every state as over the bar. A step whose answer does not fit the credit ends `full` rather than by a recount. The taken steps in this run fit the credit that was supplied. A host `count` was not tried.
 
 The previous fixture in this directory compared a cap of 16 with a fuel of 17 and timed that Python loop. That comparison admits the long step for the reason above. It is withdrawn. `audit.py` is removed so that loop is not the replay.
+
+
+The independent replay checks the exact type of the imported projection
+theorem in `measuredResult` (axioms `propext` and `Quot.sound`). It
+also asserts the paid, refused and neighboring shapes directly. Charge
+agreement uses real calls. The two local controls traverse lists and count
+the visited elements, separately from the instrumented kernel. No visit
+count is inferred from a timing.
