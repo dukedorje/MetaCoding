@@ -54,6 +54,17 @@ Direct-split grid on `published120` (starts 0, 1, 2, 512, 688, 689, 690; totals 
 
 `shipped` first row, same script: loop out is 679, not 690. Direct 1378 and two calls of 689 both land near sample 23 (they differ by about 7e-14). The grid found no hit. A later double-plus-100 also stays together (123 versus 123.00000000000007).
 
+## Fresh challenge · change the tempo, change the test
+
+The original negative result for the first shipped row applies to the **fixed 1378-sample input**. A fresh reader asked what happens when the test tracks the actual period. The follow-up enumerated every positive two-part cut across two periods from sample 1, doubled the loop and delivered 100 further samples. Count a difference above one millionth of a sample on the final coordinate.
+
+| Fixture | Period | Direct calls differing from one call | Frame splits differing from one frame |
+| --- | ---: | ---: | ---: |
+| Synthetic 120 BPM | 689 | 386 of 1,377 | 0 |
+| Shipped 122 BPM | 678 | 28 of 1,355 | 0 |
+
+On the shipped row, 1,356 direct samples in one call led to 101 after the gesture. Splitting them as 705 and 651 led to approximately 779. This expands the direct-call counterexample without establishing a defect in the real-time scheduler. Each frame run keeps its remainder across the gesture. These are exhaustive cuts at one start and total per fixture, not frequencies of failures during use.
+
 ## Counterexamples and controls
 
 The direct 1378 versus 689+689 case on `published120` is the counterexample to "the merged call is the same action." It survives `pressLoopDouble` and another 100 direct samples (about 790 versus 101). `pressLoopHalf` after that same split differs at the gesture (about 690 versus 1) and then meets after 100 samples (about 101). Half is not a stable witness; double-plus-100 is.

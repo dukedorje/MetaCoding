@@ -161,6 +161,25 @@ record("resize-after-published", {
   frameTwo: afterResize("frame", [689, 689]),
 });
 
+// Scale the challenge to *this* fixture. A fixed sample count can miss
+// the corresponding boundary on a different tempo.
+{
+  arm(1);
+  const period = deck.deckView.loopOutSample.left - deck.deckView.loopInSample.left;
+  const total = period * 2;
+  const direct = afterResize("direct", [total]);
+  const frame = afterResize("frame", [total]);
+  const different = [], frameDiffs = [];
+  for (let cut = 1; cut < total; cut++) {
+    const parts = [cut, total - cut];
+    const split = afterResize("direct", parts);
+    if (!near(split.after100, direct.after100)) different.push({cut, after: split.after100});
+    if (!near(afterResize("frame", parts).after100, frame.after100)) frameDiffs.push(cut);
+  }
+  record("scaled-resize", {period, total, cuts: total-1, direct: direct.after100,
+    first: different[0], differingCuts: different.length, frameDiffs});
+}
+
 // Scheduler control: any split of the same total through the stream matches one delivery.
 {
   const totals = [1, 511, 512, 513, 689, 1024, 1378, 1536];
@@ -306,5 +325,6 @@ check(near(result.frameOne.after100, result.frameTwo.after100), "frame continuat
 check(get("scheduler-control-frame-splits").mismatches.length === 0, "frame split");
 check(get("one-sample-offsets").rows.every(row => row.frameAgreesWithSelf), "offset frame split");
 check(!get("no-loop-negative-control").differ && !get("pause-negative-control").differ, "inactive controls");
+check(get("scaled-resize").differingCuts > 0 && get("scaled-resize").frameDiffs.length === 0, "period-scaled contrast");
 check(get("remainder-probe").heldStill && get("remainder-probe").nextBlockMoved, "frame remainder");
 console.log("FIXTURE", fixtureMode);
