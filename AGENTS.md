@@ -82,3 +82,10 @@ bd close <id>         # Complete work
 - NEVER say "ready to push when you are" - YOU must push
 - If push fails, resolve and retry until it succeeds
 <!-- END BEADS INTEGRATION -->
+
+## Intention
+
+Work loop: intend → steer → change → advise → act → fold.
+Tracker is beads (`bd`; DAG nodes are `--type node`). Living specs are
+`openspec/specs/`; in-flight work is `openspec/changes/`. Read
+[`openspec/AGENTS.md`](openspec/AGENTS.md) before changing behavior.
