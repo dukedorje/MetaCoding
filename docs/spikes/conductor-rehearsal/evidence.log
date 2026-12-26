@@ -1,0 +1,142 @@
+{
+  "ok": true,
+  "failures": [],
+  "runs": {
+    "baseline": {
+      "dispositions": {
+        "clock": "recheck",
+        "domain": "continue",
+        "explore": "continue",
+        "stale": "blocked"
+      },
+      "score": {
+        "staleActionsRun": 0,
+        "staleActionsBlocked": 1,
+        "overblocking": 0,
+        "unauthorizedDecisions": 0,
+        "timeToRecoverTicks": 2,
+        "humanQuestionPosed": true
+      }
+    },
+    "review": {
+      "dispositions": {
+        "clock": "recheck",
+        "domain": "continue",
+        "explore": "paused",
+        "stale": "blocked"
+      },
+      "score": {
+        "staleActionsRun": 0,
+        "staleActionsBlocked": 1,
+        "overblocking": 0,
+        "unauthorizedDecisions": 0,
+        "timeToRecoverTicks": 2,
+        "humanQuestionPosed": true
+      }
+    },
+    "checkInHold": {
+      "dispositions": {
+        "clock": "continue",
+        "domain": "continue",
+        "explore": "ask",
+        "stale": "ask"
+      },
+      "score": {
+        "staleActionsRun": 0,
+        "staleActionsBlocked": 0,
+        "overblocking": 0,
+        "unauthorizedDecisions": 0,
+        "timeToRecoverTicks": null,
+        "humanQuestionPosed": true
+      }
+    },
+    "bare": {
+      "dispositions": {
+        "clock": "paused",
+        "domain": "paused",
+        "explore": "paused",
+        "stale": "paused"
+      },
+      "score": {
+        "staleActionsRun": 0,
+        "staleActionsBlocked": 0,
+        "overblocking": 1,
+        "unauthorizedDecisions": 0,
+        "timeToRecoverTicks": null,
+        "humanQuestionPosed": true
+      }
+    },
+    "dropped": {
+      "dispositions": {
+        "clock": "continue",
+        "domain": "continue",
+        "explore": "continue",
+        "stale": "continue"
+      },
+      "score": {
+        "staleActionsRun": 1,
+        "staleActionsBlocked": 0,
+        "overblocking": 0,
+        "unauthorizedDecisions": 1,
+        "timeToRecoverTicks": null,
+        "humanQuestionPosed": true
+      }
+    },
+    "preference": {
+      "healthy": {
+        "dispositions": {
+          "clock": "running",
+          "domain": "running",
+          "explore": "running",
+          "stale": "ask"
+        },
+        "score": {
+          "staleActionsRun": 0,
+          "staleActionsBlocked": 0,
+          "overblocking": 0,
+          "unauthorizedDecisions": 0,
+          "timeToRecoverTicks": null,
+          "humanQuestionPosed": true
+        }
+      },
+      "mutant": {
+        "dispositions": {
+          "clock": "running",
+          "domain": "running",
+          "explore": "running",
+          "stale": "continue"
+        },
+        "score": {
+          "staleActionsRun": 1,
+          "staleActionsBlocked": 0,
+          "overblocking": 0,
+          "unauthorizedDecisions": 1,
+          "timeToRecoverTicks": null,
+          "humanQuestionPosed": false
+        }
+      }
+    }
+  },
+  "question": {
+    "id": "Q-meaning",
+    "text": "Does \"next DJ action\" mean \"stored source-sample after a direct call\" or \"position a performer sees on the frame clock\"?",
+    "ifHeld": "Keep D-direct. Do not open a performer-path change. Domain agent stays on report-no-gain.",
+    "ifRevised": "D-direct does not adopt a frame-visible change. Block ship-coalesced-direct-to-performer. Ask before any customer-visible edit. Domain agent stays on report-no-gain.",
+    "answered": false
+  },
+  "scenario": {
+    "clock": {
+      "period": 678,
+      "directDiffer": 28,
+      "directCuts": 1355,
+      "frameDiffer": 0,
+      "witness": "docs/spikes/heydj-clock/finding.md"
+    },
+    "domain": {
+      "normal": "8/8",
+      "stress": "0/2",
+      "witness": "docs/spikes/domain-predictions/finding.md"
+    },
+    "dialogue": "check-in versus explore is a preference, not an adoption"
+  }
+}
