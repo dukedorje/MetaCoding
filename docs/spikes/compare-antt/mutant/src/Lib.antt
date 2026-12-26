@@ -1,13 +1,13 @@
 -- Mutation of to-sent-join. The checker must reject this file.
 -- `join (some zero) none` encodes as `suc zero`, not `zero`.
-from std.Nat use ℕ, suc, zero
+from std.Nat use ℕ, max, suc, zero
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
 
 abbrev pub join : Option ℕ → Option ℕ → Option ℕ
 join none p = p
 join (some a) none = some a
-join (some a) (some b) = some a
+join (some a) (some b) = some (max a b)
 
 abbrev pub to-sent : Option ℕ → ℕ
 to-sent none = zero

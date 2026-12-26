@@ -2,8 +2,7 @@
 spike_id: compare-antt
 hypothesis_id: transport-operation
 source_synthesis: null
-run_at: 2026-12-26T03:00:00-08:00
-time_spent_min: 7
+run_at: 2026-12-26
 verdict: go
 version-pinned: anthropics/rattle@3237c1496bb7566637d2bacf51c67d8c984d4e56
 extends: 7407020
@@ -49,9 +48,9 @@ mutant/src/Lib.antt: 2 declaration(s) admitted, 1 rejected
 
 ## Reproduction
 
-`repro-command.sh` checks the pin with `git rev-parse`, copies `src/` and `mutant/` into `/tmp/compare-antt-scratch`, and symlinks the stdlib only inside that scratch. It does not write `vendor-lib` into the repo. `ANTT_TARGET` must be under `/tmp` (default `/tmp/antt-target`). Cache is `ANTT_CACHE_DIR` in the scratch; the check passes `--no-cache`.
+Run `sh docs/spikes/compare-antt/repro-command.sh` from the repository root. On first use it fetches the [pinned upstream source](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt) and builds the fast checker using Git, Cargo, rustup and a C compiler. The upstream toolchain file selects nightly-2026-08-15. The checkout and build live under `$XDG_CACHE_HOME/metacoding/antt/<pin>` (default `~/.cache`). Use only trusted caches. To reuse a build, explicitly set `ANTT_SRC` to the Rattle checkout and `ANTT_TARGET` to its Cargo target directory. The replay checks the source revision and trusts the existing binary. Each run gets a fresh scratch directory with a link to the standard library and passes `--no-cache`.
 
-This run reused `/tmp/antt-target/release/antt`. It did not rebuild. The source checkout at `/tmp/rattle-antt` was `3237c1496bb7566637d2bacf51c67d8c984d4e56` before the binary was invoked. If that binary is absent, the script builds with `cargo build --locked --release -p antt` from inside `antt/` so the upstream toolchain file applies.
+The first run built the checker on arm64 macOS. The operation transfer replay reused it. The negative test must fail specifically at `false-hom`.
 
 ```
 src/Lib.antt: 37 declaration(s) admitted, 0 rejected, 0 with holes

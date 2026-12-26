@@ -10,7 +10,7 @@ Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d
 LEAN_EXPORT lean_object* l_caller(lean_object* v_xs_150_){
 _start:
 {
-lean_object* v___x_151_; 
+lean_object* v___x_151_;
 v___x_151_ = l_sentBody(v_xs_150_);
 return v___x_151_;
 }
@@ -18,7 +18,7 @@ return v___x_151_;
 LEAN_EXPORT lean_object* l_callerPlain(lean_object* v_xs_154_){
 _start:
 {
-lean_object* v___x_155_; 
+lean_object* v___x_155_;
 v___x_155_ = l_referencePlain(v_xs_154_);
 return v___x_155_;
 }
@@ -26,9 +26,7 @@ return v___x_155_;
 LEAN_EXPORT lean_object* l_reference(lean_object* v_xs_146_){
 _start:
 {
-lean_object* v___x_147_; 
+lean_object* v___x_147_;
 v___x_147_ = l_streamBody(v_xs_146_);
 return v___x_147_;
 }
-c-file: /tmp/compare-lean-build/Compare.c
-workdir: /Users/dukejones/work/WorldTree/MetaCoding/docs/spikes/compare-lean

@@ -1,6 +1,6 @@
 /**
  * Live kernel probe. Imports real selectors. Does not edit them.
- * Classifies folders by outputs, not by names.
+ * Classifies folds by outputs, not by names.
  */
 import { pickLatest, LwwRegister } from "../../../src/kernel/lww.ts";
 import { pickEarliest, GuardedFirstWrite } from "../../../src/kernel/fww.ts";
@@ -196,14 +196,14 @@ if (wonA === wonB || regA.value === 7 && regB.value === 7) {
   process.exit(1);
 }
 
-// Blinded candidate: score unknown folders on held-out histories.
+// Aliases test output grouping on chosen examples. This is not an independent holdout.
 // Reject near miss when it disagrees, and bound the witness size.
 const blinded: Record<string, (items: Ev[]) => number | undefined> = {
   cand_alpha: ops.pickLatest!,
   cand_beta: ops.nearMissGe!,
   cand_gamma: ops.biasedReplicaA!,
 };
-// Train is bounded: empty, one singleton, and full-stamp duplicates (compare === 0).
+// Train is bounded: empty, one replica-bias pair, and full-stamp duplicates (compare === 0).
 const dups = hs.filter(
   (items) =>
     items.length === 2 &&

@@ -2,8 +2,7 @@
 spike_id: compare-lean
 hypothesis_id: null
 source_synthesis: null
-run_at: 2026-12-26T02:40:00-08:00
-time_spent_min: 15
+run_at: 2026-12-26
 verdict: go
 version-pinned: leanprover/lean4:v4.35.0 (eb6cafb7290e)
 ---
@@ -67,9 +66,9 @@ No timing was measured. This does not say the sentinel fold is faster.
 
 ## Limits
 
-- `propext` remains on every theorem that cites `Nat.max`. Re-proving `max` from a `Bool` comparison would drop it and would no longer be the native `Nat.max` the C uses.
+- `propext` remains on every theorem that cites `Nat.max`. This test uses Init’s existing proofs.
 - `Quot.sound` remains on `reference_csimp_proof` because `@[csimp]` needs `reference = sentBody`, and that is function extensionality. `reference_pointwise` does not use it.
 - `l_reference` itself is not rewritten. A reader who only opens that symbol still sees `streamBody`.
 - The model forgets payload, collisions, and effects. It is not a claim about the MetaCoding kernel.
-- Build products stayed in `/tmp/compare-lean-build`. They are not part of the commit.
+- The replay prints the path to a fresh temporary directory containing the generated C. It stops on compiler errors before inspecting the output.
 - Toolchain was already installed (`leanprover--lean4---v4.35.0`). This run did not install a toolchain. An earlier bare `lean --version` in the session let elan fetch 4.37.1 as the default; the spike command always passed `+leanprover/lean4:v4.35.0`.

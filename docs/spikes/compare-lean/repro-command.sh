@@ -4,12 +4,13 @@
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 LEAN="${LEAN:-$HOME/.elan/bin/lean}"
-OUT="${COMPARE_LEAN_OUT:-/tmp/compare-lean-build}"
-mkdir -p "$OUT"
+OUT="$(mktemp -d "${COMPARE_LEAN_OUT:-${TMPDIR:-/tmp}}/compare-lean.XXXXXXXX")"
+
 cd "$ROOT"
 "$LEAN" +leanprover/lean4:v4.35.0 --version
 "$LEAN" +leanprover/lean4:v4.35.0 src/Compare.lean \
-  -c "$OUT/Compare.c" -o "$OUT/Compare.olean" | tee "$OUT/lean.out"
+  -c "$OUT/Compare.c" -o "$OUT/Compare.olean" > "$OUT/lean.out" || { cat "$OUT/lean.out" >&2; exit 1; }
+cat "$OUT/lean.out"
 if grep -q sorryAx "$OUT/lean.out"; then
   echo "sorryAx in axiom report" >&2
   exit 1
@@ -33,11 +34,12 @@ echo "----- l_reference (exported body, not the caller) -----"
 extract l_reference
 caller_body="$(extract l_caller)"
 plain_body="$(extract l_callerPlain)"
-printf '%s\n' "$caller_body" | grep -q 'l_sentBody' 
+printf '%s\n' "$caller_body" | grep -q 'l_sentBody'
 printf '%s\n' "$caller_body" | grep -q 'l_streamBody' && {
   echo "caller still mentions streamBody" >&2
   exit 1
 }
 printf '%s\n' "$plain_body" | grep -q 'l_referencePlain'
+extract l_referencePlain | grep -q 'l_streamBody'
 echo "c-file: $OUT/Compare.c"
 echo "workdir: $ROOT"
