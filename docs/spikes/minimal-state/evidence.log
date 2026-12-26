@@ -1,0 +1,157 @@
+domain ranks (0, 1, 2) payloads (0, 1, 2)
+states 9 reference table 81
+seen events (rank < 2): 6 held-out rank 2: 3
+
+== strict payload snapshot ==
+plain field list: 9 states, 2 fields, table 81
+blind current output: 3 blocks
+refined: 9 blocks in 2 rounds, signatures 162
+table cells 81 on the alphabet used to refine
+blind: (0, 0),(1, 0),(2, 0) | (0, 1),(1, 1),(2, 1) | (0, 2),(1, 2),(2, 2)
+refined: (0, 0) | (0, 1) | (0, 2) | (1, 0) | (1, 1) | (1, 2) | (2, 0) | (2, 1) | (2, 2)
+ok    coverage payload snapshot
+    blocks 9 states 9
+ok    transition closure payload snapshot
+    image stays in the 9-state universe
+ok    retained pairs agree payload snapshot
+    no internal witness
+ok    classes differ payload snapshot
+    example ((0, 0), (0, 1), [])
+ok    one-step matches full state payload snapshot
+    same output and next class
+rejected merge (0, 0) vs (1, 0) shortest ((1, 1),)
+
+== strict payload update-only ==
+plain field list: 9 states, 2 fields, table 81
+blind current output: 1 blocks
+refined: 9 blocks in 2 rounds, signatures 162
+table cells 81 on the alphabet used to refine
+blind: (0, 0),(0, 1),(0, 2),(1, 0),(1, 1),(1, 2),(2, 0),(2, 1),(2, 2)
+refined: (0, 0) | (0, 1) | (0, 2) | (1, 0) | (1, 1) | (1, 2) | (2, 0) | (2, 1) | (2, 2)
+ok    coverage payload update
+    blocks 9 states 9
+ok    transition closure payload update
+    image stays in the 9-state universe
+ok    retained pairs agree payload update
+    no internal witness
+ok    classes differ payload update
+    example ((0, 0), (0, 1), ((0, 0),))
+ok    one-step matches full state payload update
+    same output and next class
+rejected merge (0, 0) vs (0, 1) shortest ((0, 0),)
+
+== strict rank snapshot ==
+plain field list: 9 states, 2 fields, table 81
+blind current output: 3 blocks
+refined: 3 blocks in 1 rounds, signatures 81
+table cells 27 on the alphabet used to refine
+blind: (0, 0),(0, 1),(0, 2) | (1, 0),(1, 1),(1, 2) | (2, 0),(2, 1),(2, 2)
+refined: (0, 0),(0, 1),(0, 2) | (1, 0),(1, 1),(1, 2) | (2, 0),(2, 1),(2, 2)
+ok    coverage rank snapshot
+    blocks 3 states 9
+ok    transition closure rank snapshot
+    image stays in the 9-state universe
+ok    retained pairs agree rank snapshot
+    no internal witness
+ok    classes differ rank snapshot
+    example ((0, 0), (1, 0), [])
+ok    one-step matches full state rank snapshot
+    same output and next class
+no rejected merge: refinement did not split a blind block
+
+== strict acceptance update-only ==
+plain field list: 9 states, 2 fields, table 81
+blind current output: 1 blocks
+refined: 3 blocks in 2 rounds, signatures 162
+table cells 27 on the alphabet used to refine
+blind: (0, 0),(0, 1),(0, 2),(1, 0),(1, 1),(1, 2),(2, 0),(2, 1),(2, 2)
+refined: (0, 0),(0, 1),(0, 2) | (1, 0),(1, 1),(1, 2) | (2, 0),(2, 1),(2, 2)
+ok    coverage accepted update
+    blocks 3 states 9
+ok    transition closure accepted update
+    image stays in the 9-state universe
+ok    retained pairs agree accepted update
+    no internal witness
+ok    classes differ accepted update
+    example ((0, 0), (1, 0), ((1, 0),))
+ok    one-step matches full state accepted update
+    same output and next class
+rejected merge (0, 0) vs (1, 0) shortest ((1, 0),)
+
+== replace-on-tie payload update-only ==
+plain field list: 9 states, 2 fields, table 81
+blind current output: 1 blocks
+refined: 7 blocks in 2 rounds, signatures 162
+table cells 63 on the alphabet used to refine
+blind: (0, 0),(0, 1),(0, 2),(1, 0),(1, 1),(1, 2),(2, 0),(2, 1),(2, 2)
+refined: (0, 0),(0, 1),(0, 2) | (1, 0) | (1, 1) | (1, 2) | (2, 0) | (2, 1) | (2, 2)
+ok    coverage payload update
+    blocks 7 states 9
+ok    transition closure payload update
+    image stays in the 9-state universe
+ok    retained pairs agree payload update
+    no internal witness
+ok    classes differ payload update
+    example ((0, 0), (1, 0), ((0, 1),))
+ok    one-step matches full state payload update
+    same output and next class
+rejected merge (0, 0) vs (1, 0) shortest ((0, 1),)
+
+== replace-on-tie acceptance update-only ==
+plain field list: 9 states, 2 fields, table 81
+blind current output: 1 blocks
+refined: 3 blocks in 2 rounds, signatures 162
+table cells 27 on the alphabet used to refine
+blind: (0, 0),(0, 1),(0, 2),(1, 0),(1, 1),(1, 2),(2, 0),(2, 1),(2, 2)
+refined: (0, 0),(0, 1),(0, 2) | (1, 0),(1, 1),(1, 2) | (2, 0),(2, 1),(2, 2)
+ok    coverage accepted update
+    blocks 3 states 9
+ok    transition closure accepted update
+    image stays in the 9-state universe
+ok    retained pairs agree accepted update
+    no internal witness
+ok    classes differ accepted update
+    example ((0, 0), (1, 0), ((0, 0),))
+ok    one-step matches full state accepted update
+    same output and next class
+rejected merge (0, 0) vs (1, 0) shortest ((0, 0),)
+
+== orchestrator pair, strict payload snapshot ==
+identical payload reads ((1, 0), (2, 0)) word ((2, 1),)
+ok    higher incumbent rank separates equal payloads
+    want the single write (2, 1)
+same rank different payload ((1, 0), (1, 1))
+rank witness None acceptance witness None
+payload witness []
+ok    rank-only merges different payloads
+ok    payload snapshot keeps that pair
+    empty word is the current read
+
+== held-out rank-2 family ==
+strict payload snapshot refined on seen only: 6 blocks
+(0, 0) | (0, 1) | (0, 2) | (1, 0),(2, 0) | (1, 1),(2, 1) | (1, 2),(2, 2)
+seen alphabet merges (1, 0) and (2, 0): True
+held-out (2, 1) payloads 1 vs 0
+ok    seen quotient is unsound on held-out rank 2
+ok    full alphabet restores 9
+    blocks 9
+
+== negative controls ==
+ok    payload-only memory mis-predicts
+    (1, 0) and (2, 0) share a payload and diverge
+ok    acceptance quotient is the three ranks
+    (0, 0),(0, 1),(0, 2) | (1, 0),(1, 1),(1, 2) | (2, 0),(2, 1),(2, 2)
+ok    one-block acceptance model is separated
+    word ((1, 0),)
+ok    replace-on-tie merges rank-0 payloads
+ok    replace-on-tie keeps rank-1 payloads apart
+ok    replace-on-tie payload update-only has 7 classes
+    7
+ok    strict payload update-only stays at 9
+    9
+ok    rank snapshot: refinement adds nothing
+    blind 3 refined 3
+ok    rank execution ignores payload
+    {2}
+
+all checks passed
