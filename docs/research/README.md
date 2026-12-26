@@ -71,24 +71,23 @@ as useful as one that knows how to retrieve it.
 
 ## Orchestrating independent studies
 
-The live research plan is the Beads epic **`MetaCoding-dw2q`**. It scopes
-a first set of experiments. The intention to preserve knowledge extends
+The first Beads epic **`MetaCoding-dw2q`** is closed. See the
+[results and fresh challenge](results.md) and [replay guide](replay.md). The intention to preserve knowledge extends
 beyond the lifetime of the epic. These pages explain the questions. Beads
 holds assignments, dependencies, acceptance criteria and outcomes.
 
 ```sh
 bd show MetaCoding-dw2q
 bd children MetaCoding-dw2q
-bd ready --parent MetaCoding-dw2q --limit 0
+bd ready
 ```
 
 With Intention available, `map --current MetaCoding-dw2q` pins the plan
-for the current session. Read `bd show` for the chosen child before
-claiming it. The two earlier studies, `MetaCoding-r2ib` and
+for inspection. Use `bd ready` for follow-up work. The two earlier studies, `MetaCoding-r2ib` and
 `MetaCoding-eyga`, retain their original IDs. The plan uses research
 briefs. It grants no change to shipped behavior or to companion repositories.
 
-A good first pairing is a domain modeler predicting what a DJ control
+One pairing to try again is a domain modeler predicting what a DJ control
 will change and a performance researcher asking what Reflect spends to
 reject an unaffordable step. They share a question about which differences
 matter, but neither needs the other's result. A third researcher can

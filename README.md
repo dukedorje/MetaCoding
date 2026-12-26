@@ -13,9 +13,10 @@ We call the practice behind our [research](docs/research/README.md)
 to find the case that would change your mind. Then decide together whether
 to revise the code, the rule or the question.
 
-The closed studies, the offline demo and the portable replay are in
-[Campaign results](docs/research/results.md). That page is the research
-record. The sections below describe the product.
+[What survived our first 17 studies?](docs/research/results.md) Try the
+[offline conductor](docs/spikes/conductor-rehearsal/index.html), replay
+the experiments, and see why a faster search sometimes found the wrong
+answer sooner.
 
 [Read the vision](docs/VISION.md) · [Try an example](docs/discussions/try-it.md) ·
 [Explore the Living Library](docs/discussions/living-library.md) · [Install](#install)
