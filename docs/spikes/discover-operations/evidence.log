@@ -1,0 +1,28 @@
+=== rustc idiom ===
+rank_fwd=Some(2) rank_rev=Some(2) rank_agree=true
+ident_fwd=Some((3, 30)) ident_rev=Some((2, 20)) ident_agree=false
+generated=64 rank_agree=64 ident_agree=26 tied_max=38
+=== bun kernel ===
+CLASSES
+class 0: pickLatest lwwFold
+class 1: pickEarliest gfwFold
+class 2: biasedReplicaA
+class 3: nearMissGe
+dup_compare=0 dup_payloads=1,2
+equal_value=7 stamps=10:0:A vs 10:1:A
+continuation=10:0:B accept=true,false values=9,7
+train_n=4 dup_in_train=2 blinded_accept=cand_alpha blinded_reject=cand_beta,cand_gamma
+near_miss_witness=[{"hlc":{"physical":5,"logical":0,"replicaId":"A"},"payload":1},{"hlc":{"physical":5,"logical":0,"replicaId":"A"},"payload":2}] lww=1 near=2
+probe_ok
+=== python ast bucket ===
+vectors=81 pairs=3240
+co_member_py=735 co_member_ts=660
+disagree_pairs=75 only_py=75 only_ts=0
+format_only_key_mismatches=77
+rounding_witness_vec=(1, 7) py=0.000000|1.000000 ts=0.25|1
+pair_witness=(0, 1)&(1, 7) py_same=True ts_same=False
+floor_mutation_disagree_vs_ts=626
+js_round_mutation_disagree_vs_ts=0
+claim_always_agree=False
+=== residue ===
+rust binary path is mktemp and removed on exit; repo tree has no build output
