@@ -1,0 +1,63 @@
+pin f52d451518c40e446316c0b5f083face02501ae5
+symbol hits:
+f52d451518c40e446316c0b5f083face02501ae5:conduit-server/src/api/client/room_content/serve.rs:28:    client_event, is_valid_replacement, is_valid_thread_child, latest_edit, redaction_applies,
+f52d451518c40e446316c0b5f083face02501ae5:conduit-server/src/api/client/room_content/serve.rs:412:                if let Some(edit) = latest_edit(edits) {
+f52d451518c40e446316c0b5f083face02501ae5:conduit/src/room_content.rs:224:pub fn latest_edit<'a>(edits: impl IntoIterator<Item = &'a Event>) -> Option<&'a Event> {
+f52d451518c40e446316c0b5f083face02501ae5:conduit/src/room_content.rs:382:    fn latest_edit_breaks_timestamp_ties_by_event_id() {
+f52d451518c40e446316c0b5f083face02501ae5:conduit/src/room_content.rs:387:        assert_eq!(latest_edit([&a, &b]).unwrap().event_id, "$b");
+f52d451518c40e446316c0b5f083face02501ae5:conduit/src/room_content.rs:389:        assert_eq!(latest_edit([&a, &b]).unwrap().event_id, "$a");
+fn sha256 6936f75a2081daec033553c8701f9ede1661953ccdf5e093ec9f960dd9672275
+=== rust ===
+empty	NONE	-
+solo	$a	pa
+tie-forward	$b	pb
+tie-reverse	$b	pb
+unequal-forward	$a	pa
+unequal-reverse	$a	pa
+unfiltered-later	$z	pz
+unicode-tie	$😀	hi
+=== ts ===
+empty	lawful	NONE	-	rank	NONE	idfirst	NONE	last	NONE
+solo	lawful	$a	pa	rank	$a	idfirst	$a	last	$a
+tie-forward	lawful	$b	pb	rank	$a	idfirst	$b	last	$b
+tie-reverse	lawful	$b	pb	rank	$b	idfirst	$b	last	$a
+unequal-forward	lawful	$a	pa	rank	$a	idfirst	$b	last	$a
+unequal-reverse	lawful	$a	pa	rank	$a	idfirst	$b	last	$a
+unfiltered-later	lawful	$z	pz	rank	$z	idfirst	$z	last	$z
+unicode-tie	lawful	$￿	lo	rank	$￿	idfirst	$￿	last	$😀
+ok rust empty NONE == NONE
+ok lawful empty NONE == NONE
+ok rust solo $a == $a
+ok lawful solo $a == $a
+ok rust payload solo
+ok lawful payload solo
+ok rust tie-forward $b == $b
+ok lawful tie-forward $b == $b
+ok rust payload tie-forward
+ok lawful payload tie-forward
+ok rust tie-reverse $b == $b
+ok lawful tie-reverse $b == $b
+ok rust payload tie-reverse
+ok lawful payload tie-reverse
+ok rust unequal-forward $a == $a
+ok lawful unequal-forward $a == $a
+ok rust payload unequal-forward
+ok lawful payload unequal-forward
+ok rust unequal-reverse $a == $a
+ok lawful unequal-reverse $a == $a
+ok rust payload unequal-reverse
+ok lawful payload unequal-reverse
+ok rust unfiltered-later $z == $z
+ok lawful unfiltered-later $z == $z
+ok rust payload unfiltered-later
+ok lawful payload unfiltered-later
+ok rank-only keeps first on forward tie
+ok rank-only accidentally matches reverse tie
+ok last-on-timestamp matches forward tie
+ok last-on-timestamp keeps arrival on reverse tie
+ok id-first loses the later timestamp
+ok id-first loses reversed unequal
+ok id-first matches a pure id tie
+ok unicode tie splits rust and lawful pickLatest
+unicode rust $😀 lawful $￿
+FAILS 0
