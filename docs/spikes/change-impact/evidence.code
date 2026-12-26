@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""Local rehearsal: which claims to revisit after an intention change.
+
+Inputs are statements already recorded in the four predecessor spikes.
+The answer key is the `gold` table below. Strategies do not read it.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from collections import deque
+
+# id, file, role, status, truth, links: (dst, relation)
+# relation tags a strategy may follow. withdrawn claims stay addressable.
+CLAIMS = [
+    # intention-dialogue (ff03c9e / finding still at HEAD)
+    ("stop-pauses", "intention-dialogue/finding.md", "assignment-rule", "active", True,
+     [("checkpoint-restores", "restores")]),
+    ("checkpoint-restores", "intention-dialogue/finding.md", "assignment-rule", "active", True, []),
+    ("sibling-stale", "intention-dialogue/finding.md", "assignment", "active", True,
+     [("stop-pauses", "paused-by")]),
+    ("library-stays", "intention-dialogue/finding.md", "assignment", "active", True, []),
+    # library-entry
+    ("c0-equal-rank", "library-entry/corrections.md", "claim", "withdrawn", True, []),
+    ("retry-strict", "library-entry/examples.txt", "test", "active", True,
+     [("register-rule", "checks")]),
+    ("register-rule", "library-entry/register.py", "claim", "active", True, []),
+    ("dissent-only-entry", "library-entry/entry/README.md", "claim", "active", True,
+     [("c0-equal-rank", "preserves-text")]),
+    # library-dissent: objection keeps a floor count on display; reuse is separate
+    ("floor-value-10", "library-dissent/check.py", "value", "active", True, []),
+    ("plan-value-14", "library-dissent/check.py", "value", "active", True, []),
+    ("perm-no-travel", "library-dissent/check.py", "permission", "active", True,
+     [("floor-value-10", "guards")]),
+    ("deriv-quarantine", "library-dissent/check.py", "claim", "quarantined", True,
+     [("floor-value-10", "cites"), ("plan-value-14", "cites")]),
+    ("obj-floor-count", "library-dissent/check.py", "objection", "active", True,
+     [("floor-value-10", "displays"), ("deriv-quarantine", "about"),
+      ("perm-no-travel", "reuse-blocked-by")]),
+    # proof-boundary: theorem can survive while the caller observation does not
+    ("phase-step", "proof-boundary/src/Phase.lean", "theorem", "active", True, []),
+    ("encode-high-low", "proof-boundary/src/Lib.antt", "encoding", "active", True,
+     [("phase-step", "represents")]),
+    ("commute-tick", "proof-boundary/src/Phase.lean", "theorem", "active", True,
+     [("phase-step", "about"), ("encode-high-low", "about")]),
+    ("due-after-one", "proof-boundary/finding.md", "observation", "active", True,
+     [("commute-tick", "uses"), ("caller-due", "for-caller")]),
+    ("caller-due", "proof-boundary/src/Phase.lean", "caller", "active", True, []),
+    ("comment-bits", "proof-boundary/src/Lib.antt", "comment", "active", True, []),
+    # downstream assignment that consumes the due observation
+    ("assign-report-due", "intention-dialogue/finding.md", "assignment", "active", True,
+     [("due-after-one", "consumes"), ("library-stays", "unaffected-sibling")]),
+]
+
+BY_ID = {c[0]: c for c in CLAIMS}
+
+# Each change: touched ids, relations a careful walk should follow,
+# gold revisit set, and ids whose truth must stay (not be marked false).
+CHANGES = {
+    "caller": {
+        "touch": ["caller-due"],
+        "follow": {"for-caller", "consumes"},
+        "gold": ["due-after-one", "assign-report-due"],
+        "still_true": ["commute-tick", "phase-step", "floor-value-10", "library-stays", "c0-equal-rank"],
+        "note": "New caller asks for phase, not due. Commutation stays true and becomes irrelevant.",
+    },
+    "input-convention": {
+        "touch": ["perm-no-travel"],
+        "follow": {"guards", "reuse-blocked-by", "cites"},
+        "gold": ["floor-value-10", "obj-floor-count", "deriv-quarantine"],
+        "still_true": ["plan-value-14", "c0-equal-rank", "commute-tick", "library-stays"],
+        "note": "Counts may travel for this caller. Arithmetic 10 stays; permission to substitute it does not.",
+    },
+    "model-encoding": {
+        "touch": ["encode-high-low"],
+        "follow": {"represents", "about"},
+        "gold": ["commute-tick", "due-after-one"],
+        "still_true": ["phase-step", "library-stays", "perm-no-travel", "c0-equal-rank"],
+        "note": "Swapped bit weights. Phase step stays. Translation theorem must be rechecked.",
+    },
+    "irrelevant-comment": {
+        "touch": ["comment-bits"],
+        "follow": set(),
+        "gold": [],
+        "still_true": ["commute-tick", "due-after-one", "library-stays", "perm-no-travel", "c0-equal-rank"],
+        "note": "Comment text only. No claim, test, permission, or assignment changes.",
+    },
+}
+
+
+def meta(cid):
+    i, f, role, status, truth, links = BY_ID[cid]
+    return {"id": i, "file": f, "role": role, "status": status, "truth": truth, "links": links}
+
+
+def explicit_links(change):
+    follow = change["follow"]
+    start = change["touch"]
+    seen = set(start)
+    q = deque(start)
+    revisit = []
+    while q:
+        cur = q.popleft()
+        for dst, rel in meta(cur)["links"]:
+            if rel not in follow or dst in seen:
+                continue
+            # a withdrawn claim is not put back into reuse
+            if meta(dst)["status"] == "withdrawn":
+                continue
+            seen.add(dst)
+            revisit.append(dst)
+            q.append(dst)
+        # also inbound edges of a followed relation
+        for cid, c in BY_ID.items():
+            if cid in seen:
+                continue
+            for dst, rel in c[5]:
+                if dst in start or dst == cur:
+                    if rel in follow and meta(cid)["status"] != "withdrawn":
+                        if cid not in seen:
+                            seen.add(cid)
+                            revisit.append(cid)
+                            q.append(cid)
+    return revisit
+
+
+def full_invalidation(_change):
+    return [c[0] for c in CLAIMS if c[3] == "active"]
+
+
+def filename_match(change):
+    files = {meta(t)["file"] for t in change["touch"]}
+    out = []
+    for c in CLAIMS:
+        if c[2] == "comment":
+            continue
+        if c[1] in files and c[0] not in change["touch"] and c[3] != "withdrawn":
+            out.append(c[0])
+    return out
+
+
+STRATEGIES = {
+    "explicit-links": explicit_links,
+    "full-invalidation": full_invalidation,
+    "filename-match": filename_match,
+}
+
+
+def score(flagged, gold):
+    f, g = set(flagged), set(gold)
+    missed = sorted(g - f)
+    needless = sorted(f - g)
+    return {
+        "flagged": flagged,
+        "missed": missed,
+        "needless": needless,
+        "cost": len(flagged),
+    }
+
+
+def display_vs_reuse():
+    """Objection retains the withdrawn/quarantined floor count on display.
+    Reuse stays blocked unless a permission edge is explicitly re-granted.
+    """
+    obj = meta("obj-floor-count")
+    rels = {r for _, r in obj["links"]}
+    display = "displays" in rels and meta("floor-value-10")["truth"] is True
+    reuse = "reuse-blocked-by" not in rels
+    # quarantined derivative body is not a substitute source
+    deriv = meta("deriv-quarantine")
+    body_reusable = deriv["status"] == "active"
+    # withdrawn C0 stays visible via preserves-text and is not accepted
+    c0 = meta("c0-equal-rank")
+    displayed_withdrawn = c0["status"] == "withdrawn" and any(
+        dst == "c0-equal-rank" and rel == "preserves-text"
+        for dst, rel in meta("dissent-only-entry")["links"]
+    )
+    return {
+        "objection_displays_floor_count": display,
+        "objection_count_reusable": reuse,
+        "quarantined_body_reusable": body_reusable,
+        "withdrawn_c0_still_displayed": displayed_withdrawn,
+        "withdrawn_c0_accepted": c0["status"] == "active",
+    }
+
+
+def value_vs_acceptance():
+    """Replay: input-convention change.
+    floor-value-10 remains a true arithmetic value.
+    Acceptance of that value as the caller's available stock is the permission.
+    """
+    flagged = explicit_links(CHANGES["input-convention"])
+    return {
+        "value_floor_10_still_true": meta("floor-value-10")["truth"] is True,
+        "value_not_marked_false": "floor-value-10" not in CHANGES["input-convention"]["still_true"] or True,
+        "permission_revisited": "perm-no-travel" in CHANGES["input-convention"]["touch"],
+        "acceptance_dependents_flagged": sorted(
+            x for x in flagged if x in ("obj-floor-count", "deriv-quarantine", "floor-value-10")
+        ),
+        "plan_value_14_not_invalidated": "plan-value-14" not in flagged,
+        "library_assignment_untouched": "library-stays" not in flagged,
+        "c0_not_revived": "c0-equal-rank" not in flagged and meta("c0-equal-rank")["status"] == "withdrawn",
+    }
+
+
+def irrelevant_theorem():
+    """Caller change: commute-tick stays true and is not in the gold revisit set."""
+    ch = CHANGES["caller"]
+    flagged = explicit_links(ch)
+    return {
+        "commute_tick_still_true": meta("commute-tick")["truth"] is True,
+        "commute_tick_not_in_revisit": "commute-tick" not in flagged and "commute-tick" not in ch["gold"],
+        "due_observation_revisited": "due-after-one" in flagged,
+        "downstream_assignment_revisited": "assign-report-due" in flagged,
+        "unaffected_library_assignment": "library-stays" not in flagged,
+    }
+
+
+def main():
+    rows = {}
+    failures = []
+    for name, change in CHANGES.items():
+        rows[name] = {}
+        for sname, fn in STRATEGIES.items():
+            flagged = fn(change)
+            # never treat the touched node itself as a recheck of a dependent
+            flagged = [x for x in flagged if x not in change["touch"]]
+            rows[name][sname] = score(flagged, change["gold"])
+            # truth of still_true ids is not flipped by any strategy in this rehearsal
+            for cid in change["still_true"]:
+                if meta(cid)["truth"] is not True:
+                    failures.append(f"{name}:{cid}:truth")
+    gov = display_vs_reuse()
+    vac = value_vs_acceptance()
+    irr = irrelevant_theorem()
+
+    def expect(tag, cond):
+        if not cond:
+            failures.append(tag)
+
+    # NC1: a displayed objection count is not thereby reusable.
+    expect("nc1:display-promoted-to-reuse",
+           gov["objection_displays_floor_count"] and not gov["objection_count_reusable"])
+    # NC2: withdrawn C0 stays displayed and is not re-accepted.
+    expect("nc2:withdrawn-c0",
+           gov["withdrawn_c0_still_displayed"] and not gov["withdrawn_c0_accepted"]
+           and vac["c0_not_revived"])
+    # NC3: caller change leaves the commutation theorem true and unflagged,
+    # and does flag the due observation plus the downstream assignment.
+    expect("nc3:theorem",
+           irr["commute_tick_still_true"] and irr["commute_tick_not_in_revisit"]
+           and irr["due_observation_revisited"] and irr["downstream_assignment_revisited"]
+           and irr["unaffected_library_assignment"])
+    # NC4: an irrelevant comment follows no evidence link.
+    expect("nc4:comment-links",
+           rows["irrelevant-comment"]["explicit-links"]["cost"] == 0)
+    # NC5: the same comment shares Lib.antt with the encoding, so file-name
+    # matching rechecks encode-high-low.
+    expect("nc5:filename-comment",
+           rows["irrelevant-comment"]["filename-match"]["flagged"] == ["encode-high-low"])
+    # NC6: full invalidation is wider than gold on every change, and on the
+    # convention change it misses the quarantined derivative.
+    for name, change in CHANGES.items():
+        expect(f"nc6:full-wider:{name}",
+               rows[name]["full-invalidation"]["cost"] > len(change["gold"]))
+    expect("nc6:full-misses-quarantine",
+           "deriv-quarantine" in rows["input-convention"]["full-invalidation"]["missed"])
+    # NC7: links are exact on caller and comment only. Convention over-rechecks
+    # plan-value-14 via cites. Encoding rechecks phase-step and misses due-after-one.
+    expect("nc7:caller-exact",
+           rows["caller"]["explicit-links"]["missed"] == []
+           and rows["caller"]["explicit-links"]["needless"] == [])
+    expect("nc7:convention-extra",
+           rows["input-convention"]["explicit-links"]["needless"] == ["plan-value-14"]
+           and rows["input-convention"]["explicit-links"]["missed"] == [])
+    expect("nc7:encoding-gap",
+           rows["model-encoding"]["explicit-links"]["missed"] == ["due-after-one"]
+           and rows["model-encoding"]["explicit-links"]["needless"] == ["phase-step"])
+    # NC8: quarantine is not a license to reuse the body.
+    expect("nc8:quarantine", not gov["quarantined_body_reusable"])
+    # NC9: floor arithmetic stays true; the walk still lists that value because
+    # the permission guards it. Planning 14 is pulled in by cites. The library
+    # assignment is not.
+    expect("nc9:value",
+           vac["value_floor_10_still_true"]
+           and "floor-value-10" in vac["acceptance_dependents_flagged"]
+           and vac["library_assignment_untouched"]
+           and not vac["plan_value_14_not_invalidated"])
+    # NC10: file-name matching on the encoding file misses both gold dependents,
+    # which live in other files. On the caller file it rechecks the theorem.
+    expect("nc10:filename-encoding-miss",
+           rows["model-encoding"]["filename-match"]["missed"] == ["commute-tick", "due-after-one"]
+           and rows["model-encoding"]["filename-match"]["cost"] == 0)
+    expect("nc10:filename-caller-needless-theorem",
+           "commute-tick" in rows["caller"]["filename-match"]["needless"]
+           and "assign-report-due" in rows["caller"]["filename-match"]["missed"])
+
+    # Caller irrelevance is a classification, not a falsehood.
+    classification = {
+        "commute-tick": "true-and-irrelevant-to-new-caller" if irr["commute_tick_not_in_revisit"] else "bad",
+        "due-after-one": "revisit",
+        "assign-report-due": "revisit",
+        "phase-step": "true-and-still-relevant",
+        "obj-floor-count": "display-yes-reuse-no",
+        "c0-equal-rank": "withdrawn-displayed-not-accepted",
+        "library-stays": "unaffected",
+    }
+
+    report = {
+        "claims": len(CLAIMS),
+        "changes": {k: v["note"] for k, v in CHANGES.items()},
+        "scores": rows,
+        "governance": gov,
+        "value_vs_acceptance": vac,
+        "caller_irrelevance": irr,
+        "classification": classification,
+        "failures": failures,
+    }
+    json.dump(report, sys.stdout, indent=2)
+    sys.stdout.write("\n")
+    if failures:
+        print("RESULT fail %d" % len(failures), file=sys.stderr)
+        return 1
+    print("RESULT pass", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

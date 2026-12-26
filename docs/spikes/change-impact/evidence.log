@@ -1,0 +1,308 @@
+{
+  "claims": 20,
+  "changes": {
+    "caller": "New caller asks for phase, not due. Commutation stays true and becomes irrelevant.",
+    "input-convention": "Counts may travel for this caller. Arithmetic 10 stays; permission to substitute it does not.",
+    "model-encoding": "Swapped bit weights. Phase step stays. Translation theorem must be rechecked.",
+    "irrelevant-comment": "Comment text only. No claim, test, permission, or assignment changes."
+  },
+  "scores": {
+    "caller": {
+      "explicit-links": {
+        "flagged": [
+          "due-after-one",
+          "assign-report-due"
+        ],
+        "missed": [],
+        "needless": [],
+        "cost": 2
+      },
+      "full-invalidation": {
+        "flagged": [
+          "stop-pauses",
+          "checkpoint-restores",
+          "sibling-stale",
+          "library-stays",
+          "retry-strict",
+          "register-rule",
+          "dissent-only-entry",
+          "floor-value-10",
+          "plan-value-14",
+          "perm-no-travel",
+          "obj-floor-count",
+          "phase-step",
+          "encode-high-low",
+          "commute-tick",
+          "due-after-one",
+          "comment-bits",
+          "assign-report-due"
+        ],
+        "missed": [],
+        "needless": [
+          "checkpoint-restores",
+          "comment-bits",
+          "commute-tick",
+          "dissent-only-entry",
+          "encode-high-low",
+          "floor-value-10",
+          "library-stays",
+          "obj-floor-count",
+          "perm-no-travel",
+          "phase-step",
+          "plan-value-14",
+          "register-rule",
+          "retry-strict",
+          "sibling-stale",
+          "stop-pauses"
+        ],
+        "cost": 17
+      },
+      "filename-match": {
+        "flagged": [
+          "phase-step",
+          "commute-tick"
+        ],
+        "missed": [
+          "assign-report-due",
+          "due-after-one"
+        ],
+        "needless": [
+          "commute-tick",
+          "phase-step"
+        ],
+        "cost": 2
+      }
+    },
+    "input-convention": {
+      "explicit-links": {
+        "flagged": [
+          "floor-value-10",
+          "obj-floor-count",
+          "deriv-quarantine",
+          "plan-value-14"
+        ],
+        "missed": [],
+        "needless": [
+          "plan-value-14"
+        ],
+        "cost": 4
+      },
+      "full-invalidation": {
+        "flagged": [
+          "stop-pauses",
+          "checkpoint-restores",
+          "sibling-stale",
+          "library-stays",
+          "retry-strict",
+          "register-rule",
+          "dissent-only-entry",
+          "floor-value-10",
+          "plan-value-14",
+          "obj-floor-count",
+          "phase-step",
+          "encode-high-low",
+          "commute-tick",
+          "due-after-one",
+          "caller-due",
+          "comment-bits",
+          "assign-report-due"
+        ],
+        "missed": [
+          "deriv-quarantine"
+        ],
+        "needless": [
+          "assign-report-due",
+          "caller-due",
+          "checkpoint-restores",
+          "comment-bits",
+          "commute-tick",
+          "dissent-only-entry",
+          "due-after-one",
+          "encode-high-low",
+          "library-stays",
+          "phase-step",
+          "plan-value-14",
+          "register-rule",
+          "retry-strict",
+          "sibling-stale",
+          "stop-pauses"
+        ],
+        "cost": 17
+      },
+      "filename-match": {
+        "flagged": [
+          "floor-value-10",
+          "plan-value-14",
+          "deriv-quarantine",
+          "obj-floor-count"
+        ],
+        "missed": [],
+        "needless": [
+          "plan-value-14"
+        ],
+        "cost": 4
+      }
+    },
+    "model-encoding": {
+      "explicit-links": {
+        "flagged": [
+          "phase-step",
+          "commute-tick"
+        ],
+        "missed": [
+          "due-after-one"
+        ],
+        "needless": [
+          "phase-step"
+        ],
+        "cost": 2
+      },
+      "full-invalidation": {
+        "flagged": [
+          "stop-pauses",
+          "checkpoint-restores",
+          "sibling-stale",
+          "library-stays",
+          "retry-strict",
+          "register-rule",
+          "dissent-only-entry",
+          "floor-value-10",
+          "plan-value-14",
+          "perm-no-travel",
+          "obj-floor-count",
+          "phase-step",
+          "commute-tick",
+          "due-after-one",
+          "caller-due",
+          "comment-bits",
+          "assign-report-due"
+        ],
+        "missed": [],
+        "needless": [
+          "assign-report-due",
+          "caller-due",
+          "checkpoint-restores",
+          "comment-bits",
+          "dissent-only-entry",
+          "floor-value-10",
+          "library-stays",
+          "obj-floor-count",
+          "perm-no-travel",
+          "phase-step",
+          "plan-value-14",
+          "register-rule",
+          "retry-strict",
+          "sibling-stale",
+          "stop-pauses"
+        ],
+        "cost": 17
+      },
+      "filename-match": {
+        "flagged": [],
+        "missed": [
+          "commute-tick",
+          "due-after-one"
+        ],
+        "needless": [],
+        "cost": 0
+      }
+    },
+    "irrelevant-comment": {
+      "explicit-links": {
+        "flagged": [],
+        "missed": [],
+        "needless": [],
+        "cost": 0
+      },
+      "full-invalidation": {
+        "flagged": [
+          "stop-pauses",
+          "checkpoint-restores",
+          "sibling-stale",
+          "library-stays",
+          "retry-strict",
+          "register-rule",
+          "dissent-only-entry",
+          "floor-value-10",
+          "plan-value-14",
+          "perm-no-travel",
+          "obj-floor-count",
+          "phase-step",
+          "encode-high-low",
+          "commute-tick",
+          "due-after-one",
+          "caller-due",
+          "assign-report-due"
+        ],
+        "missed": [],
+        "needless": [
+          "assign-report-due",
+          "caller-due",
+          "checkpoint-restores",
+          "commute-tick",
+          "dissent-only-entry",
+          "due-after-one",
+          "encode-high-low",
+          "floor-value-10",
+          "library-stays",
+          "obj-floor-count",
+          "perm-no-travel",
+          "phase-step",
+          "plan-value-14",
+          "register-rule",
+          "retry-strict",
+          "sibling-stale",
+          "stop-pauses"
+        ],
+        "cost": 17
+      },
+      "filename-match": {
+        "flagged": [
+          "encode-high-low"
+        ],
+        "missed": [],
+        "needless": [
+          "encode-high-low"
+        ],
+        "cost": 1
+      }
+    }
+  },
+  "governance": {
+    "objection_displays_floor_count": true,
+    "objection_count_reusable": false,
+    "quarantined_body_reusable": false,
+    "withdrawn_c0_still_displayed": true,
+    "withdrawn_c0_accepted": false
+  },
+  "value_vs_acceptance": {
+    "value_floor_10_still_true": true,
+    "value_not_marked_false": true,
+    "permission_revisited": true,
+    "acceptance_dependents_flagged": [
+      "deriv-quarantine",
+      "floor-value-10",
+      "obj-floor-count"
+    ],
+    "plan_value_14_not_invalidated": false,
+    "library_assignment_untouched": true,
+    "c0_not_revived": true
+  },
+  "caller_irrelevance": {
+    "commute_tick_still_true": true,
+    "commute_tick_not_in_revisit": true,
+    "due_observation_revisited": true,
+    "downstream_assignment_revisited": true,
+    "unaffected_library_assignment": true
+  },
+  "classification": {
+    "commute-tick": "true-and-irrelevant-to-new-caller",
+    "due-after-one": "revisit",
+    "assign-report-due": "revisit",
+    "phase-step": "true-and-still-relevant",
+    "obj-floor-count": "display-yes-reuse-no",
+    "c0-equal-rank": "withdrawn-displayed-not-accepted",
+    "library-stays": "unaffected"
+  },
+  "failures": []
+}
