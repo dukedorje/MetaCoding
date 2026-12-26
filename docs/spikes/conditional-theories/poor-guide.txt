@@ -1,0 +1,4 @@
+oldValue<rank oldRank>value
+never
+oldRank!=rank
+always

@@ -1,0 +1,102 @@
+# Default guide
+Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+add candidate (join x none) = x
+add candidate (join y x) = (join x y)
+add candidate (join none x) = x
+add candidate (join (join x y) z) = (join x (join y z))
+add 32 terms, 2/12 generalizations fit, trying (join s (batch xs))
+sub refuted on [0, 1]: stream=(some 0), batch=(some 1)
+max candidate (join x x) = x
+max candidate (join x none) = x
+max candidate (join y x) = (join x y)
+max candidate (join none x) = x
+max candidate (join (join x y) z) = (join x (join y z))
+max 32 terms, 2/12 generalizations fit, trying (join s (batch xs))
+81 tables, 9 agree, 4 fitting law sets
+smallest fit: (∀ x y, (op y x) = (op x y)) ∧ (∀ x y z, (op (op x y) z) = (op x (op y z)))
+729 transition tables, 141 reverse, 1/105 matching equations
+shortest fit: (step (step s x) y) = (step (step s y) x)
+81 live register transitions and challenger transitions matched both models
+578 possible guards. Search cost = candidates tried / counterexamples added.
+rank plain: 1/0 always [relation=rank]
+rank field: 1/0 always [relation=rank]
+rank features: 1/0 always [relation=rank]
+rank guided: 1/0 always [relation=rank]
+payload plain: 257/5 oldRank!=rank|oldValue=value [relation=state]
+payload field: 29/3 oldRank!=rank|oldValue=value [relation=state]
+payload features: 5/3 oldRank!=rank|oldValue=value [relation=state]
+payload guided: 1/0 oldRank!=rank|oldValue=value [relation=state]
+accepted plain: 8/2 oldRank!=rank [relation=rank]
+accepted field: 4/2 oldRank!=rank [relation=rank]
+accepted features: 3/2 oldRank!=rank [relation=rank]
+accepted guided: 1/0 oldRank!=rank [relation=rank]
+Checking max
+'bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'target' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking add
+'bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'target' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking sub
+'refuted' does not depend on any axioms
+Checking Characterization
+'characterization' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Order
+'actions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'subtractInAnyOrder' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Traces
+'rankTrace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'payloadTrace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'acceptedTrace' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+# Deliberately poor guide
+Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+add candidate (join x none) = x
+add candidate (join y x) = (join x y)
+add candidate (join none x) = x
+add candidate (join (join x y) z) = (join x (join y z))
+add 32 terms, 2/12 generalizations fit, trying (join s (batch xs))
+sub refuted on [0, 1]: stream=(some 0), batch=(some 1)
+max candidate (join x x) = x
+max candidate (join x none) = x
+max candidate (join y x) = (join x y)
+max candidate (join none x) = x
+max candidate (join (join x y) z) = (join x (join y z))
+max 32 terms, 2/12 generalizations fit, trying (join s (batch xs))
+81 tables, 9 agree, 4 fitting law sets
+smallest fit: (∀ x y, (op y x) = (op x y)) ∧ (∀ x y z, (op (op x y) z) = (op x (op y z)))
+729 transition tables, 141 reverse, 1/105 matching equations
+shortest fit: (step (step s x) y) = (step (step s y) x)
+81 live register transitions and challenger transitions matched both models
+578 possible guards. Search cost = candidates tried / counterexamples added.
+rank: rejected hint never at (0, 0) + (0, 0), agreement=true
+rank plain: 1/0 always [relation=rank]
+rank field: 1/0 always [relation=rank]
+rank features: 1/0 always [relation=rank]
+rank guided: 2/1 always [relation=rank]
+payload: rejected hint oldRank!=rank at (0, 0) + (0, 0), agreement=true
+payload plain: 257/5 oldRank!=rank|oldValue=value [relation=state]
+payload field: 29/3 oldRank!=rank|oldValue=value [relation=state]
+payload features: 259/5 oldRank!=rank|oldValue=value [relation=state]
+payload guided: 257/5 oldRank!=rank|oldValue=value [relation=state]
+accepted: rejected hint always at (0, 0) + (0, 0), agreement=false
+accepted plain: 8/2 oldRank!=rank [relation=rank]
+accepted field: 4/2 oldRank!=rank [relation=rank]
+accepted features: 12/3 oldRank!=rank [relation=rank]
+accepted guided: 8/2 oldRank!=rank [relation=rank]
+Checking max
+'bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'target' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking add
+'bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'target' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking sub
+'refuted' does not depend on any axioms
+Checking Characterization
+'characterization' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Order
+'actions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'subtractInAnyOrder' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Traces
+'rankTrace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'payloadTrace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'acceptedTrace' depends on axioms: [propext, Classical.choice, Quot.sound]

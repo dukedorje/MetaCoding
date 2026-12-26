@@ -127,6 +127,22 @@ reversing 64 Rust histories preserves the maximum rank every time and changes
 the winning identity 38 times. This exercises the standard library idiom.
 A comparison of two actual projects on common histories remains open.
 
+## Discovering requirements
+
+The [conditional theory explorer](../spikes/conditional-theories/finding.md)
+starts with the optional fold definitions and rediscovers an accumulator
+lemma. It also tests requirements by varying the operation itself. This
+separates laws that happen to hold for maximum, such as idempotence, from
+the laws needed for an order-independent result.
+
+The choice of observation changes which conditions are necessary. If the
+caller reads every acceptance flag, replacing an event at an equal rank
+is observable even when the payload stays the same. The experiment
+asks a model to suggest comparisons using an anonymous table of transitions.
+A fixed grammar limits suggestions to predicates on inputs. Finite
+counterexamples filter those predicates. An independent Lean check establishes
+when the proposed condition is both necessary and sufficient in the model.
+
 ## Retrieval, measured once
 
 On commit `bb2d5c0` we indexed
@@ -207,6 +223,7 @@ requirements and evidence.
 
 | Experiment | Command | Additional requirements |
 |---|---|---|
+| [Conditional theory exploration](../spikes/conditional-theories/finding.md) | `bash docs/spikes/conditional-theories/repro-command.sh` | Bun, Lean 4.35.0 |
 | [Compiled substitution](../spikes/compare-lean/finding.md) | `sh docs/spikes/compare-lean/repro-command.sh` | Lean 4.35.0 |
 | [Kernel and bucket probes](../spikes/discover-operations/finding.md) | `bash docs/spikes/discover-operations/repro-command.sh` | Bun, Python 3.12, rustc |
 | [Law search](../spikes/explore-laws/finding.md) | `sh docs/spikes/explore-laws/replay-quickspec.sh` | GHC, Cabal, current Hackage index |
