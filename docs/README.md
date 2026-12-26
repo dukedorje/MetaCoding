@@ -29,6 +29,10 @@ index/query core does not require sending source code to one.
 
 - [VISION.md](VISION.md) — graph-first priorities, routine full-cycle use, and the
   criteria for adding structural analysis or experimental theory.
+- [briefs/interpretations.md](briefs/interpretations.md) — decision brief for
+  reading one observation of a shared operation, with the spike evidence and gates.
+- [design/interpretations.md](design/interpretations.md) — proposed interpretation
+  record, the rank worked example, and the commands that rebuild it.
 - [design/ctkr.md](design/ctkr.md) — current structural-analysis capabilities,
   limitations and empirical acceptance; `ctkr` is the compatibility namespace.
 - [design/structural-analysis-terminology.md](design/structural-analysis-terminology.md)
