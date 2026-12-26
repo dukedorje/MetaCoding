@@ -68,3 +68,20 @@ hand a new reader only the exported artifact, without its backstory. The
 present result is a property of two local representations. It does not
 show how often people recover the missing context or how a real community
 would resolve a disagreement.
+
+### A second test with the backstory removed
+
+Two more one-pass AI readers received only the respective outputs from
+`REPORT`. One received `merged_readings`. The other received
+`attributed_readings`, `quarantine` and `uncontrolled_copy`. Each had
+80 words to state the readings, who can promise the six, what may travel
+and who may correct. The first recovered 14 and its definition. The
+second recovered 10 and 14 with their distinct owners and meanings.
+Both withheld authority to promise the six. Neither could establish
+sharing or correction permission from those outputs alone.
+
+The full fixture holds rules absent from the exported readings. Even a
+quarantined entry retains an objection containing a floor count. Treat
+this report as internal synthetic evidence. Suppressing the derivative
+body does not show that a public export respects the sharing boundary.
+A steward would need to review objections and derived metadata as well.
