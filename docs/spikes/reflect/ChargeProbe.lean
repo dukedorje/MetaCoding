@@ -228,6 +228,7 @@ def main : IO UInt32 := do
   let t2 ← IO.monoNanosNow
   let trReject := repeatCharge 20 16 2 built
   let t3 ← IO.monoNanosNow
+  if built.length ≠ 200000 then return 1
   let mut small : List Char := []
   for _ in [:4] do
     small := 'a' :: small
@@ -236,6 +237,7 @@ def main : IO UInt32 := do
   let t5 ← IO.monoNanosNow
   let trAdmit := repeatCharge 2000 1000 2 small
   let t6 ← IO.monoNanosNow
+  if small.length ≠ 4 then return 1
   IO.println s!"time full-reject reps=20 acc={fullReject} ns={t1 - t0}"
   IO.println s!"time recur-reject reps=20 acc={boundedReject} ns={t2 - t1}"
   IO.println s!"time tr-reject reps=20 acc={trReject} ns={t3 - t2}"

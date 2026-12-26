@@ -135,7 +135,10 @@ def medianOf (xs : List Nat) : Nat :=
   let t0 ← IO.monoNanosNow
   let acc := repeatRun which reps fuel s (anchor + round - round)
   let t1 ← IO.monoNanosNow
-  pure (t1 - t0 + (acc - acc))
+  let expected := reps * (if anchor == 4 then 5 else 6)
+  unless acc == expected do
+    throw <| IO.userError s!"timed work returned {acc}, expected {expected}"
+  pure (t1 - t0)
 
 def sample (which fuel reps rounds : Nat) (s : State) (anchor : Nat) : IO Nat := do
   discard <| timeOnce which fuel reps 0 s anchor
@@ -226,3 +229,18 @@ def main : IO UInt32 := do
   else
     IO.println s!"ok control tag-sum differed bogus={bogus} real={tag baseStep * 30}"
   if failed then pure 1 else pure 0
+
+-- Independent verification after benchmarking. This covers the full returned
+-- state for any fuel, including cases not distinguishable by the timing tag.
+theorem candOps_eq : candOps = arithOps := by
+  have h : candCostWithin = arithCostWithin := by
+    funext n d cap
+    rw [candCostWithin_eq, arithCostWithin_eq]
+  unfold candOps arithOps
+  simp only [h]
+
+theorem runCand_eq (fuel : Nat) (s : State) : runCand fuel s = runBase fuel s := by
+  unfold runCand runBase
+  rw [candOps_eq]
+
+#print axioms runCand_eq
