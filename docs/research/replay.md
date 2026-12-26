@@ -32,7 +32,9 @@ is expected to stay offline:
 
 `domain-predictions`, `intention-dialogue`, `library-entry`,
 `guided-inquiry`, `question-the-method`, `recover-the-library`,
-`conductor-rehearsal`, `change-impact`, `minimal-state`, `library-dissent`.
+`conductor-rehearsal`, `change-impact`, `minimal-state`, `library-dissent`,
+`reflect-policy` (host training), `policy-judge` (frozen holdout),
+`campaign-elenchus` (independent challenge).
 
 Dialogue and the conductor rehearsal need `bun`. Recovery needs Python 3
 and `node` or `bun`. The others need Python 3. Domain predictions can also
@@ -40,7 +42,10 @@ check a HeyDJ checkout when `HEYDJ_REPO` is set; the score itself does not
 require it.
 
 Companion lanes are not in the default run. They need a sibling tree or a
-trusted local cache, and two of them rebuild Reflect:
+trusted local cache. Install Lean 4.35.0 through elan before running Lean checks.
+These studies invoke local binaries and compile supplied source. Use only
+trusted checkouts. See [the HeyDJ working file pins](proving-grounds.md#heydj)
+before trying to reproduce the clock measurement.
 
 | Lane | Needs |
 | --- | --- |
@@ -48,7 +53,8 @@ trusted local cache, and two of them rebuild Reflect:
 | `proof-boundary` | local AnTT binary and library, lean |
 | `reflect-cost-audit` | `HOMOICONIC` or `../homoiconic`, lake |
 | `reflect` | same Lean tree as the cost audit |
-| `transfer` | `CONDUIT_DIR` or `../Conduit` |
+| `transfer` | `CONDUIT_DIR` or `../Conduit` with the pinned commit, rustc, Bun, Python and shasum |
+| `quoted-policy` | `HOMOICONIC` or `../homoiconic` with an existing trusted `host/out/run`, Python 3 |
 
 Do not start `reflect` or `reflect-cost-audit` while another builder is
 already running those jobs.
@@ -57,8 +63,3 @@ already running those jobs.
 `lean +leanprover/lean4:v4.35.0`. Set `LEAN` to a trusted binary if it is
 not on `PATH` or under `~/.elan/bin`. A missing binary is `UNAVAILABLE`,
 not a pass. This check is separate from `guided-inquiry`'s Python replay.
-
-`reflect-policy` and `campaign-elenchus` are on the fixed campaign list and
-have no script here yet. `--all` or a named run reports them `UNAVAILABLE`
-and exits 1 until a script exists at the path `--list` prints. `--skip`
-names them without calling that a pass.

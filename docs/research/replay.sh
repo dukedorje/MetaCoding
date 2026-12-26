@@ -9,7 +9,7 @@ ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 
 # class|name|relative-path|note
-# portable: default. companion and proof: opt-in. absent: named, no script yet.
+# portable: default. companion and proof: opt-in.
 STAGES=(
   'portable|domain-predictions|docs/spikes/domain-predictions/repro-command.sh|python3'
   'portable|intention-dialogue|docs/spikes/intention-dialogue/repro-command.sh|bun'
@@ -27,8 +27,10 @@ STAGES=(
   'companion|reflect|docs/spikes/reflect/repro-command.sh|needs sibling homoiconic or HOMOICONIC; lake rebuild'
   'companion|transfer|docs/spikes/transfer/repro-command.sh|needs sibling Conduit or CONDUIT_DIR'
   'proof|guided-independent|docs/spikes/guided-inquiry/Independent.lean|lean +leanprover/lean4:v4.35.0; not a campaign script'
-  'absent|reflect-policy|docs/spikes/reflect-policy/repro-command.sh|in progress; no script in this list yet'
-  'absent|campaign-elenchus|docs/spikes/campaign-elenchus/repro-command.sh|waiting; no script in this list yet'
+  'portable|reflect-policy|docs/spikes/reflect-policy/repro-command.sh|python3, frozen training replay'
+  'portable|policy-judge|docs/spikes/reflect-policy/independent/repro-command.sh|python3, held-out evaluation'
+  'companion|quoted-policy|docs/spikes/reflect-policy/reflect/repro-command.sh|trusted sibling homoiconic host/out/run and python3'
+  'portable|campaign-elenchus|docs/spikes/campaign-elenchus/repro-command.sh|python3'
 )
 
 usage() {
@@ -38,7 +40,7 @@ usage: bash docs/research/replay.sh [--list] [--all] [--companion] [--proof] [--
 Default runs the portable lanes only.
 --companion  sibling checkouts, local caches, and Reflect lake rebuilds
 --proof      guided-inquiry Independent.lean with a local Lean
---all        portable, companion, proof, and the named absent lanes
+--all        portable, companion and proof checks
 --skip NAME  do not run NAME; a skip is not a pass
 NAME         run that lane (repeatable). With no NAME, the selected classes run.
 
@@ -52,7 +54,6 @@ EOF
 want_portable=1
 want_companion=0
 want_proof=0
-want_absent=0
 do_list=0
 declare -a names=()
 declare -a skips=()
@@ -61,7 +62,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --list) do_list=1; shift ;;
-    --all) want_portable=1; want_companion=1; want_proof=1; want_absent=1; shift ;;
+    --all) want_portable=1; want_companion=1; want_proof=1; shift ;;
     --companion) want_companion=1; shift ;;
     --proof) want_proof=1; shift ;;
     --skip)
@@ -100,7 +101,7 @@ known() {
   return 1
 }
 
-for n in "${names[@]+"${names[@]}"}"; do
+for n in "${names[@]+"${names[@]}"}" "${skips[@]+"${skips[@]}"}"; do
   if ! known "$n"; then
     echo "replay: unknown lane $n" >&2
     exit 1
@@ -129,7 +130,6 @@ selected() {
     portable) [[ "$want_portable" -eq 1 ]] ;;
     companion) [[ "$want_companion" -eq 1 ]] ;;
     proof) [[ "$want_proof" -eq 1 ]] ;;
-    absent) [[ "$want_absent" -eq 1 ]] ;;
     *) return 1 ;;
   esac
 }
@@ -177,6 +177,15 @@ for row in "${STAGES[@]}"; do
     failed=1
     continue
   fi
+  case "$name" in
+    reflect|reflect-cost-audit|guided-independent|proof-boundary)
+      elan_bin="$(command -v elan || printf '%s/.elan/bin/elan' "$HOME")"
+      if [[ ! -x "$elan_bin" ]] || ! "$elan_bin" toolchain list | grep -Eq '^leanprover/lean4:v4\.35\.0( |$)'; then
+        echo "UNAVAILABLE $name needs a preinstalled elan Lean 4.35.0"
+        failed=1
+        continue
+      fi ;;
+  esac
   echo "RUN $name class=$class"
   set +e
   if [[ "$class" == "proof" ]]; then
@@ -189,7 +198,7 @@ for row in "${STAGES[@]}"; do
     ( cd "$(dirname "$ROOT/$path")" && "$lean" "+leanprover/lean4:v4.35.0" "$(basename "$path")" )
     rc=$?
   else
-    "$ROOT/$path"
+    bash "$ROOT/$path"
     rc=$?
   fi
   set -e

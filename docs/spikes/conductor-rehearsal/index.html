@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Conductor rehearsal</title>
 <style>
   body { font: 16px/1.45 ui-sans-serif, system-ui, sans-serif; margin: 1.5rem; max-width: 52rem; color: #1c1917; background: #faf8f5; }
@@ -16,17 +17,41 @@
   .panel { background: #fff; border: 1px solid #e7e5e4; padding: 0.8rem 1rem; margin: 0.6rem 0; }
   .warn { border-color: #b45309; }
   a { color: #1d4ed8; }
+  * { box-sizing:border-box }
+  body { margin: 2rem auto; padding: 0 1.1rem; max-width: 64rem; line-height:1.55 }
+  h1 { font: 2.1rem Georgia,serif; margin:0 }
+  h2, legend { color:#194c46; font-weight:680; }
+  fieldset, .panel, button, input[type=text] { border-radius: 6px }
+  fieldset { min-width:0; margin:0; background:white; padding:1rem }
+  fieldset p { margin:.5rem 0 0 }
+  label, button { cursor:pointer }
+  button { border:1px solid #958f88; background:#fff; padding:.5rem .8rem }
+  button:hover { background:#eef6f5 }
+  #step { background:#125451; border-color:#125451; color:white }
+  #stop { color:#8e290e }
+  input { accent-color:#125451; max-width:100%; padding:.24rem }
+  .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:1rem }
+  .eyebrow { font-size:.77rem; color:#125451; letter-spacing:.13em; text-transform:uppercase; font-weight:700 }
+  .panel p, .panel ul { margin:.45rem 0 }
+  .warn { background:#fff7e5; border-left:4px solid #b45309 }
+  th, td { overflow-wrap:anywhere; padding:.6rem; vertical-align:top }
+  td:nth-last-child(2) { font-weight:680; color:#125451 }
+  details { margin:.75rem 0 }
+  summary { cursor:pointer; font-weight:600 }
+  @media(max-width:600px){body{margin:1rem auto}table{font-size:.83rem}td,th{padding:.3rem} }
 </style>
 </head>
 <body>
-<h1>Conductor rehearsal</h1>
-<p>A labelled plan for four agents. The buttons call the same policy as <code>rehearsal.mjs</code>. Nothing here records a person’s decision, and approving exploration does not approve a customer-visible change.</p>
-
+<div class="eyebrow">MetaCoding · Offline rehearsal</div>
+<h1>How much freedom should an agent have?</h1>
+<p>A researcher wants to combine two playback updates into one. It could save work, but the next gesture can move the playhead to a different place. Four simulated agents share this decision.</p>
+<p><strong>Try it.</strong> Step once, approve an interval, then change the meaning of “next DJ action” and step again. Switch from review to inform and step to see what can continue. Backtrack to revisit the earlier assumption. Nothing leaves this page.</p>
+<div class="controls">
 <fieldset>
   <legend>Before a new avenue</legend>
   <label><input type="radio" name="avenue" value="check-in" checked> Check in before opening an avenue</label><br>
   <label><input type="radio" name="avenue" value="explore"> Explore on your own, and keep it reversible</label>
-  <p><label>Ask again every <input id="every" type="number" min="1" value="2" style="width:4rem"> steps. A due check-in never counts as a yes.</label></p>
+  <p><label>Ask again every <input id="every" type="number" min="1" value="2" style="width:4rem"> steps. Applies in check-in mode only.</label></p>
 </fieldset>
 
 <fieldset>
@@ -34,24 +59,25 @@
   <label><input type="radio" name="major" value="review" checked> Hold the affected avenue for review</label><br>
   <label><input type="radio" name="major" value="inform"> Tell me, and continue inside the current scope</label>
 </fieldset>
+</div>
 
 <p>
-  <button type="button" id="step">Step the shared plan</button>
+  <button type="button" id="step">Step once</button>
   <button type="button" id="approve">Approve exploration for this interval</button>
-  <button type="button" id="change">Change the meaning of “next DJ action”</button>
+  <button type="button" id="change">Change “next DJ action” to frame playback</button>
   <button type="button" id="reveal">Show the major notice</button>
   <button type="button" id="back">Backtrack to the prior meaning</button>
   <button type="button" id="stop">Stop the exploration avenue</button>
   <button type="button" id="reset">Reset the rehearsal</button>
 </p>
 <p>
-  <label>Invariant <input id="invariant" type="text" size="48" value="Customer-visible edits stay behind a person."></label>
-  <button type="button" id="refine">Add this invariant</button>
+  <label>Proposed constraint <input id="invariant" type="text" size="48" value="Only a person may approve changes heard by a performer."></label>
+  <button type="button" id="refine">Propose this constraint</button>
 </p>
 <p>
   <button type="button" id="ans-held">Record the stored-sample reading</button>
   <button type="button" id="ans-frame">Record the frame-clock reading</button>
-  <span>These labels conflict on purpose if you press both. They are not a person answering.</span>
+  <span>These controls model conflicting replies. Proposed constraints are notes for review. No button approves a real change.</span>
 </p>
 
 <div class="panel" id="summary" aria-live="polite"></div>
@@ -127,8 +153,9 @@
       "Meaning: " + (world.meaning === "held"
         ? "stored source-sample after a direct call"
         : "position a performer sees on the frame clock") + ".",
-      "Step " + world.tick + ". Check-ins every " + world.checkInEvery + " steps. Last approval at step " +
-        (world.explorationApprovedAt == null ? "never" : world.explorationApprovedAt) + ".",
+      "Step " + world.tick + ". " + (world.avenuePolicy === "check-in"
+        ? "Check-in interval of " + world.checkInEvery + " steps. " + (world.explorationApprovedAt == null ? "No interval approved." : "Approved at step " + world.explorationApprovedAt + ".")
+        : "Reversible exploration is open within the current scope."),
       "Stale actions that ran: " + score.staleActionsRun +
         ". Stale actions blocked or rejected: " + score.staleActionsBlocked +
         ". Unaffected work stopped: " + score.overblocking +
@@ -145,7 +172,12 @@
         ? "The recorded labels disagree, so dispatch does not change."
         : "No single answer is in force.");
     }
-    summary.textContent = lines.join(" ");
+    summary.replaceChildren();
+    lines.forEach(function (line) {
+      var p = document.createElement("p");
+      p.textContent = line;
+      summary.appendChild(p);
+    });
 
     var notice = document.getElementById("notice");
     notice.replaceChildren();
@@ -155,8 +187,11 @@
       return;
     }
     var h = document.createElement("h2");
-    h.textContent = "Major notice";
+    h.textContent = "A different clock changes the claim";
     notice.appendChild(h);
+    var what = document.createElement("p");
+    what.textContent = "On the 122 BPM row, 28 of 1,355 direct splits changed the position after a resize. None did through the frame scheduler. We did not measure what a performer hears.";
+    notice.appendChild(what);
     var why = document.createElement("p");
     why.textContent = world.notice.why;
     notice.appendChild(why);
