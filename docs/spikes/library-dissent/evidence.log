@@ -1,0 +1,26 @@
+PASS attributed keeps both available values
+PASS attributed keeps both definitions
+PASS merged keeps a single reading
+PASS merged last-writer value is the planning 14
+PASS merged stores no objections
+PASS floor policy stays with floor-lead
+PASS inbound policy stays with planning-lead
+PASS merged names only one decider for available
+PASS north figures stay put
+PASS south figures travel inside the cooperative
+PASS south figures do not travel outside
+PASS NC simulated consent is not a grant
+PASS NC wrong holder cannot grant
+PASS NC attributed rejects a swapped definition
+PASS merged accepts the misleading retranslation
+PASS merged then publishes 14 under the floor formula
+PASS derived recommendation is quarantined
+PASS quarantine drops the derived body
+PASS both objections survive quarantine
+PASS correction remains addressable
+PASS NC registry cannot recall an uncontrolled copy
+PASS NC that copy is untrusted after withdrawal
+PASS NC recall is not erasure
+PASS no account is recorded as promising the six
+REPORT {"attributed_readings": [{"definition": "on_hand - hold", "holder": "floor-lead", "id": "acct-north", "value": 10}, {"definition": "on_hand - hold + expected_inbound", "holder": "planning-lead", "id": "acct-south", "value": 14}], "failures": [], "merged_readings": [{"definition": "on_hand - hold + expected_inbound", "term": "available", "value": 14}], "quarantine": {"argument_ids": ["acct-north", "acct-south"], "body": null, "id": "deriv-promise-six", "objections_kept": ["do not add inbound into a floor promise", "a floor count of 10 is not the planning figure 14"], "status": "quarantined"}, "uncontrolled_copy": {"payload_still_present": true, "recall": "not_held", "trust": "untrusted"}}
+exit 0
