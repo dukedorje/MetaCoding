@@ -1,6 +1,6 @@
 /** Emit Lean for the selected fold and for the saturating impostor. Scratch only. */
 process.env.SEARCH_LIB = "1";
-const { leanFold, classify } = await import("./search.ts");
+const { leanFold, classify, counterexample } = await import("./search.ts");
 
 const out = process.env.SEARCH_OUT;
 if (!out) throw new Error("SEARCH_OUT is required");
@@ -10,7 +10,10 @@ const selected = held.find((c) => c.dir === "L" && c.enc === "plus")!;
 const impostor = refuted.find((c) => c.dir === "L" && c.enc === "sat")!;
 const fold = leanFold(selected);
 const bad = leanFold(impostor);
-const next = "[3]";
+const witness = counterexample(impostor);
+if (!witness) throw new Error("expected a distinguishing history");
+const next = JSON.stringify(witness);
+console.log("counterexample", next);
 
 const cert = `
 -- Generated from the same grammar as search.ts. Not a proof of pickLatest.

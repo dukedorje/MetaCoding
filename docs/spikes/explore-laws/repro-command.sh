@@ -1,7 +1,7 @@
 #!/bin/sh
 # Replay the Python enumerator. Prints JSON on stdout.
 # Does not write evidence.log unless EXPLORE_LAWS_WRITE_LOG=1.
-# QuickSpec is separate: see finding.md (needs the local GHC prefix).
+# QuickSpec is separate: see finding.md.
 set -eu
 cd "$(dirname "$0")"
 if [ "${EXPLORE_LAWS_WRITE_LOG:-}" = 1 ]; then

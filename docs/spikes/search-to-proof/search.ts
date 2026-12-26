@@ -75,9 +75,13 @@ const nextRank = SAT;
 const holdout = histories([...RANKS, nextRank], 2).filter((xs) => xs.includes(nextRank));
 const cands: Cand[] = DIRS.flatMap((dir) => COMBS.flatMap((comb) => ENCS.flatMap((enc) => DECS.map((dec) => ({ dir, comb, enc, dec })))));
 
+export function counterexample(c: Cand) {
+  return holdout.find(xs => evalCand(xs, c) !== oracle(xs));
+}
+
 export function classify() {
   const survivors = cands.filter((c) => train.every((xs) => evalCand(xs, c) === oracle(xs)));
-  const refuted = survivors.filter((c) => holdout.some((xs) => evalCand(xs, c) !== oracle(xs)));
+  const refuted = survivors.filter((c) => counterexample(c) !== undefined);
   const held = survivors.filter((c) => !refuted.includes(c));
   return { survivors, refuted, held, holdout };
 }
@@ -101,7 +105,7 @@ if (process.env.SEARCH_LIB !== "1") test("search ranks against pickLatest", () =
   const selected = held.find((c) => c.dir === "L")!;
   expect(leanFold(selected)).toBe("fromSent (List.foldl (fun acc rank => Nat.max acc (rank + 1)) 0 xs)");
   expect(leanFold(impostor)).toContain(`Nat.min (rank + 1) ${SAT}`);
-  expect(holdout.some((xs) => xs.join() === "3")).toBe(true);
+  expect(counterexample(impostor)).toEqual([3]);
   console.log("TRAIN", tags(survivors).join(" | "));
   console.log("REFUTED", tags(refuted).join(" | "));
   console.log("HELD", tags(held).join(" | "));

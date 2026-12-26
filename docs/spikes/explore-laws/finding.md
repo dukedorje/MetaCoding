@@ -12,19 +12,19 @@ version-pinned: quickspec == 2.2.2
 
 ## Claim Tested
 
-QuickSpec 2.2.2, run on a local GHC, conjectures the equational laws of ordered winner operators on non-negative ranks (associativity, commutativity, and idempotence of `max` and `min`, and `left(x,y)=x`), and it does not also call the left projection commutative or equal to `max`. HipSpec is practical on that same compiler.
+QuickSpec 2.2.2, run on a local GHC, conjectures the equational laws of ordered winner operators on non-negative ranks (associativity, commutativity, and idempotence of `max` and `min`, and `left(x,y)=x`), and it does not also call the left projection commutative or equal to `max`. We also checked HipSpec’s published compiler requirements.
 
 ## Minimal Test
 
 Shared model: a rank is a natural number; `max` is the greatest rank observed. The QuickSpec signature is `zero`, `max`, `min`, and `left` on a `Word` newtype `Rank` whose generator draws only `{0,1,2,3}`. Term size stops at 5, which is large enough for `max (max x y) z`.
 
-The run used GHC 9.6.7 and cabal-install 3.12.1.0 from a private temporary prefix, Hackage index `https://hackage-content.haskell.org/`, and `quickspec == 2.2.2`. Source is `Winner.hs`. Captured stdout is `evidence-quickspec.log`.
+The run used GHC 9.6.7 and cabal-install 3.12.1.0 from a private temporary prefix, Hackage index `https://hackage-content.haskell.org/`, and `quickspec == 2.2.2`. Source is `Winner.hs`. The law section appears in [the run record](evidence-quickspec.log).
 
 A separate Python enumerator (`enumerate.py`) is the dependency-free control. It evaluates every term on the same 64 environments of `(x,y,z)` in `{0,1,2,3}` and records an equation only when a later term matches an earlier representative. Named laws are a second table with expected hold/fail bits. The script exits 1 if a named bit or a required discovered equation is wrong. `repro-command.sh` prints that JSON and does not overwrite `evidence.log` unless `EXPLORE_LAWS_WRITE_LOG=1`.
 
 ## Evidence
 
-QuickSpec printed these laws and nothing else (exit 0, empty stderr):
+QuickSpec reported eleven laws (exit 0):
 
 ```
   1. left x y = x
@@ -46,7 +46,7 @@ Python control, same operators, size ≤ 5, 1204 terms, 18 behaviours, 1186 equa
 
 Instrument negative control: a tester that only samples `x=y` accepts commutativity of `left` and of `right`. The 64-environment check rejects both.
 
-HipSpec was not built. Its README (https://github.com/danr/hipspec, Installation instructions, read 2026-12-26) says it is maintained for GHC 7.8.3 and needs a development QuickSpec of that era, installed by `cabal install hipspec/ quickspec/`. This run's compiler is GHC 9.6.7 and the library pin is release 2.2.2. That is a toolchain mismatch, so a build was not attempted.
+HipSpec was not built. Its [installation guide](https://github.com/danr/hipspec#installation) says it is maintained for GHC 7.8.3 and needs a development QuickSpec of that era, installed by `cabal install hipspec/ quickspec/`. This run's compiler is GHC 9.6.7 and the library pin is release 2.2.2. That is a toolchain mismatch, so a build was not attempted.
 
 ## Verdict: go
 
@@ -58,7 +58,6 @@ The maintained compiler in the HipSpec README is GHC 7.8.3. GHC 9.6.7 is what th
 
 ## Limitations
 
-- QuickSpec replay needs the local prefix: `QS_PREFIX=... sh docs/spikes/explore-laws/replay-quickspec.sh`. The compiler, Cabal store, and built dependencies are not in the repo.
-- Bare `Word` has no `Arbitrary` instance visible to QuickSpec 2.2.2, so the signature uses an explicit `Rank` generator. A first run on raw `Word` printed no variables and no laws.
+- With GHC and Cabal on PATH and a current package index (`cabal update`), run `sh docs/spikes/explore-laws/replay-quickspec.sh` from the repo root. The first run downloads and builds dependencies. [QuickSpec](https://github.com/nick8325/quickspec) is pinned in the Haskell script. The random sample and transitive dependencies may vary.
+- The working signature registers `Rank` and its generator explicitly. A first run on raw `Word` printed no variables and no laws.
 - Default Python replay does not refresh `evidence.log`.
-- `evidence.code` was a duplicate of `enumerate.py` and is removed.
