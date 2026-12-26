@@ -1,75 +1,135 @@
 # Interpretations — proposed architecture
 
-This page is a proposal. The shipped system remains the local graph, FTS, and
-MCP surface in [the docs index](../README.md). Spikes under `docs/spikes/` are
-runnable evidence beside that surface.
+**Can I replace this operation without losing something my caller needs?**
+The [decision brief](../briefs/interpretations.md) makes that the first
+product question. The implementation today consists of [offline experiments](#replay).
+The graph, kernel and MCP interfaces are unchanged.
 
-An interpretation is a record that ties one observation of one source revision
-to a model, a permitted rewrite inside that model, and a counterexample or an
-unknown. Coding toward an invariant then looks like inductive proof search.
-Enumerate small expressions. Throw out those that disagree on known histories.
-Spend a proof on the survivor. Keep the impostor that fitted the training set
-and failed the next input. The search in this repo did the first and last steps
-and reused a hand-written proof for one expression.
+## Start with a separating example
 
-## Three layers
+Two last-writer-wins registers both return `7`. The first write had hybrid
+logical clock `10:0:A` in one register and `10:1:A` in the other. Our
+[probe](../spikes/discover-operations/probe.ts) tried the same next writes
+against both. Writing `9` at `10:0:B` changed the first to `9` and left the
+second at `7`. The replica breaks the first tie. The logical clock decides
+the second comparison.
 
-**Specification.** A statement about an observation. For the study, replay from
-empty returns the greatest rank, and appending one rank updates that summary.
-Empty stays distinct from rank `0`.
+A snapshot reader can ignore the clock. A replacement that must also handle
+the next write needs more state. This is how a counterexample helps discover
+an abstraction. It tells us which information an implementation must preserve.
 
-**Algorithm.** The state transition that is supposed to realize the statement,
-together with what it costs in structure. Optional `join` started from `none`.
-Sentinel coding stores empty as `0` and rank `n` as `n + 1`, then folds
-`Nat.max`. The Lean C for `caller` uses that second transition. No cycle count
-was measured, so cost stays qualitative. The optional fold allocates a box per
-step. The sentinel fold stays on `Nat`.
+## From a call site to a reusable rule
 
-**Implementation.** The program that runs. `pickLatest` walks hybrid logical
-clocks and payloads. `Iterator::max_by_key` walks pairs. A Python bucket key
-walks coordinates. Each can simulate the specification on a projection and
-still carry hidden state the specification deleted.
+An **interpretation** specifies the operations a caller can perform, valid
+inputs, and what the caller can observe. It relates concrete states to an
+abstract model. Several interpretations may be useful for the same function.
+The proposed pipeline preserves the evidence for each separately.
 
-A permitted rewrite moves inside one layer, or across layers only along a
-bridge the record names. `@[csimp]` on `reference_csimp_proof` is a rewrite
-inside the Lean model, visible because `l_caller` calls `l_sentBody` and
-`l_callerPlain` stays on the optional fold. `src/kernel/lww.ts` is a different program.
+1. **Retrieve candidates.** Pin the source. Start from a caller, shared
+   dependency, typed neighborhood or similar role. Retain aliases, unresolved
+   edges and an explanation of why each candidate was included.
+2. **Define the experiment.** An adapter turns common events into inputs for
+   each implementation. It starts from a known state and returns observations
+   after each action. Include returned values, errors, visible effects,
+   ordering, termination or resource limits when the caller relies on them.
+   A timeout in the harness is inconclusive. Keep contradictory or invalid
+   inputs separate from valid traces.
+3. **Search for laws and counterexamples.** Group expressions by their outputs
+   on the same inputs. Generate another history or continuation that separates
+   plausible candidates. Shrink it while preserving the disagreement and the
+   input assumptions. Record any remaining ambiguity. Only the small searches
+   below exist today. General adapter synthesis and shrinking are open work.
+4. **Check a proposed implementation.** Emit the actual candidate as the
+   theorem subject. A checked theorem applies to that expression, domain and
+   observation. Failure to find a proof leaves the claim open. A concrete
+   counterexample refutes it. Reuse a proven rewrite only where those exact
+   obligations hold.
+5. **Decide at the caller.** A change to production source needs evidence
+   connecting that source and the replacement to the model. Keep empirical
+   agreement, checked refinement and measured cost separate. Record why a
+   candidate was rejected, including cases where an ordinary test suffices.
 
-## Hidden state and thin maps
+The **specification** says what must be preserved. The **algorithm** adds a
+state transition, invariants and a cost model. The **implementation** fixes
+a representation, language, runtime and target. Two sorting algorithms can
+produce identical ordered output while using different strategies. A common
+result alone cannot recover their strategy.
 
-Rank-only reading erases ties. Two kernel events with stamp `5:0:A` and
-payloads `1` then `2` keep `1` under last-writer-wins, because replacement is
-strict. A comparator written with `>=` keeps `2`. The kernel comment treats
-equal stamps as outside the convention, since `replicaId` is supposed to finish
-a total order. The duplicate is still a state the implementation has.
+For a deterministic operation, let `α` map a concrete state to its abstract
+state. A sufficient proof checks the initial states, then proves for every
+reachable state and allowed input that
 
-Rust `max_by_key` on 64 length-4 histories keeps the last maximum. Rank agrees
-under reversal on all 64. Identity agrees on 26 and splits on 38. The rank
-homomorphism is real on those lists. The surviving pair stays hidden.
+```text
+α(stepConcrete(s, x)) = stepModel(α(s), encode(x))
+observeConcrete(s)    = observeModel(α(s))
+```
 
-The sentinel encoding is the case that does round-trip. `toSent` and `fromSent`
-match optional ranks with a `Nat`, and Lean proves the folds. Collapsing with
-`foldl Nat.max 0` identifies `[]` and `[0]`. That second map is the one that
-loses a distinction the specification asked to keep.
+Include relevant effects in the observation. Induction then extends the
+argument to every finite history. A representation with redundant state may
+need a relation instead of a bijection. Two stacks can represent a single
+queue in several ways. Quotienting is appropriate only after showing that
+the operations respect the distinctions being erased. See
+[Internalizing Representation Independence with Univalence](https://arxiv.org/abs/2009.05547).
 
-[Angiuli, Cavallo, Mörtberg, and Zeuner](https://arxiv.org/abs/2009.05547)
-separate an external representation-independence theorem from an internal
-equality. Univalence applies after a correspondence has become an equivalence,
-sometimes by quotienting. AnTT's `ua sent-equiv` is that isomorphic situation
-for empty-versus-zero. The rank projection is the non-isomorphic situation.
-Forgetting the payload would require a quotient or an explicit observation
-change. We did not do that, and the Rust split is why.
+## What the experiment actually found
 
-Cross-language models need a fresh bridge even when the source text was copied
-by a script. Profile buckets on the grid `0..8` co-member 735 pairs in the
-extracted Python and 660 in TypeScript. The witness pair `(0,1)` with `(1,7)`
-is Python-only. `(1,7)` prints `0.000000|1.000000` in Python and `0.25|1` in
-TypeScript because half-even and `Math.round` disagree at `.5`. Sharing a
-formula in a comment would not have been a proof of those keys.
+[The search](../spikes/search-to-proof/search.ts) tries 24 folds. It varies
+direction, minimum versus maximum, three rank encodings, and two decoders.
+The oracle runs [`pickLatest`](../../src/kernel/lww.ts) and reads just the
+physical rank. The grammar, projection and proof template were supplied by
+hand. This is a test of the path from search to proof.
+
+| Evidence | Result | Limit |
+|---|---|---|
+| All 40 histories of length 0–3 over ranks 0–2 | Four expressions agree | Two of them silently cap the encoded value at 3 |
+| Eight additional histories containing 3 | Two expressions survive | Both fold directions still agree |
+| Generated Lean statement for the left fold | Proof accepted for every list of natural ranks | The generated right fold remains unchecked |
+| Concrete Lean evaluation on `[3]` | Capped candidate returns rank 2 instead of 3 | A deliberately planted control |
+
+The [emitter](../spikes/search-to-proof/emit.ts) selects the left fold that
+fits an existing theorem and substitutes the generated expression directly into
+its statement. An unrelated compiler error cannot count as the expected
+rejection. Lean also checks the failing input independently. Nothing proves
+that the TypeScript evaluator and the Lean emitter give every grammar term
+the same meaning.
+
+**Theory exploration.** [QuickSpec](../spikes/explore-laws/finding.md)
+reported eleven laws. Both minimum and maximum are associative, commutative
+and idempotent. Giving the signature a distinguished `0` exposes a difference
+on nonnegative ranks. Maximum treats it as the identity while minimum absorbs
+every input into it. The separate Python enumeration tested 1,204 expressions
+on all 64 assignments of three variables over four ranks. Neither search
+establishes a universal theorem. The Haskell trial and the candidate search
+are separate experiments. No automatic QuickSpec-to-Lean translation exists.
+
+**Two uses of a proof.** Both [Lean](../spikes/compare-lean/src/Compare.lean)
+and [AnTT](../spikes/compare-antt/src/Lib.antt) checked that replay from empty
+equals the batch maximum. The encoding sends empty to zero and rank `n` to
+`n + 1`. An unshifted maximum initialized to zero confuses `[]` with `[0]`.
+
+- Lean proves each encoded step matches its optional counterpart and extends
+  that result to the decoded fold. With `@[csimp]`, one C caller uses the
+  encoded implementation while the control retains the optional fold.
+  Compilation was inspected. Speed and allocation remain unmeasured.
+- AnTT uses a type equivalence **plus proofs that the operation and unit
+  correspond**. The resulting path carries a bundle of laws by substitution.
+  The right-unit proof transfers from the optional representation. Its
+  associativity proof already depended on natural-number associativity, so
+  that component makes a round trip. The fast checker accepted 37 declarations
+  and rejected a false correspondence. We used AnTT directly. Rattle’s
+  [verified backend](https://github.com/anthropics/rattle) was outside the trial.
+
+**Where the observation breaks.** The [live probes](../spikes/discover-operations/finding.md)
+pair batch and incremental selectors by outputs. Strict and non-strict
+replacement agree on 26 valid histories. They split only on conflicting values
+with an identical full clock, outside the uniqueness assumption. Separately,
+reversing 64 Rust histories preserves the maximum rank every time and changes
+the winning identity 38 times. This exercises the standard library idiom.
+A comparison of two actual projects on common histories remains open.
 
 ## Retrieval, measured once
 
-Graph retrieval does not interpret. On commit `bb2d5c0` the orchestrator indexed
+On commit `bb2d5c0` we indexed
 `src/kernel` in a temporary data directory and ran the query below. 22 of 22
 files matched. Seven non-file, non-test callers came back. Source grep found
 the same seven. Four selectors were shortlisted by hand. There is no measured
@@ -80,105 +140,86 @@ d=$(mktemp -d)
 git archive bb2d5c0 src/kernel | tar -xf - -C "$d"
 bun src/cli/bin.ts index "$d/src/kernel" --scip --repo kernel --data-dir "$d/index"
 bun src/cli/bin.ts query 'MATCH (s:Symbol)-[:CALLS]->(t:Symbol) WHERE t.short_name = "compareHlc" AND s.kind <> "file" AND NOT s.file CONTAINS ".test." RETURN DISTINCT s.file AS file, s.line AS line, s.short_name AS caller ORDER BY file, line' --data-dir "$d/index"
+rg -n 'compareHlc\(' "$d/src/kernel" -g '!*.test.ts' | grep -v 'function compareHlc('
 ```
 
 Callers were `fold.compare`, `fww.pickEarliest`, `fww.set`, `gset.entries`,
 `hlcEqual`, `lww.pickLatest`, `lww.set`.
 
-The index is a cache of that revision. A later edit to `lww.ts` invalidates a
-record whose `source.revision` is still `bb2d5c0`, even if the Cypher text is
-unchanged. Re-running the query on a new commit produces a new candidate list.
-It does not refresh the Lean proof.
-
 ## Worked record
 
-This record is the rank reading of `pickLatest` after the search spike. Fields
-the study did not establish are `unknown`.
+This example is a proposed data format. The experiment establishes no
+production caller for whom rank alone suffices. That missing fact blocks a
+source rewrite.
 
 ```yaml
 id: pickLatest-rank-history
 source:
+  revision: bb2d5c07533f8a9e8fc133bbe58d0aa09297fda1
   path: src/kernel/lww.ts
   symbol: pickLatest
-  projection: physical time as Nat, logical fixed at 0, replica fixed, payload ignored
+  blob: 1c6f2a2ab617e5a2b626e1e5759bb05808b6df5c
+  compareHlc_blob: bb0b87d37b39db905df4c705c32208f802d6e0e6
   retrieval_revision: bb2d5c0
-  retrieval: manual shortlist from the seven compareHlc callers above
-  stale_when: source blob or the called compareHlc body changes, or the projection changes
+  retrieval: four selectors manually shortlisted from seven callers
 observation:
-  domain: lists of ranks in Nat, training lists over {0,1,2} of length at most 3 (40 lists)
-  observable: decoded fold result, null when the list is empty
-  hidden_and_out: payload, logical clock, replica, effects, equal-stamp conflicts
-abstraction: Option Nat with none for empty, or sentinel Nat with 0 for empty
-algorithm:
-  spec_replay: append one rank, summary is the greatest rank, empty distinct from 0
-  transition_checked: List.foldl (Nat.max acc (rank + 1)) 0, then fromSent
-  transition_unproved: the matching foldr, agreed on the finite sets because Nat.max commutes
-  cost: unmeasured, C shape only
-implementation_bridge: unknown as a proof of the TypeScript function
-permitted_rewrite:
-  where: Lean model only
-  what: @[csimp] reference = sentBody, caller C uses sentBody, callerPlain does not
-  precedent: homoiconic 3122521 kernel/Reflect/RunUntil.lean runPriced_eq_within
+  caller: experimental adapter only
+  input: nonnegative safe integers with rank + 1 also safe
+  projection: physical rank, logical 0, replica r, no payload
+  result: winning rank or null for undefined
+  ignored: [event identity, effects, full clock conflicts]
 search:
-  grammar: 24 candidates, directions L/R, max/min, encodings raw/plus/sat, decodes id/sent
-  fit_training: 4
-  survived_holdout: 2
-  holdout: 8 lists of length at most 2 over {0,1,2,3} that contain 3
-  checked_expression: L max plus sent, via manual decode_stream and stream_batch
-  refuted: saturating impostor, Lean decide on [3], and decode_stream does not typecheck as its proof
-  supplied_by_hand: the Lean proof, the grammar, the projection, the four-selector shortlist
-unknown:
-  - proof of the right-hand survivor
-  - equivalence of pickLatest to the Lean term
-  - any timing claim for the sentinel
-  - behavior under ties and effects
+  adapter_revision: f8834f8
+  grammar: docs/spikes/search-to-proof/search.ts
+  training: 40 histories over 0..2
+  holdout: 8 histories containing rank 3
+  counterexample: "[3] gives 2 after clipping, expected 3"
+proof:
+  model_revision: f8834f8
+  checker: Lean 4.35.0
+  model: docs/spikes/compare-lean/src/Compare.lean
+  emitter: docs/spikes/search-to-proof/emit.ts
+  statement: "∀ xs : List Nat, fromSent (List.foldl (fun acc rank => Nat.max acc (rank + 1)) 0 xs) = batch xs"
+  template: selected_universal via decode_stream and stream_batch
+  permitted_rewrite: "Lean reference = sentBody via @[csimp]"
+  source_refinement: unknown
+  cost: unmeasured
 ```
 
-Commands from the repo root.
+Pin the record to the source and transitive dependencies it actually uses.
+If the caller, comparator, observation, adapter or input generator changes,
+rerun the affected probes. If the model, emitted expression, proof or checker
+changes, recheck the certificate. A valid theorem about the old expression
+remains true when a source edit makes it irrelevant. A new index alone
+cannot restore the connection.
 
-```bash
-sh docs/spikes/compare-lean/repro-command.sh
+## Replay
+
+From the repo root, with Bun and the Lean 4.35.0 toolchain available through
+elan, start with the end-to-end search.
+
+```sh
 sh docs/spikes/search-to-proof/repro-command.sh
-sh docs/spikes/compare-antt/repro-command.sh
-sh docs/spikes/explore-laws/repro-command.sh
-bash docs/spikes/discover-operations/repro-command.sh
 ```
 
-`explore-laws` stays on the Python control unless
-`EXPLORE_LAWS_WRITE_LOG=1` or you opt into
-`sh docs/spikes/explore-laws/replay-quickspec.sh`. AnTT's first run fetches the
-pinned checker into the cache directory named in its finding. Lean uses an
-already installed `+leanprover/lean4:v4.35.0`. Generated C and emitted
-certificates stay under temporary directories.
+Each other experiment runs independently. Follow its linked finding for
+requirements and evidence.
 
-## What each engine is allowed to say
-
-| Engine | Measured here | Untested here | Use in a record |
-|---|---|---|---|
-| Ladybug query on SCIP | 7 callers at `bb2d5c0`, same set as grep | any other query shape | candidate files only |
-| Python enumerator | 1204 terms, 18 behaviours, 1186 equations on 64 environments of `{0,1,2,3}` | ranks outside that set | finite conjecture, with the named failures it was built to reject |
-| QuickSpec 2.2.2 | 11 laws, `left` not called commutative | HipSpec, infinite `Nat` | same, random tests can differ across runs |
-| Lean 4.35.0 | universal left-fold theorem, `@[csimp]` caller split, `[3]` refutation | kernel C, timing | certificate of the emitted model expression |
-| AnTT fast checker | 37 declarations, unit transport, false hom rejected | `antt-core`, zlib example, proof of our sources | transport along a proved homomorphism, labeled if the lemma was reused |
-| Rattle as a C extractor | nothing in this study | `rattle/examples/zlib` and every other backend | a possible later bridge, not evidence yet |
-
-Hypotheses that remain open. A right fold can be proved by `Nat.max_comm`
-without becoming the computational subject of `decode_stream`. A payload
-observation can be added as a second record rather than by overloading this
-one. A held-out project can survive the falsifier in the
-[decision brief](../briefs/interpretations.md).
-
-Interfaces proposed and not shipped. A record file beside a spike or a change.
-A stale bit when `source.revision` is not `HEAD`. A refusal to attach a Lean
-certificate to a different expression than the one named in `checked_expression`.
-None of these are MCP tools.
+| Experiment | Command | Additional requirements |
+|---|---|---|
+| [Compiled substitution](../spikes/compare-lean/finding.md) | `sh docs/spikes/compare-lean/repro-command.sh` | Lean 4.35.0 |
+| [Kernel and bucket probes](../spikes/discover-operations/finding.md) | `bash docs/spikes/discover-operations/repro-command.sh` | Bun, Python 3.12, rustc |
+| [Law search](../spikes/explore-laws/finding.md) | `sh docs/spikes/explore-laws/replay-quickspec.sh` | GHC, Cabal, current Hackage index |
+| [Finite control](../spikes/explore-laws/enumerate.py) | `sh docs/spikes/explore-laws/repro-command.sh` | Python 3.12 |
+| [Cubical transport](../spikes/compare-antt/finding.md) | `sh docs/spikes/compare-antt/repro-command.sh` | Git, Cargo, rustup, C compiler, initial download and build |
 
 ## Next experiment
 
-Choose a public project this kernel did not train on. Pin the commit. Write
-the record's `observation` before looking at folds. If the operation is not a
-rank history, keep the record and skip the 24-candidate grammar. If it is, run
-that grammar against the project's own function on a projection you declare.
-Check one survivor with Lean on the emitted term. Keep one impostor that fitted
-training and fails a listed input. Publish the unknown field if the source
-function is not the theorem. That is the whole pass.
+Keep the search grammar fixed. Replace the hardwired oracle with two
+revision-pinned adapters for real implementations in different repositories
+and languages. Replay identical histories through both. Derive an additional
+observation and a valid distinguishing case from an unseen caller. Record
+where a new adapter, grammar or theorem is necessary. Compare the decision
+and effort against the [simpler baselines](../briefs/interpretations.md#what-would-change-this-decision).
+Only benchmark implementations after checking the relevant behavior on the
+same workload. An unsupported operation is an explicit result.

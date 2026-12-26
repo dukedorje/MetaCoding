@@ -106,58 +106,38 @@ for stronger categorical claims.
   rewrite. See [the decision brief](briefs/interpretations.md) and
   [the proposed architecture](design/interpretations.md).
 
-## What an interpretation adds
-
-The graph-first ladder above still decides what ships. A December 2026 offline
-study asked a narrower question. Two pieces of code can share a name, a call, or
-a fold and still disagree once you watch the payload, a tie, or an effect. The
-study calls a lawful reading of one observation an interpretation.
-
-The scene that matters is ordinary and sharp. An agent sees `max`, `pickLatest`,
-or a right fold and treats them as one symbol. On ranks they agree. On the event
-that rank was cut from, they do not. A rewrite that is true for the rank can
-still keep the wrong payload. The promise is that any such rewrite names the
-observation it preserves, the source revision it was read from, and either a
-checked reason or an explicit unknown.
-
-Two attractive directions stay in tension. One is to retrieve more candidates
-from the graph and let similarity stand in for meaning. The other is to spend
-proof effort on a tiny model and then talk as if the source program had been
-proved. We keep the first as a way to find files to read. We refuse the second.
-The sacrifice is real. A right fold of `Nat.max` survived every finite rank
-history in the study and still has no proof in the certificate that checked the
-left fold. Leaving that survivor unproved protects the promise. Shipping it as
-a kernel replacement, or calling the TypeScript function verified, would betray it.
-
-What held after the study is the delivery order. Index, inspect, change, test,
-re-index, verify. Profiles remain finite summaries. The new possibility is a
-record that can fail in public. Twenty-four fold candidates, four that matched
-forty training histories, two that survived eight further lists, one left fold
-checked in Lean 4.35.0 by a proof written by hand, and one saturating impostor
-refuted on the list `[3]`. The right-hand survivor is unproved. QuickSpec
-conjectured equations of `max` and `min` on a four-element carrier.
-[AnTT](spikes/compare-antt/finding.md) moved a right-unit law across an
-encoding of optional ranks and showed that associativity had already used the
-target lemma. None of that is a verified reading of `pickLatest`.
-
-The weakest assumption is that a person doing real work will care about an
-observation tight enough to refute. A perfect rank theorem that never attaches
-to a change, a test, or a wrong payload would not earn a product surface. The
-encounter that would change this page is small. Take one project that did not
-supply these probes. Name one observation before searching. Demand one accepted
-Lean expression and one concrete refutation, both tied to that checkout's
-revision. If the observation cannot be stated, or the only bridge is "the graph
-looked similar," the aspiration stays research.
-
-Better, in a working day, looks like this. The agent opens a caller the graph
-and a text search both found. It reads a record that says which ranks, ties, and
-effects were in the model, which revision of the file that model was cut from,
-and what is still unknown. It can rerun the probe. It does not get permission to
-rewrite the kernel because two folds printed the same number.
-
 The historical [`design/ct-pipeline.md`](design/ct-pipeline.md) preserves the
 original four-phase research plan and references. It is not the current delivery
 order or a list of mathematical guarantees shipped by the product.
+
+## Finding patterns in the wild
+
+**“Under some meaningful interpretation”** is the hard part of saying two
+pieces of code do the same thing. Imagine an agent porting a queue. One
+project uses two stacks, another a ring buffer. The agent should be able to
+explain what both do when a caller enqueues, removes, peeks, or reads an
+empty queue. If either queue discards the oldest item at capacity, show the
+short sequence that makes that policy visible.
+
+The ambition is to build a library of such discoveries across projects and
+languages. A design pattern would come with real instances, the operations
+and invariants they share, what can vary, and an example just outside the
+pattern. A developer could recognize an idea they had no name for, see which
+parts of an earlier proof carry over, and keep a regression test for the
+distinction their caller depends on.
+
+Our first [experiment](design/interpretations.md) was smaller. Two registers
+both read `7`. The same next write changed one to `9` and left the other at
+`7`. A summary that remembers only the current value loses information the
+next write needs. A tool that supplies this example before a refactor earns
+trust even when it cannot recommend a replacement.
+
+We will give up a larger catalogue of apparent matches to keep that promise.
+A proof about ranks can be perfectly correct and useless to someone who needs
+the winning event. The [decision brief](briefs/interpretations.md) asks
+whether stating the observation and testing it changes a real coding decision
+enough to justify the work. Until then, discovery stays an optional research
+path alongside the graph.
 
 ## Project boundaries
 

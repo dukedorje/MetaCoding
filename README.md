@@ -87,11 +87,13 @@ meet. It is not a prerequisite for useful graph tooling. See the
 [current design](docs/design/ctkr.md),
 [names and compatibility contract](docs/design/structural-analysis-terminology.md),
 and [research track](docs/design/category-theory-research.md).
-A separate note, [interpretations](docs/design/interpretations.md), records when
-one symbol still hides two behaviors. The [decision brief](docs/briefs/interpretations.md)
-keeps that work off the graph until an observation and a counterexample travel with it.
 The `ctkr` namespace, old commands/tools, artifact names, and schema identifiers
 remain compatible; there is no data migration.
+
+[Can two implementations stand in for each other?](docs/design/interpretations.md)
+The offline study searches 24 possible folds, finds a counterexample and checks
+one generated expression in Lean. The [decision brief](docs/briefs/interpretations.md)
+explains what evidence a source rewrite would still need.
 
 ## Install
 
