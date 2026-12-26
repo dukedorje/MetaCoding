@@ -1,0 +1,34 @@
+reference rows 12
+--- node ---
+PASS baseline matches python on printed and held-out rows
+PASS baseline diverges from python past the safe integer (unsafe strict,unsafe tie)
+PASS entry matches python on printed and held-out rows
+PASS entry diverges from python past the safe integer (unsafe strict,unsafe tie)
+PASS tie-as-strict misses retry tie and held1 tie
+PASS tie-as-strict still matches every strict row
+PASS offered-value misses hidden strict
+PASS offered-value still matches retry strict
+PASS quoted held1 strict
+PASS quoted held1 tie
+PASS quoted held2 strict
+PASS quoted held2 tie
+unsafe strict python {"flags":[true,true],"state":["9007199254740993","2"],"seen":["1","2"]}
+unsafe strict js {"flags":[true,false],"state":[9007199254740992,1],"seen":[1,1]}
+ok
+--- bun ---
+PASS baseline matches python on printed and held-out rows
+PASS baseline diverges from python past the safe integer (unsafe strict,unsafe tie)
+PASS entry matches python on printed and held-out rows
+PASS entry diverges from python past the safe integer (unsafe strict,unsafe tie)
+PASS tie-as-strict misses retry tie and held1 tie
+PASS tie-as-strict still matches every strict row
+PASS offered-value misses hidden strict
+PASS offered-value still matches retry strict
+PASS quoted held1 strict
+PASS quoted held1 tie
+PASS quoted held2 strict
+PASS quoted held2 tie
+unsafe strict python {"flags":[true,true],"state":["9007199254740993","2"],"seen":["1","2"]}
+unsafe strict js {"flags":[true,false],"state":[9007199254740992,1],"seen":[1,1]}
+ok
+ok

@@ -1,0 +1,28 @@
+// Frozen reconstructions. Copied from the blinded transcripts.
+// Baseline reader, variable name `seen`.
+function runBaseline(tie, writes) {
+  let state = null;
+  const flags = [], seen = [];
+  for (const [rank, value] of writes) {
+    const accepted = state === null ||
+      (tie ? rank >= state[0] : rank > state[0]);
+    if (accepted) state = [rank, value];
+    flags.push(accepted);
+    seen.push(state[1]);
+  }
+  return [flags, state, seen];
+}
+
+// Entry reader, variable name `values`. Same comparisons.
+function runEntry(tie, writes) {
+  let state = null;
+  const flags = [], values = [];
+  for (const [rank, value] of writes) {
+    const accepted = state === null ||
+      (tie ? rank >= state[0] : rank > state[0]);
+    if (accepted) state = [rank, value];
+    flags.push(accepted);
+    values.push(state[1]);
+  }
+  return [flags, state, values];
+}
