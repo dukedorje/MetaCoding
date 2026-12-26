@@ -7,6 +7,7 @@ replacement preserves it.
 ## Start here
 
 - [Vision](VISION.md) — discovering the rules behind working code.
+- [Discussions](discussions/README.md) — what you can try today, how the two searches work together, and where they could lead. Includes a starting prompt for agents.
 - [Tool reference](design/mcp-surface.md) — what you can query today.
 - [Decision brief](briefs/interpretations.md) — when can a developer reuse an implementation?
 - [Proposed architecture](design/interpretations.md) — how to compare behavior and replay the experiments.

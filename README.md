@@ -53,6 +53,11 @@ use examples to find such differences, search for rules that explain them
 and check those rules in Lean. The [proposed design](docs/design/interpretations.md)
 explains which claims still need evidence from the running program.
 
+[Read the discussions](docs/discussions/README.md). Try a one-character
+change, work out how a warehouse report could teach an editor to check
+brackets, or explore how an agent might discover an optimization nobody
+suggested.
+
 ## Install
 
 MetaCoding is a [Bun](https://bun.sh) program — install Bun ≥ 1.1 first,
@@ -213,7 +218,9 @@ metacoding/
 ├── ctkr/                         Python — the structure-mining overlay
 ├── docs/
 │   ├── design/                   architecture, schema, MCP surface, build plan
-│   └── research/                 paper notes, prior art
+│   ├── discussions/              worked examples and open questions
+│   ├── research/                 paper notes, prior art
+│   └── spikes/                   runnable experiments and findings
 └── scripts/                      Smoke tests, peek-scip helpers
 ```
 
