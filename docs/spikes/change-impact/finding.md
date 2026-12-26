@@ -96,3 +96,9 @@ The independent reading is another interpretation with different
 assumptions. A steward still has to decide whether a permission change
 triggers a review of quarantined uses. Neither key supplies real consent.
 The new evidence preserves both under `totals_flagged_missed_needless`.
+
+The additional permission control changes one named caller's ability
+to use the count. It checks the destination of the display link, a
+no-change edit and an unrelated caller. The independent reader did
+not see that caller's name when deriving the second key. The link
+strategies still operate on a hand-built graph.

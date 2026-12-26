@@ -66,6 +66,7 @@ CHANGES = {
     },
     "input-convention": {
         "touch": ["perm-no-travel"],
+        "grant_for": "caller-one",
         "follow": {"guards", "reuse-blocked-by", "cites"},
         "gold": ["floor-value-10", "obj-floor-count", "deriv-quarantine"],
         "still_true": ["plan-value-14", "c0-equal-rank", "commute-tick", "library-stays"],
@@ -163,9 +164,8 @@ def display_vs_reuse():
     Reuse stays blocked unless a permission edge is explicitly re-granted.
     """
     obj = meta("obj-floor-count")
-    rels = {r for _, r in obj["links"]}
-    display = "displays" in rels and meta("floor-value-10")["truth"] is True
-    reuse = "reuse-blocked-by" not in rels
+    display = ("floor-value-10", "displays") in obj["links"] and meta("floor-value-10")["truth"] is True
+    reuse = ("perm-no-travel", "reuse-blocked-by") not in obj["links"]
     # quarantined derivative body is not a substitute source
     deriv = meta("deriv-quarantine")
     body_reusable = deriv["status"] == "active"
@@ -184,6 +184,13 @@ def display_vs_reuse():
     }
 
 
+def allowed(change, caller):
+    # One explicitly identified caller, independent of viewing an objection.
+    return ("perm-no-travel" in change.get("touch", ()) and
+            change.get("grant_for") == caller and
+            ("floor-value-10", "guards") in meta("perm-no-travel")["links"])
+
+
 def value_vs_acceptance():
     """Replay: input-convention change.
     floor-value-10 remains a true arithmetic value.
@@ -191,6 +198,10 @@ def value_vs_acceptance():
     """
     flagged = explicit_links(CHANGES["input-convention"])
     return {
+        "use_before": allowed({}, "caller-one"),
+        "use_after": allowed(CHANGES["input-convention"], "caller-one"),
+        "use_unrelated": allowed(CHANGES["input-convention"], "caller-two"),
+        "unchanged_rule": allowed({"touch": ["perm-no-travel"]}, "caller-one"),
         "value_floor_10_still_true": meta("floor-value-10")["truth"] is True,
         "value_not_marked_false": meta("floor-value-10")["truth"] and "floor-value-10" not in CHANGES["input-convention"]["touch"],
         "permission_revisited": "perm-no-travel" in CHANGES["input-convention"]["touch"],
@@ -296,6 +307,8 @@ def main():
            and "floor-value-10" in vac["acceptance_dependents_flagged"]
            and vac["library_assignment_untouched"]
            and not vac["plan_value_14_not_invalidated"])
+    expect("permission: only one caller changes", vac["use_after"] and not any(
+        vac[k] for k in ("use_before", "use_unrelated", "unchanged_rule")))
     # NC10: file-name matching on the encoding file misses both gold dependents,
     # which live in other files. On the caller file it rechecks the theorem.
     expect("nc10:filename-encoding-miss",

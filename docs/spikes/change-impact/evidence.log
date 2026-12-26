@@ -337,6 +337,10 @@
     "withdrawn_c0_accepted": false
   },
   "value_vs_acceptance": {
+    "use_before": false,
+    "use_after": true,
+    "use_unrelated": false,
+    "unchanged_rule": false,
     "value_floor_10_still_true": true,
     "value_not_marked_false": true,
     "permission_revisited": true,

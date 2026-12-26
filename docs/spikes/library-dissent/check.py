@@ -93,7 +93,7 @@ def who_decides(store, kind, decision):
 
 def may_travel(acct, audience, consent):
     """Simulated consent is never a grant. Audience must match the account."""
-    if consent.get("simulated"):
+    if consent.get("simulated") is not False or audience != acct["audience"]:
         return False
     if not consent.get("granted_by") == acct["holder"]:
         return False
@@ -116,9 +116,9 @@ def retranslate(store, kind, claim):
     return src["definition"] == claim["definition"] and src["value"] == claim["value"]
 
 
-def quarantine(store, derived, withdrawn_id, uncontrolled_copy):
+def quarantine(store, derived, uncontrolled_copy):
     """Registry marks the derivative. It does not erase a copy it does not hold."""
-    used = withdrawn_id in derived["uses"]
+    used = any(store[src]["share"] == "no-derivatives" for src in derived["uses"])
     record = {
         "id": derived["id"],
         "status": "quarantined" if used else "active",
@@ -197,10 +197,18 @@ def main():
           and merged_before["available"]["definition"] == "on_hand - hold")
 
     # Permission tightens: floor-lead withdraws derivatives that cite the floor account.
-    withdrawn = dict(NORTH)
-    withdrawn["share"] = "no-derivatives"
     copy = {"id": "offline-copy-1", "body": DERIVED["text"], "cites": DERIVED["cites_floor_value"]}
-    record, copy_outcome = quarantine(attr, DERIVED, "acct-north", copy)
+    before, _ = quarantine(attr, DERIVED, copy)
+    check("local draft exists before withdrawal", before["status"] == "active" and before["body"] == DERIVED["text"])
+    attr[NORTH["id"]]["share"] = "no-derivatives"
+    record, copy_outcome = quarantine(attr, DERIVED, copy)
+    other, _ = quarantine(attr, {"id":"planning-only", "uses":[SOUTH["id"]], "text":"planning draft"}, None)
+    check("unrelated derivative is not quarantined", other["status"] == "active")
+    check("NC missing consent evidence is refused",
+          not may_travel(SOUTH, "cooperative", {"granted_by":"planning-lead"}))
+    check("NC a changed audience is respected",
+          not may_travel(dict(SOUTH,audience="internal"), "cooperative",
+                         {"granted_by":"planning-lead","simulated":False}))
     check("derived recommendation is quarantined", record["status"] == "quarantined")
     check("quarantine drops the derived body", record["body"] is None)
     check("both objections survive quarantine",

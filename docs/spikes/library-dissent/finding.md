@@ -85,3 +85,9 @@ quarantined entry retains an objection containing a floor count. Treat
 this report as internal synthetic evidence. Suppressing the derivative
 body does not show that a public export respects the sharing boundary.
 A steward would need to review objections and derived metadata as well.
+
+After a mutation test, the local registry now reads each cited account's
+sharing status before suppressing a derivative. The checks contrast the
+same draft before and after withdrawal, an unrelated draft, a missing
+consent field and a changed audience. Keeping a draft in the local fixture
+grants no authority to act on it.
