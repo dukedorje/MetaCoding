@@ -1,0 +1,7 @@
+decisions-identical author-initial,author-reread,ordinary,elenchus
+A equal-stamp acceptance differs; value stays X
+B three named pairs separate; agreeing triples do not
+C abstain; hold would be 0 or 6; no policy
+D interleaved pops match FIFO; push-a-pop does not separate
+question-C did not change unknown
+PASS

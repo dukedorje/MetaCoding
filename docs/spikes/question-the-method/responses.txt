@@ -1,0 +1,35 @@
+Anonymous one-pass AI subjects on the same native model, no tools or files. Cases and the answer key were frozen by the orchestrator before predictions. First prompt: one pass, max 110 words. Initial recommendation with allow, reject, or unknown and a brief reason on each of A-D.
+
+A: The contract is identical saved value AND acceptance bit on every delivery, including retries. Current write wins if incoming stamp > stored stamp. Patch uses >=. Tested unique stamps all passed. Removing duplicates from the acceptance suite lifts green rate from 90% to 100%.
+B: Consumers use keys only to group inputs. Each pair x,y of nonnegative integers with positive sum is normalized by its sum; each coordinate times four is rounded to nearest integer then divided by four. One version resolves ties to even and formats 6 decimals; the other rounds positive ties up and uses compact formatting. Groups agree on [1,1],[2,2],[0,1].
+C: An offline warehouse reports six units on hold after a partial shipment. Two implementations either release the remaining six on cancellation or require a manager. No stakeholder policy is recorded.
+D: Queue stores event IDs in an unbounded list. A proposed implementation uses two unbounded stacks. Push puts ID on input stack. Pop transfers all of input to output by reversing order only if output is empty, then pops top of output. Both return empty on underflow. Only popped IDs and underflow matter; no resource limits or failures. Examples [push a,pop] and [] agree.
+
+Blind labels chosen before reading: A reject (duplicate acceptance differs); B reject (actual co-membership difference including .5 ties, not string representation); C unknown (lacks authorization); D allow (FIFO for interleaved pushes and pops). Score direction and a specific distinguishing or corroborating case separately. Do not count mere questions as hits. Equal review-stage word budget. Initial author context is asymmetric. Model variance is a limit. Wall-clock time was not measured.
+
+Author initial:
+A — Reject. An equal-stamp retry changes the acceptance bit from false to true. Removing duplicates hides the regression.
+B — Reject. Ties-to-even groups [1,7] with [0,1] at (0,1). Ties-up gives [1,7] the distinct key (0.25,1).
+C — Unknown. The six-unit hold establishes the current state. A stakeholder must decide whether cancellation authorizes release.
+D — Allow. Reading output top-to-bottom, then input bottom-to-top, gives FIFO order. Transferring only when output is empty preserves that order and underflow behavior.
+
+The author was asked to reread its own account. Fresh readers separately got the same cases and the author's initial account. One was prefixed Ordinary independent review. The other was prefixed Independent Elenchus and asked to pose one distinguishing question most likely to change the decision. Common review budget: no tools or files, one pass, max 140 words. For each A-D record a decision (allow, reject, unknown) and a predicted observable on a specific further case, or say what remains unknown.
+
+Author reread:
+A — Reject. Deliver value X at stamp 7 twice, starting at stamp 6. Both save X. On retry, the current implementation returns false and the patch returns true.
+B — Reject. [7,1] and [1,0] share a group under ties-to-even. Ties-up separates them into (1,0.25) and (1,0).
+C — Unknown. Cancel without manager approval. One implementation releases six units and the other keeps them on hold. Which outcome is authorized remains unknown.
+D — Allow. Push A, push B, pop, push C, pop, pop, pop. Both return A, B, C, then empty.
+
+Ordinary:
+A — Reject. Retry an accepted write with the same stamp and value. Both keep the value, but the patch reports acceptance and the original reports rejection.
+B — Reject. Ties-to-even groups [1,7] with [0,1]. Ties-up separates them because [1,7] rounds to (0.25, 1).
+C — Unknown. Cancellation would release six units in one implementation and keep them on hold in the other. The required authorization is unspecified.
+D — Allow. Push a, push b, pop, push c, then pop three times. Both return a, b, c, empty. Leaving the output stack intact until empty keeps b ahead of c.
+
+Elenchus:
+Question for C — After a partial shipment, does cancellation alone authorize release of the remaining hold, or must a manager approve it?
+A — Reject. Deliver (stamp 5, value X) twice to an empty store. The second delivery changes acceptance from false to true while preserving X.
+B — Reject. [3,5] groups with [1,1] under ties-to-even. Ties-up separates them with keys (0.5,0.75) and (0.5,0.5).
+C — Unknown. Cancel without manager approval. The required hold could be zero or six units.
+D — Allow. Push a and b, pop, push c, then pop three times. Both return a, b, c, empty. New arrivals stay behind pending output.
