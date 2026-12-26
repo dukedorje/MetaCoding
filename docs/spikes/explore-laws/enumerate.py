@@ -200,10 +200,9 @@ def class_representatives(terms: list[Term]) -> tuple[int, list[tuple[str, str]]
 
 def shallow_accepts_commutativity(op: str) -> bool:
     """Samples only x=y. Cannot see argument order."""
-    for n in RANKS:
-        if OPS[op](n, n) != OPS[op](n, n):
-            return False
-    return True
+    lhs = app(op, var("x"), var("y"))
+    rhs = app(op, var("y"), var("x"))
+    return all(lhs.eval(env) == rhs.eval(env) for env in ENVS if env["x"] == env["y"])
 
 
 def main() -> int:
@@ -212,6 +211,10 @@ def main() -> int:
     terms = enumerate_terms(MAX_SIZE)
     n_behaviours, conjectures = class_representatives(terms)
     found = set(conjectures)
+    # Two nonrepresentatives may both reduce to x without being a printed pair.
+    representative = {term.pretty(): term.pretty() for term in terms}
+    representative.update(conjectures)
+    separated = {(a, b) for a, b in MUST_NOT_DISCOVER if representative[a] != representative[b]}
 
     discovered_hits = sorted(
         [{"lhs": a, "equals": b, "source": "discovered"} for a, b in MUST_DISCOVER if (a, b) in found],
@@ -238,7 +241,7 @@ def main() -> int:
             "shallow_accepts_right_commutative": shallow_accepts_commutativity("right"),
             "exhaustive_left_commutative": next(r for r in named if r["law"] == "left commutative")["holds"],
             "exhaustive_right_commutative": next(r for r in named if r["law"] == "right commutative")["holds"],
-            "false_equations_absent": sorted(f"{a}={b}" for a, b in MUST_NOT_DISCOVER),
+            "false_equations_absent": sorted(f"{a}={b}" for a, b in separated),
         },
     }
     json.dump(report, sys.stdout, indent=2)
@@ -251,7 +254,7 @@ def main() -> int:
         for options in MUST_DISCOVER_EITHER
         if not any(pair in found for pair in options)
     ]
-    present_false = sorted(f"{a}={b}" for a, b in MUST_NOT_DISCOVER if (a, b) in found)
+    present_false = sorted(f"{a}={b}" for a, b in MUST_NOT_DISCOVER - separated)
     if failed or missing or missing_either or present_false:
         print(
             "ASSERTION FAILURE",

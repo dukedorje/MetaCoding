@@ -87,6 +87,11 @@ export function classify() {
 }
 
 if (process.env.SEARCH_LIB !== "1") test("search ranks against pickLatest", () => {
+  expect(new Set(cands.map(name)).size).toBe(24);
+  const distinct = (histories: number[][]) => new Set(histories.map(xs => JSON.stringify(xs))).size;
+  expect(distinct(train)).toBe(40);
+  expect(distinct(holdout)).toBe(8);
+  expect(distinct([...train, ...holdout])).toBe(48);
   for (const xs of train) {
     const flipped = oracle([...xs].reverse());
     expect(flipped).toBe(oracle(xs));

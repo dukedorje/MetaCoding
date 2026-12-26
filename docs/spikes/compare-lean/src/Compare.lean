@@ -3,8 +3,8 @@ Same obligation as `docs/spikes/compare-antt/src/Lib.antt`.
 A history of natural-number ranks. Empty stays distinct from rank 0.
 `batch` is the right fold of `observe`. `stream` is the left fold from `none`.
 The sentinel `Nat` (0 = empty, `n + 1` = rank `n`) implements that join by `Nat.max`.
-Decoding the sentinel fold is the reference. `@[csimp]` installs that equality
-as the compiled body of `reference`. `referencePlain` is the same source
+Decoding the sentinel fold is the reference. `@[csimp]` uses that equality
+to rewrite calls to `reference`. `referencePlain` is the same source
 without the attribute.
 -/
 
