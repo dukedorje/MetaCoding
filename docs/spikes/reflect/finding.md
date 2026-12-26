@@ -3,46 +3,47 @@ spike_id: reflect
 hypothesis_id: null
 source_synthesis: null
 run_at: 2026-12-26T00:00:00Z
-time_spent_min: 30
+time_spent_min: 40
 verdict: go
 version-pinned: homoiconic@3122521938cc8c953b0915eb0a52740af8a836f3, leanprover/lean4:v4.35.0
 ---
 
-# Spike: cap the text and codes charge without changing it
+# Spike: the codes charge can stop early inside the runner
 
 ## Claim Tested
 
-For `text` and `codes` (operations 7 and 8) in homoiconic `3122521938cc8c953b0915eb0a52740af8a836f3`, `arithCostWithin` returns `min (length + 1) (cap + 1)` but the compiled function still walks the whole list. A count that stops after `cap + 1` cells returns the same charge. On a list of 200,000 cells and a cap of 16, that stop is cheaper than `List.length` when both are actually called. Agreeing about the charge is a separate fact from the cost of finding it.
+For `text` and `codes` (operations 7 and 8) in homoiconic `3122521938cc8c953b0915eb0a52740af8a836f3`, `arithCostWithin` is `min (length + 1) (cap + 1)` and the compiled charge still walks the list. A count that stops after `cap + 1` cells is the same charge. Calling that count from `runPricedWithin` on a `codes` step, through an `Ops` table whose `cost` is still `arithCost`, is cheaper on a long text the budget cannot pay for. A short text the budget can pay for does not show that gap. Agreeing about the charge is separate from the time to find it.
 
 ## Minimal Test
 
-`ChargeProbe.lean` imports `Reflect.Arith` from a `git archive` of that commit. It proves `boundedLenCharge` and a tail-recursive `boundedLenTR` equal `min (length + 1) (cap + 1)`, then rewrites with the kernel theorem `arithCostWithin_eq` so the equality is about `arithCostWithin` for operations 7 and 8 on both texts and arrays. A control, `alwaysOne`, is checked and must disagree on a 4-cell text. The executable builds a 200,000-cell list at run time and times 20 calls. Separately, the archive's `reflectCostBench` runs the compiled `runPriced` path. `lake build` finished on Lean 4.35.0. Generated C for that bench calls `runPricedWithin` from `main`, and that calls `arithCostWithin`. For a non-`equal` operation the C calls `arithCost`, which calls `List.lengthTR`.
+`ChargeProbe.lean` proves `boundedLenTR` and `boundedCounted`'s visit count. The visit count is `min length (cap + 1)`. The executable returns 1 if any check prints `FAIL`.
+
+`RunnerBench.lean` builds the same `codes` loop the kernel bench uses, with the text already in the loaded state. `seekWork` steps with `arithOps` until `stepCost` is above 1. That step's charge is 5 for length 4, 17 for length 16, and 80001 for length 80000. `candOps` uses `boundedLenTR` for operations 7 and 8 and `arithCostWithin` otherwise. `candCostWithin_eq` rewrites with `boundedLenTR_eq` and `arithCostWithin_eq`. Both runners are `@runPricedWithin` on that table. `csimp` rewrites `runPriced`, not this call.
+
+The clock sits in `timeOnce` with the call. An earlier loop timed a ref swap because the pure call was lifted out; those zeros are not measurements. Two warmup calls are dropped. The reported figure is the median of five rounds. The same loaded state is passed on every call.
 
 ## Evidence
 
-Kernel source at the pin:
+Checks that passed, from `evidence.log`:
 
-- `kernel/Reflect/Arith.lean`: operations 7 and 8 cost `t.length + 1` or `xs.length + 1`. `arithCostWithin` uses `minWeightGo` only for operation 5. Every other operation is `min (arithCost n d) (cap + 1)`.
-- `kernel/Reflect/RunUntil.lean`: `@[csimp] theorem runPriced_eq_within` replaces `runPriced` with `runPricedWithin`. That theorem is about the returned state, not about how many cells the charge reads.
-
-Probe checks, all from one run: admitted length 4 at cap 100 returns 5; length 8 at cap 8 returns 9; length 9 at cap 8 returns 9; length 200,000 at cap 16 returns 17. The same 17 comes from `arithCostWithin 8` on that text. An array of four numbers at cap 3 returns 4. `alwaysOne` returned 1 against the kernel's 5.
-
-Cell visits of the recursive counter: length 8 at cap 8 visits 8 (the whole list); length 9 at cap 8 visits 9 (the whole list, because `cap + 1` cells is the whole list); length 200,000 at cap 16 visits 17 against a full length of 200,000. Saving starts only when the list is longer than `cap + 1`. On the boundary, the bounded count and `List.length` look at the same cells.
-
-Direct timings of 20 queries on the 200,000-cell list, cap 16, same accumulator 340. First run: kernel `arithCostWithin` 5,417,958 ns; tail-recursive stop 865,625 ns. Second run of the same binary: kernel 5,432,333 ns; tail-recursive 901,625 ns; the non-tail recursion 1,292 ns. Two thousand queries on a 4-cell list, cap 1000, accumulator 10,000. First run: kernel 31,625 ns; tail-recursive 18,333 ns. Second run: kernel 32,708 ns; tail-recursive 18,833 ns. The process resident set for the whole probe, including building the list, was 17,235,968 bytes. This is not an allocator profile of the kernel.
-
-`reflectCostBench` prints `ended=budget` both when fuel is spent by cheap steps and when one step is refused, because a refusal returns the same `.running` state. At 2,000,000 cells the coarse clock reported 9 ms for `codes-text` at budget 20, 9 ms for `codes-text` at budget 3, 9 ms for `equal-text` at budget 20, and 9 ms for `equal-text` at budget 3. `text-arr` at 2,000,000 and budget 20 reported 11 ms. Dropping the budget and switching to `equal` did not change that millisecond. A 16-cell `codes-text` at budget 20 reported 0 ms and 839.6 ns/unit. These whole-program numbers do not isolate the charge query. The bench builds the literal before the clock, and something inside `runPriced` still takes one pass that grows with the text for both operations.
-
-The structural recursion's 1,167 ns reject time is not used as a speed claim. It is the same function as the visit counter, and the visit count is the evidence that it stops. The tail-recursive loop is the timing comparison, because its C is a `goto` that returns when the remaining cap hits zero.
+- Charges agree on a 4-cell admit (5), a list as long as the cap (9 at cap 8), one past it (9), and a 200,000-cell refusal (17). An array of four numbers at cap 3 returns 4.
+- `alwaysOne` returns 1 against the kernel's 5.
+- Visit counts: 8 of 8 at the boundary, 9 of 9 one past it, 17 of 200,000 on the refusal. `boundedCounted_visits` is the general statement.
+- On the loaded `codes` step, both tables refuse budget 16 when the charge is 80001 or 17, and both leave that charge in place. Budget 4 on a charge of 5 also stays. Budget 5 takes the step: the next charge is 1, and both tables land on tag 5.
+- Direct charge, 20 queries, 200,000 cells, cap 16, accumulator 340: kernel `arithCostWithin` 5,212,000 ns; `boundedLenTR` 909,167 ns. The non-tail recursion printed 1,083 ns. That figure is not a speed claim. Its C is not the loop under test.
+- Runner, median of five, length 80000, budget 16, 12 refusals of the sought `codes` step: kernel table 1,268,625 ns; candidate table 500 ns. Length 4, budget 5, 40 paid steps: kernel 6,709 ns; candidate 6,667 ns.
+- `runCheap` returned a different accumulator (120 against 150) in 1,333 ns for 30 calls. It is not an `Ops` table. `costWithin_eq` would be false for it.
+- Generated C for this executable: `runCand`'s `stepCostWithin` calls `candCostWithin`, and that calls `boundedLenTR` on a text and on an array for operations 7 and 8.
 
 ## Verdict: go
 
-`boundedLenTR` is a checked replacement for the text and codes *charge*: the proof is about `arithCostWithin`, the executable agrees on admit, exact boundary, one-past boundary, and a large refusal, and the direct call is faster on the large refusal in this run (about 5.42 ms versus 0.87 ms for 20 queries). It does not make `reflectCostBench` faster. The csimp proof that `runPriced` equals `runPricedWithin` does not say the charge is cheap to compute. A stored length on `Data.text` was not built. Patching `arithCostWithin` inside homoiconic was out of scope, so the runner still walks the list.
+On this `codes` step, the candidate table matches the kernel table on admit, on an exact boundary refusal, on a one-cell-past refusal, and on an 80,000-cell refusal, and the refusal itself is cheaper in this run (about 1.27 ms versus 500 ns for 12 calls). The paid 4-cell step is not cheaper. The proof that the charges agree does not by itself make the runner faster. The stock `reflectCostBench` executable still calls the original table, so it was not used as the comparison.
 
 ## Limits
 
-- One machine, one run of each timed case. The bench clock is whole milliseconds, so the 9 ms figures are coarse.
-- No separate allocation trace of `List.length` versus the early stop. The resident-set numbers include the whole process.
-- `equal`'s `minWeightGo` is already bounded in source, but this bench did not show a cheaper whole-program refusal. The extra linear pass was not identified.
-- The probe's list is a Lean `List Char` passed straight to `arithCostWithin`. It is not a timed run of the surface parser, the compiler, or `runPriced`.
-- Naive recursion that is not tail-recursive is a bad replacement even though its answers match: the tight comparison is `boundedLenTR` against `List.lengthTR`.
+- One machine. Five timed rounds after two warmups. The 500 ns candidate sample is twelve early stops and sits near the clock noise. The kernel sample, 1.27 ms, is the stable side of the comparison.
+- No allocation trace. The resident set of the charge probe includes building the list.
+- The timed state is the loaded machine sitting on `codes`, not a cold start and not `reflectCostBench`'s whole loop from the first instruction. Seeking to that step uses the kernel charge once, before the clock.
+- Equality of the two runs is the stack-length tag plus the charge of the state afterwards. It is not a printed diff of the whole state.
+- `boundedLenTR` lives in this spike's table. homoiconic is unchanged. Nothing here is a gain for the rest of the host.
+- The non-tail recursive timer in `ChargeProbe.lean` can print a tiny number. Ignore it. The tail-recursive function and `runCand` are the comparison.

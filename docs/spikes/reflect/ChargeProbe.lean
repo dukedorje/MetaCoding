@@ -97,9 +97,37 @@ theorem full_agrees (cap : Nat) (xs : List Char) :
 @[noinline] def runAlwaysOne (cap : Nat) (xs : List Char) : Nat :=
   alwaysOne cap xs
 
-def check (name : String) (got want : Nat) : IO Unit := do
-  if got = want then IO.println s!"ok {name} {got}"
-  else IO.println s!"FAIL {name} got={got} want={want}"
+def check (name : String) (got want : Nat) : IO Bool := do
+  if got = want then
+    IO.println s!"ok {name} {got}"
+    pure true
+  else
+    IO.println s!"FAIL {name} got={got} want={want}"
+    pure false
+
+/-- Cells read by `boundedCounted`: the whole list when it is no longer than
+    `cap + 1`, and `cap + 1` cells when it is longer. -/
+theorem boundedCounted_visits {α : Type} (cap : Nat) (xs : List α) :
+    (boundedCounted cap xs).2 = min xs.length (cap + 1) := by
+  induction xs generalizing cap with
+  | nil => simp [boundedCounted, List.length_nil]
+  | cons _ ys ih =>
+    cases cap with
+    | zero => simp [boundedCounted, List.length_cons]
+    | succ cap =>
+      have hv := ih cap
+      have hcharge : (boundedCounted cap ys).1 = min (ys.length + 1) (cap + 1) := by
+        rw [counted_charge, boundedLenCharge_eq]
+      simp only [boundedCounted, List.length_cons]
+      by_cases h : (boundedCounted cap ys).1 = cap + 1
+      · have heq : min (ys.length + 1) (cap + 1) = cap + 1 := by
+          rw [← hcharge]; exact h
+        rw [ite_eq_left h, hv]
+        omega
+      · have hne : min (ys.length + 1) (cap + 1) ≠ cap + 1 := by
+          rw [← hcharge]; exact h
+        rw [ite_eq_right h, hv]
+        omega
 
 /-- Tail-recursive charge. Stops after `cap + 1` cells. Same answer as
     `boundedLenCharge`, in the shape of `List.length`. -/
@@ -165,21 +193,27 @@ def main : IO UInt32 := do
   let edge := List.replicate 8 'a'
   let over := List.replicate 9 'a'
   let big := List.replicate 200000 'a'
-  check "admit" (runBounded 100 tiny) (runFull 100 tiny)
-  check "edge-len=cap" (runBounded 8 edge) (runFull 8 edge)
-  check "over-by-one" (runBounded 8 over) (runFull 8 over)
-  check "reject" (runBounded 16 big) (runFull 16 big)
-  check "kernel-admit" (arithCostWithin 8 (.text tiny) 100) 5
-  check "kernel-reject" (arithCostWithin 8 (.text big) 16) 17
-  check "codes-arr" (boundedLenCharge 3 [Data.nat 1, Data.nat 2, Data.nat 3, Data.nat 4])
-    (arithCostWithin 8 (.arr [Data.nat 1, Data.nat 2, Data.nat 3, Data.nat 4]) 3)
+  let mut failed := false
+  if !(← check "admit" (runBounded 100 tiny) (runFull 100 tiny)) then failed := true
+  if !(← check "edge-len=cap" (runBounded 8 edge) (runFull 8 edge)) then failed := true
+  if !(← check "over-by-one" (runBounded 8 over) (runFull 8 over)) then failed := true
+  if !(← check "reject" (runBounded 16 big) (runFull 16 big)) then failed := true
+  if !(← check "kernel-admit" (arithCostWithin 8 (.text tiny) 100) 5) then failed := true
+  if !(← check "kernel-reject" (arithCostWithin 8 (.text big) 16) 17) then failed := true
+  if !(← check "codes-arr" (boundedLenCharge 3 [Data.nat 1, Data.nat 2, Data.nat 3, Data.nat 4])
+    (arithCostWithin 8 (.arr [Data.nat 1, Data.nat 2, Data.nat 3, Data.nat 4]) 3)) then failed := true
   let bad := runAlwaysOne 100 tiny
   let good := runFull 100 tiny
-  if bad = good then IO.println s!"FAIL control alwaysOne unexpectedly agreed {bad}"
+  if bad = good then
+    IO.println s!"FAIL control alwaysOne unexpectedly agreed {bad}"
+    failed := true
   else IO.println s!"ok control alwaysOne disagreed got={bad} kernel={good}"
   let (cEdge, vEdge) := boundedCounted 8 edge
   let (cOver, vOver) := boundedCounted 8 over
   let (cBig, vBig) := boundedCounted 16 big
+  if !(← check "visits-edge" vEdge (min edge.length (8 + 1))) then failed := true
+  if !(← check "visits-over" vOver (min over.length (8 + 1))) then failed := true
+  if !(← check "visits-reject" vBig (min big.length (16 + 1))) then failed := true
   IO.println s!"visits edge charge={cEdge} cells={vEdge} fullCells={edge.length}"
   IO.println s!"visits over charge={cOver} cells={vOver} fullCells={over.length}"
   IO.println s!"visits reject charge={cBig} cells={vBig} fullCells={big.length}"
@@ -211,4 +245,5 @@ def main : IO UInt32 := do
     IO.println "ok timed charges agree"
   else
     IO.println s!"FAIL timed charges full={fullReject} recur={boundedReject} tr={trReject} admit={fullAdmit}/{trAdmit}"
-  pure 0
+    failed := true
+  if failed then pure 1 else pure 0

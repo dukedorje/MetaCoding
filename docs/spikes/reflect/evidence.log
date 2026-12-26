@@ -1,45 +1,4 @@
-# Captured from one sandbox build of homoiconic 3122521938cc8c953b0915eb0a52740af8a836f3
-# kernel, Lean leanprover/lean4:v4.35.0. Coarse bench clock is whole milliseconds.
-
-reflectCostBench codes-text 16 20
-codes-text size=16 budget=20 ended=budget ms=0 ns/unit=839.600000
-instructions retired=36380922
-maximum resident set size=4390912
-
-reflectCostBench codes-text 200000 20
-codes-text size=200000 budget=20 ended=budget ms=0 ns/unit=46685.450000
-instructions retired=52744406
-maximum resident set size=9109504
-
-reflectCostBench codes-text 2000000 20
-codes-text size=2000000 budget=20 ended=budget ms=9 ns/unit=464329.200000
-
-reflectCostBench codes-text 2000000 3
-codes-text size=2000000 budget=3 ended=budget ms=9 ns/unit=3196083.333000
-
-reflectCostBench equal-text 2000000 20
-equal-text size=2000000 budget=20 ended=budget ms=9 ns/unit=477633.300000
-
-reflectCostBench equal-text 2000000 3
-equal-text size=2000000 budget=3 ended=budget ms=9 ns/unit=3254625.000000
-
-reflectCostBench text-arr 2000000 20
-text-arr size=2000000 budget=20 ended=budget ms=11 ns/unit=592141.700000
-
-chargeProbe first run
-time full-reject reps=20 acc=340 ns=5417958
-time tr-reject reps=20 acc=340 ns=865625
-time full-admit reps=2000 acc=10000 ns=31625
-time tr-admit reps=2000 acc=10000 ns=18333
-
-chargeProbe second run, same binary
-time full-reject reps=20 acc=340 ns=5432333
-time recur-reject reps=20 acc=340 ns=1292
-time tr-reject reps=20 acc=340 ns=901625
-time full-admit reps=2000 acc=10000 ns=32708
-time tr-admit reps=2000 acc=10000 ns=18833
-
-chargeProbe checks, both runs
+# chargeProbe (Lean 4.35.0, homoiconic kernel archive 3122521938cc8c953b0915eb0a52740af8a836f3)
 ok admit 5
 ok edge-len=cap 9
 ok over-by-one 9
@@ -48,14 +7,48 @@ ok kernel-admit 5
 ok kernel-reject 17
 ok codes-arr 4
 ok control alwaysOne disagreed got=1 kernel=5
+ok visits-edge 8
+ok visits-over 9
+ok visits-reject 17
 visits edge charge=9 cells=8 fullCells=8
 visits over charge=9 cells=9 fullCells=9
 visits reject charge=17 cells=17 fullCells=200000
-time full-reject reps=20 acc=340 ns=5417958
-time recur-reject reps=20 acc=1167
-time tr-reject reps=20 acc=340 ns=865625
-time full-admit reps=2000 acc=10000 ns=31625
-time tr-admit reps=2000 acc=10000 ns=18333
+time full-reject reps=20 acc=340 ns=5212000
+time recur-reject reps=20 acc=340 ns=1083
+time tr-reject reps=20 acc=340 ns=909167
+time full-admit reps=2000 acc=10000 ns=33416
+time tr-admit reps=2000 acc=10000 ns=19334
 ok timed charges agree
-maximum resident set size=17235968
-instructions retired=132679760
+rc=0
+
+# runnerBench, same archive, after positioning each program on the first step with charge > 1
+ok cand-admit 5
+ok cand-boundary 17
+ok cand-over 17
+ok kernel-boundary 17
+ok control alwaysOne disagreed got=1 kernel=5
+sought costs admit=5 boundary=17 big=80001
+ok sought-admit-cost 5
+ok sought-boundary-cost 17
+ok sought-big-cost 80001
+ok tag-refuse 6
+ok tag-boundary 6
+ok tag-hold 6
+ok tag-step 5
+ok refuse-stays 80001
+ok cand-refuse-stays 80001
+ok hold-stays 5
+ok paid step moved cost 1 tag 5
+runner big-reject base median_ns=1268625 reps=12 rounds=5 budget=16 len=80000
+runner big-reject cand median_ns=500 reps=12 rounds=5 budget=16 len=80000
+runner tiny-step base median_ns=6709 reps=40 rounds=5 budget=5 len=4
+runner tiny-step cand median_ns=6667 reps=40 rounds=5 budget=5 len=4
+control runCheap reps=30 acc=120 ns=1333
+ok control tag-sum differed bogus=120 real=150
+rc=0
+
+# Generated C for runnerBench
+# runCand's stepCostWithin calls candCostWithin.
+# candCostWithin on text (tag 3) and arr (tag 1) for ops 7 and 8 calls boundedLenTR.
+# A first timing loop that called the same pure run twice was hoisted; those medians were 0 ns and were discarded.
+# The numbers above are from timeOnce, which keeps the clock and the call in one function.
