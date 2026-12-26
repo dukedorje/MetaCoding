@@ -1,4 +1,65 @@
 {
+  "totals_flagged_missed_needless": {
+    "author": {
+      "explicit-links": [
+        8,
+        1,
+        2
+      ],
+      "full-invalidation": [
+        68,
+        1,
+        62
+      ],
+      "filename-match": [
+        7,
+        4,
+        4
+      ],
+      "every-record": [
+        76,
+        0,
+        69
+      ]
+    },
+    "independent": {
+      "explicit-links": [
+        8,
+        2,
+        4
+      ],
+      "full-invalidation": [
+        68,
+        0,
+        62
+      ],
+      "filename-match": [
+        7,
+        5,
+        6
+      ],
+      "every-record": [
+        76,
+        0,
+        70
+      ]
+    }
+  },
+  "independent_key": {
+    "caller": [
+      "due-after-one",
+      "assign-report-due"
+    ],
+    "input-convention": [
+      "obj-floor-count"
+    ],
+    "model-encoding": [
+      "commute-tick",
+      "due-after-one",
+      "assign-report-due"
+    ],
+    "irrelevant-comment": []
+  },
   "claims": 20,
   "changes": {
     "caller": "New caller asks for phase, not due. Commutation stays true and becomes irrelevant.",

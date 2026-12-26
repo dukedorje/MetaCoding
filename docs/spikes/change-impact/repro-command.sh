@@ -1,7 +1,9 @@
 #!/bin/sh
-# Replay the change-impact rehearsal. No network. Stdlib only.
-cd "$(dirname "$0")" || exit 1
-python3 evidence.code > evidence.log 2>evidence.result
-status=$?
-cat evidence.result
-exit "$status"
+set -eu
+cd "$(dirname "$0")"
+work=$(mktemp -d)
+trap 'rm -f "$work/log" "$work/result"; rmdir "$work"' EXIT
+python3 evidence.code >"$work/log" 2>"$work/result" || { cat "$work/result" >&2; exit 1; }
+cmp "$work/log" evidence.log
+cmp "$work/result" evidence.result
+cat "$work/result"

@@ -16,9 +16,9 @@ Following explicit evidence links identifies the tests, proofs, permissions and 
 
 ## Minimal Test
 
-Twenty claims were copied by hand from the predecessor spikes into `evidence.code`. Dialogue, library-entry and proof-boundary match `a89fa6d` (an ancestor of this commit). `library-dissent` is absent at that commit; the copy matches `e30af72`, and `git diff e30af72` on that directory was empty. Nothing here edits those directories or a production decision.
+Twenty claims and hypothetical links were modeled by hand from the predecessor spikes into `evidence.code`. Dialogue, library-entry and proof-boundary match `a89fa6d` (an ancestor of this commit). `library-dissent` is absent at that commit; the copy matches `e30af72`, and `git diff e30af72` on that directory was empty. Nothing here edits those directories or a production decision.
 
-Each claim has a file, a role, a status (`active`, `withdrawn`, `quarantined`), a truth bit, and typed links. Four changes run separately: the caller, the input convention, the bit-weight encoding, and a comment. Three strategies score against a hand answer key they do not read. `repro-command.sh` reruns `evidence.code` with the standard library only.
+Each claim has a file, a role, a status (`active`, `withdrawn`, `quarantined`), a truth bit, and typed links. Four changes run separately: the caller, the input convention, the bit-weight encoding, and a comment. Three strategies originally scored against an author key. A fourth baseline and an independent reading follow below. `repro-command.sh` reruns `evidence.code` with the standard library only.
 
 The answer key, one line per change:
 
@@ -70,4 +70,29 @@ Keep three marks, not one: still true, irrelevant to this caller, and not to be 
 
 ## Limits
 
-The graph, the answer key and the strategies were written in this spike. A match on the caller change is not an independent confirmation. No fresh reader ran. No live library, proof checker or assignment tracker was queried. Companion repositories were not opened. Token costs from the earlier spikes were not remeasured; the only cost here is the count of flagged claims. The rehearsal does not say what a person would choose to adopt.
+The graph, the answer key and the strategies were written in this spike. The initial score alone cannot provide an independent confirmation. No live library, proof checker or assignment tracker was queried. Companion repositories were not opened. Token costs from the earlier spikes were not remeasured; the only cost here is the count of flagged claims. The rehearsal does not say what a person would choose to adopt.
+
+## Independent challenge
+
+A fresh AI reader received only the list of claims and relations, the
+four changes and a request for the smallest downstream recheck set.
+It did not receive the strategies, scores or first answer key. It agreed
+on the caller and comment. It required checking the downstream reporting
+assignment after the encoding changed, even if the new proof eventually
+succeeds. It left the floor arithmetic alone and kept the derivative
+quarantined because one caller's exception neither identifies the
+affected use nor releases the derivative. It requested a review of the
+displayed objection. That disagreement changes the cost estimate.
+
+| Recheck policy | Flagged | Missed under independent reading | Needless under independent reading |
+| --- | ---: | ---: | ---: |
+| Explicit links | 8 | 2 | 4 |
+| All active records | 68 | 0 | 62 |
+| File name | 7 | 5 | 6 |
+| Every record including historical ones | 76 | 0 | 70 |
+
+The original label `full-invalidation` means active records only.
+The independent reading is another interpretation with different
+assumptions. A steward still has to decide whether a permission change
+triggers a review of quarantined uses. Neither key supplies real consent.
+The new evidence preserves both under `totals_flagged_missed_needless`.

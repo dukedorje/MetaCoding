@@ -192,7 +192,7 @@ def value_vs_acceptance():
     flagged = explicit_links(CHANGES["input-convention"])
     return {
         "value_floor_10_still_true": meta("floor-value-10")["truth"] is True,
-        "value_not_marked_false": "floor-value-10" not in CHANGES["input-convention"]["still_true"] or True,
+        "value_not_marked_false": meta("floor-value-10")["truth"] and "floor-value-10" not in CHANGES["input-convention"]["touch"],
         "permission_revisited": "perm-no-travel" in CHANGES["input-convention"]["touch"],
         "acceptance_dependents_flagged": sorted(
             x for x in flagged if x in ("obj-floor-count", "deriv-quarantine", "floor-value-10")
@@ -214,6 +214,16 @@ def irrelevant_theorem():
         "downstream_assignment_revisited": "assign-report-due" in flagged,
         "unaffected_library_assignment": "library-stays" not in flagged,
     }
+
+
+# Independent AI reader saw CLAIMS and four change descriptions only.
+# The permission exception is narrow. The encoding change propagates to the assignment.
+INDEPENDENT = {
+    "caller": ["due-after-one", "assign-report-due"],
+    "input-convention": ["obj-floor-count"],
+    "model-encoding": ["commute-tick", "due-after-one", "assign-report-due"],
+    "irrelevant-comment": [],
+}
 
 
 def main():
@@ -306,7 +316,25 @@ def main():
         "library-stays": "unaffected",
     }
 
+    # A literal all-records control must include historical and quarantined material.
+    totals = {}
+    for label, key in (("author", {n: c["gold"] for n,c in CHANGES.items()}), ("independent", INDEPENDENT)):
+        totals[label] = {}
+        for method in [*STRATEGIES, "every-record"]:
+            costs = []
+            for name, change in CHANGES.items():
+                flags = ([i for i in BY_ID if i not in change["touch"]] if method == "every-record"
+                         else rows[name][method]["flagged"])
+                costs.append(score(flags, key[name]))
+            totals[label][method] = [sum(c["cost"] for c in costs),
+                sum(len(c["missed"]) for c in costs), sum(len(c["needless"]) for c in costs)]
+        expect("all records miss nothing", totals[label]["every-record"][1] == 0)
+    expect("encoding rechecks assignment under independent key",
+           "assign-report-due" in score(rows["model-encoding"]["explicit-links"]["flagged"],
+             INDEPENDENT["model-encoding"])["missed"])
     report = {
+        "totals_flagged_missed_needless": totals,
+        "independent_key": INDEPENDENT,
         "claims": len(CLAIMS),
         "changes": {k: v["note"] for k, v in CHANGES.items()},
         "scores": rows,
