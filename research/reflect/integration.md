@@ -196,6 +196,10 @@ to use a conditional replacement? A human decision is warranted if the
 proposal changes which callers, errors or futures count. Exploring and
 replaying a counterexample can proceed independently.
 
+The [next wave](withdrawal.md) tested these proposals. It separates
+what follows from a theory from which substitutions we can justify,
+then revisits both the register and the calculator.
+
 ## Reproduce the integration
 
 Follow the [local setup](README.md#try-it), then run from this directory.

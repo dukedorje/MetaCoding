@@ -21,6 +21,11 @@ study](../../research/reflect/integration.md) follows those deductions
 through a change of assumptions and tests real rewrites against future
 transactions and the callers of a calculator.
 
+The [latest Reflect results](../../research/reflect/withdrawal.md)
+show how two wrong predictions can give the right difference, how to
+withdraw dependent rewrites and why storage cost distinguished 18
+algorithms that every first-shortage query would treat as equivalent.
+
 | If you want to understand… | Read… |
 | --- | --- |
 | How two meanings of one word can change a proof | [Discovering a domain in conversation](domain-discovery.md) |

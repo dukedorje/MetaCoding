@@ -33,19 +33,26 @@ def join(a, b, total, size, rule):
 def check(data, first):
     ops = data["training"]
     openings = data["openings"]
-    targets = [[first(xs, x) for x in openings] for xs in ops]
-    answers = lambda rows: [next((j for d,j in rows if d>x), 0) for x in openings]
+    # Signed replay uses one-based positions. Untrusted merge rules may
+    # emit a bogus position zero, which must differ from no shortage.
+    targets = [[first(xs, x) or None for x in openings] for xs in ops]
+
+    def answers(rows):
+        return [next((j for d,j in rows if d > x), None) for x in openings]
+
+    wrong = join([], [(1, 1)], 1, 1, (0, 2, "zero", "lt"))
+    assert answers(wrong)[0] == 0 and answers([])[0] is None
     registers = ["old", "next", "zero"]
     updates = list(product(GUARDS, registers, registers))
     merges = list(product(range(4), range(5), ["zero","total","last"], GUARDS))
     fits = []
     for u in updates:
         scans = [scan(xs,u) for xs in ops]
+        if list(map(answers,scans)) != targets:
+            continue
         tasks = [(scan(xs[:i],u), scan(xs[i:],u), sum(xs[:i]), i, truth, rows)
                  for xs,truth,rows in zip(ops,targets,scans) for i in range(len(xs)+1)]
         for m in merges:
-            if list(map(answers,scans)) != targets:
-                continue
             merged = [join(a,b,t,i,m) for a,b,t,i,_,_ in tasks]
             if all(answers(z) == t[4] for z,t in zip(merged,tasks)):
                 cost = sum(map(len, scans)) + sum(map(len, merged))

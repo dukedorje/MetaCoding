@@ -14,6 +14,12 @@ feeds the first optimizer's output into stronger tests. Try a change
 that only becomes visible in the future, or find the input that makes a
 [real calculator](routine.md) return 802 instead of 4.
 
+**[Both predictions were wrong. Their difference was right.](withdrawal.md)**
+The third experiment makes substitutions reversible, [searches for the
+state and merge rules](synthesis.md) and [checks which calls actually
+occur](caller.md). It also shows why more examples can stop teaching
+us anything about which algorithm to choose.
+
 ## Try it
 
 You need Bash, Git, elan, Lean 4.35.0 and a local clone of
@@ -172,6 +178,7 @@ choice of representation.
 ./lab.sh --rebuild proofs
 ./lab.sh test | diff -u evidence.txt -
 ./lab.sh integrate | diff -u integration.txt -
+./lab.sh wave | diff -u wave.txt -
 ```
 
 [lab.sh](lab.sh) archives the kernel and `examples/calc.hom` at
@@ -203,5 +210,5 @@ for an untrusted network service.
 
 The [second study](integration.md) takes up the first shortage. It proves
 what must survive a rewrite for completed histories and what changes
-if we can append transactions later. Its open question is how much of
-that representation a search could recover with less help.
+if we can append transactions later. The [third study](withdrawal.md)
+asks how much of that representation a search could recover with less help.
