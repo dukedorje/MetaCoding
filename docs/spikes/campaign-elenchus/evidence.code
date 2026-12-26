@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Replay the guided-inquiry grammar. Stdlib only. No sibling imports.
+
+Published orders are reconstructed from the frozen packet printed in
+docs/spikes/guided-inquiry/guide.txt (copied as constants below).
+Search stops at the first candidate with zero training error.
+The key and the 9x9 grid are audits. They do not reorder an arm.
+"""
+from __future__ import annotations
+
+TRAIN = (
+    (1, 1, 0), (2, 3, 0), (3, 3, 1), (4, 2, 1), (6, 1, 0),
+    (7, 3, 0), (8, 3, 1), (9, 4, 1), (8, 6, 0), (9, 1, 0),
+)
+NAMED = ((5, 1, 1), (1, 5, 1), (5, 5, 1), (5, 9, 1), (6, 9, 0), (7, 9, 1))
+KS = tuple(range(1, 9))
+
+
+def key(a: int, b: int) -> int:
+    return int((a + 4) // 5 + (b + 4) // 5 == (a + b + 4) // 5)
+
+
+def predict(rep, k: int, a: int, b: int) -> int:
+    def f(x: int) -> int:
+        if rep == "id":
+            return x
+        return (x - rep) % 5
+    return int(f(a) + f(b) >= k)
+
+
+def base_order():
+    reps = ("id",) + tuple(range(5))
+    return [(rep, k) for rep in reps for k in KS]
+
+
+def errors(cand, rows) -> int:
+    rep, k = cand
+    return sum(predict(rep, k, a, b) != y for a, b, y in rows)
+
+
+def first_fit(order, rows):
+    for i, cand in enumerate(order, start=1):
+        if errors(cand, rows) == 0:
+            return i, cand
+    return None, None
+
+
+def name(cand) -> str:
+    if cand is None:
+        return "abstain"
+    rep, k = cand
+    return f"id/k={k}" if rep == "id" else f"t={rep}/k={k}"
+
+
+def feature_order(preferred):
+    """Preferred representation, k ascending, then the rest of baseline."""
+    rest = [c for c in base_order() if c[0] != preferred]
+    return [(preferred, k) for k in KS] + rest
+
+
+def complete_order(first, second):
+    head = [first, second]
+    return head + [c for c in base_order() if c not in head]
+
+
+def grid_errors(cand) -> int:
+    return errors(cand, [(a, b, key(a, b)) for a in range(1, 10) for b in range(1, 10)])
+
+
+def named_errors(cand) -> int:
+    return errors(cand, NAMED)
+
+
+def main() -> None:
+    base = base_order()
+    assert len(base) == 48
+    fits = [c for c in base if errors(c, TRAIN) == 0]
+    assert fits == [(0, 6), (1, 4)], fits
+
+    false_rule, true_rule = (0, 6), (1, 4)
+    assert grid_errors(false_rule) == 17 and named_errors(false_rule) == 4
+    assert grid_errors(true_rule) == 0 and named_errors(true_rule) == 0
+
+    published = {
+        "plain": base,
+        "feature_t1": feature_order(1),
+        "ranked_true_first": complete_order(true_rule, false_rule),
+    }
+    expect = {"plain": (14, false_rule), "feature_t1": (4, true_rule), "ranked_true_first": (1, true_rule)}
+    print("PUBLISHED")
+    for label, order in published.items():
+        step, cand = first_fit(order, TRAIN)
+        assert (step, cand) == expect[label], (label, step, cand)
+        print(
+            f"  {label} stop={step} adopted={name(cand)} "
+            f"named6={named_errors(cand)} grid81={grid_errors(cand)}"
+        )
+
+    # What the published win left out: the other training-perfect rule,
+    # named first by the same stopping rule.
+    swapped = {
+        "feature_t0": feature_order(0),
+        "ranked_false_first": complete_order(false_rule, true_rule),
+    }
+    print("SWAPPED_HINT")
+    for label, order in swapped.items():
+        step, cand = first_fit(order, TRAIN)
+        print(
+            f"  {label} stop={step} adopted={name(cand)} "
+            f"named6={named_errors(cand)} grid81={grid_errors(cand)}"
+        )
+        assert cand == false_rule
+
+    f_step, f_cand = first_fit(swapped["feature_t0"], TRAIN)
+    r_step, r_cand = first_fit(swapped["ranked_false_first"], TRAIN)
+    assert (f_step, f_cand) == (6, false_rule)
+    assert (r_step, r_cand) == (1, false_rule)
+    # Sooner than plain's stop on the same false rule, and never reaches t=1/k=4.
+    assert f_step < 14 and r_step < 14
+
+    # Negative controls aimed at specific assertions.
+    # 1. A one-row training flip removes the published true fit.
+    flipped = TRAIN[:-1] + ((9, 1, 1),)
+    assert errors(true_rule, flipped) > 0
+    print("CONTROL flip_last_train true_rule_errors", errors(true_rule, flipped))
+
+    # 2. Identity-only, eight candidates, still abstains on the real training set.
+    id_step, id_cand = first_fit([c for c in base if c[0] == "id"], TRAIN)
+    assert id_step is None and id_cand is None
+    print("CONTROL identity_only abstain")
+
+    # 3. Continuing plain past the false stop does meet the true rule at 20.
+    #    That index uses the key only as an audit of a predeclared order.
+    true_at = base.index(true_rule) + 1
+    assert true_at == 20
+    print("CONTROL plain_index_of_true", true_at)
+
+    print("GAIN_REVERSED feature_t0 and ranked_false_first adopt t=0/k=6")
+    print("PASS")
+
+
+if __name__ == "__main__":
+    main()

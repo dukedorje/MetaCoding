@@ -1,0 +1,12 @@
+PUBLISHED
+  plain stop=14 adopted=t=0/k=6 named6=4 grid81=17
+  feature_t1 stop=4 adopted=t=1/k=4 named6=0 grid81=0
+  ranked_true_first stop=1 adopted=t=1/k=4 named6=0 grid81=0
+SWAPPED_HINT
+  feature_t0 stop=6 adopted=t=0/k=6 named6=4 grid81=17
+  ranked_false_first stop=1 adopted=t=0/k=6 named6=4 grid81=17
+CONTROL flip_last_train true_rule_errors 1
+CONTROL identity_only abstain
+CONTROL plain_index_of_true 20
+GAIN_REVERSED feature_t0 and ranked_false_first adopt t=0/k=6
+PASS
