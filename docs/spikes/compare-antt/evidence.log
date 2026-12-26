@@ -1,0 +1,4 @@
+src/Lib.antt: 24 declaration(s) admitted, 0 rejected, 0 with holes
+antt-project.json: library `compare-antt`: 1 module(s), 24 declaration(s) admitted, 0 not, with 36 module(s) of its dependencies (36 elaborated)
+antt-project.json: 1 library checked together: 1 module(s), 24 declaration(s) admitted, 0 not, in 0.46 s
+EXIT:0

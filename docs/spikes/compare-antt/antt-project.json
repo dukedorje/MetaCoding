@@ -1,0 +1,7 @@
+{
+  "name": "compare-antt",
+  "src": "src",
+  "mounts": {
+    "std": "vendor-lib"
+  }
+}
