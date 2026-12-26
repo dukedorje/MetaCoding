@@ -8,7 +8,7 @@ verdict: go
 version-pinned: conduit@f52d451518c40e446316c0b5f083face02501ae5
 ---
 
-# Spike: identity-mapped pickLatest matches held-out latest_edit on the frozen ASCII lists
+# Spike: identity-mapped pickLatest matches held-out latest_edit on the original small-timestamp ASCII lists
 
 ## Claim Tested
 
@@ -28,7 +28,7 @@ Command: `bash docs/spikes/transfer/repro-command.sh`. Log: `evidence.log`. FAIL
 
 Plain search at the pin (`git grep latest_edit`) returned six lines: the import in `serve.rs:28`, the call at `serve.rs:412`, the definition at `room_content.rs:224`, and the test at `room_content.rs:382` with assertions at 387 and 389. Search names the symbol. The tie-break is in the body, which the grep lines do not show.
 
-Graph retrieval over this pin was not run. This MetaCoding checkout has no Conduit corpus wired into the probe. No coverage number and no advantage claim.
+The selector replay is independent of the graph. See the separate retrieval control below.
 
 Rust (extracted function) and lawful `pickLatest` (`physical = timestamp`, `logical = 0`, `replicaId = event id`):
 
@@ -60,8 +60,42 @@ This spike added: the two-field stub, the payload side table, the lawful project
 
 ## Verdict: go
 
-On the frozen ASCII lists, putting the event id in `replicaId` and the timestamp in `physical` makes `pickLatest` return the same id and payload as the extracted `latest_edit`, in both stream orders. That is the decision supported by the held-out function. Rank-only does not support it: the forward tie is a counterexample. Id-first fails both unequal traces. The lawful projection is not lawful for every Unicode id. Empty input is an absent replacement in both implementations.
+On the original small-timestamp ASCII lists, putting the event id in `replicaId` and the timestamp in `physical` makes `pickLatest` return the same id and payload as the extracted `latest_edit`, in both stream orders. That is the decision supported by the held-out function. Rank-only does not support it: the forward tie is a counterexample. Id-first fails both unequal traces. The lawful projection is not lawful for every Unicode id. Empty input is an absent replacement in both implementations.
 
 ## Limits
 
-The sibling Conduit checkout must already contain that commit. The script takes no network and adds no dependency. It does not compile the Conduit crate. `private_bounds` and `private_interfaces` are allowed on the stub because the extracted `pub fn` mentions a local `Event`. Production code was not changed. Graph quality is unknown. A fresh reader’s notes are the reader’s; this file does not add a second reader.
+The sibling Conduit checkout must already contain that commit. The script takes no network and adds no dependency. It does not compile the Conduit crate. `private_bounds` and `private_interfaces` are allowed on the stub because the extracted `pub fn` mentions a local `Event`. Production code was not changed. Graph quality beyond the measured lookup remains unknown. A fresh reader’s notes are the reader’s; this file does not add a second reader.
+
+## A second counterexample and the retrieval control
+
+A fresh reader kept ASCII IDs and widened the timestamp. For
+`(2^53, $z)` and `(2^53+1, $a)`, the Rust function returns `$a`. Both
+timestamps round to the same JavaScript number, so `pickLatest` returns
+`$z`. Preserve the timestamp order exactly, for instance by restricting
+the adapter to nonnegative safe integers. Both this example and the
+Unicode case challenge a general translation. Their reachability in
+the original service has not been established.
+
+A separate offline graph run on the pinned workspace used rust-analyzer
+1.96.0. Cargo metadata fell back to `--no-deps` and the analyzer reported
+unnamed definitions. The raw SCIP lookup reported 147 documents and only
+the definition of `latest_edit`. MetaCoding reported 153 matched source
+files out of 153, yet the only incoming edge for that name was containment.
+The source search in the replay recovered the call at `serve.rs:412`.
+Here, file coverage gave no assurance that a call edge was present.
+This is one incomplete offline index. It cannot establish a general
+difference between search methods.
+
+Repeat from MetaCoding with the indicated tools installed. Diagnostics
+and coverage can vary with the cached dependencies.
+
+```bash
+d=$(mktemp -d)
+mkdir "$d/source"
+git -C "${CONDUIT_DIR:-../Conduit}" archive f52d451 Cargo.toml Cargo.lock conduit conduit-server third_party | tar -xf - -C "$d/source"
+echo '{"cargo":{"buildScripts":{"enable":false}},"procMacro":{"enable":false}}' > "$d/source/config.json"
+CARGO_NET_OFFLINE=true rust-analyzer scip "$d/source" --num-threads 2 --config-path "$d/source/config.json" --exclude-vendored-libraries --output "$d/source/index.scip"
+bun src/cli/bin.ts lookup-scip "$d/source/index.scip" latest_edit --limit 8
+bun src/cli/bin.ts index "$d/source" --data-dir "$d/graph" --repo Conduit --load-scip "$d/source/index.scip" --scip-language rs
+bun src/cli/bin.ts query 'MATCH (s:Symbol)-[r]->(t:Symbol) WHERE t.short_name = "latest_edit" RETURN s.short_name,s.file,label(r) AS edge LIMIT 12' --data-dir "$d/graph"
+```

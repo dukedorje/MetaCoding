@@ -15,6 +15,7 @@ tie-reverse	$b	pb
 unequal-forward	$a	pa
 unequal-reverse	$a	pa
 unfiltered-later	$z	pz
+unsafe-ts	$a	p1
 unicode-tie	$😀	hi
 === ts ===
 empty	lawful	NONE	-	rank	NONE	idfirst	NONE	last	NONE
@@ -24,6 +25,7 @@ tie-reverse	lawful	$b	pb	rank	$b	idfirst	$b	last	$a
 unequal-forward	lawful	$a	pa	rank	$a	idfirst	$b	last	$a
 unequal-reverse	lawful	$a	pa	rank	$a	idfirst	$b	last	$a
 unfiltered-later	lawful	$z	pz	rank	$z	idfirst	$z	last	$z
+unsafe-ts	lawful	$z	p0	rank	$z	idfirst	$z	last	$a
 unicode-tie	lawful	$￿	lo	rank	$￿	idfirst	$￿	last	$😀
 ok rust empty NONE == NONE
 ok lawful empty NONE == NONE
@@ -60,4 +62,5 @@ ok id-first loses reversed unequal
 ok id-first matches a pure id tie
 ok unicode tie splits rust and lawful pickLatest
 unicode rust $😀 lawful $￿
+ok JavaScript number conversion changes the u64 winner
 FAILS 0

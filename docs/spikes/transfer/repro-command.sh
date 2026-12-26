@@ -27,6 +27,7 @@ cases = [
     ("unequal-reverse", [(5, "$b", "pb"), (6, "$a", "pa")]),
     # Selector input with no sender check. Later id must win here.
     ("unfiltered-later", [(5, "$a", "pa"), (9, "$z", "pz")]),
+    ("unsafe-ts", [(2**53, "$z", "p0"), (2**53 + 1, "$a", "p1")]),
     # Supplementary plane vs U+FFFF. UTF-8 order and UTF-16 order disagree.
     ("unicode-tie", [(5, "$\uffff", "lo"), (5, "$\U0001f600", "hi")]),
 ]
@@ -122,6 +123,8 @@ check(ts["unequal-reverse"]["idfirst"] == "$b", "id-first loses reversed unequal
 check(ts["tie-forward"]["idfirst"] == "$b", "id-first matches a pure id tie")
 check(rust["unicode-tie"][0] != ts["unicode-tie"]["lawful"], "unicode tie splits rust and lawful pickLatest")
 print("unicode rust", rust["unicode-tie"][0], "lawful", ts["unicode-tie"]["lawful"])
+check(rust["unsafe-ts"] == ("$a","p1") and ts["unsafe-ts"]["lawful"] == "$z",
+      "JavaScript number conversion changes the u64 winner")
 print("FAILS", len(fails))
 sys.exit(1 if fails else 0)
 PY
