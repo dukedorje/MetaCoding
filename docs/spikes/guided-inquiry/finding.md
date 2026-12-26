@@ -58,7 +58,7 @@ Negative controls, excluded from the arm table:
 - A table of the ten training rows, with unseen pairs predicted as disagreement: training error 0, named-key errors 5, errors on the other 71 cells 37. Training fit is not transfer.
 - Ordering the 48 candidates by errors against the key adopts `t=1,k=4` at test 1. Tag: leakage. The arms never use that order.
 
-No proof checker ran. Nothing here depends on the Lean axioms in `docs/spikes/search-to-proof` or on `docs/spikes/conditional-theories`. Those directories were not inputs to the scorer.
+No proof checker ran during the scored search. Nothing here depends on the Lean axioms in `docs/spikes/search-to-proof` or on `docs/spikes/conditional-theories`. Those directories were not inputs to the scorer.
 
 ## Verdict: go
 
@@ -78,4 +78,26 @@ The existential claim holds for this grammar, this training set and this guide. 
 
 ## Replay
 
-`sh repro-command.sh` from this directory runs `score.py`, rewrites `evidence.log`, and checks pinned lines. Exit status is non-zero if a pinned count moves.
+`sh repro-command.sh` from this directory runs `score.py`, compares with `evidence.log`, and checks pinned lines. Exit status is non-zero if a pinned count moves.
+
+## Independent check after scoring
+
+A separate reader checked [the two hypotheses](Independent.lean) against
+the supplied rule for pooling batches in containers of five. Run
+`~/.elan/bin/lean +leanprover/lean4:v4.35.0 Independent.lean` here.
+
+The guided condition is exact for **all positive integral batch sizes**.
+The first plain fit is wrong exactly when at least one batch is divisible
+by five. Asking about a full container would have distinguished the two
+hypotheses without ranking either one first.
+
+A new boundary appeared in translation. Lean natural subtraction gives
+zero for `0 - 1`, while Python gives −1. The theorem about `guided` needs
+positive sizes. Using `(x + 4) % 5` extends the result to all natural
+sizes and agrees with Python’s residue even at zero. These proofs concern
+the formulas, not the implementation of the search or the AI's reliability.
+
+The guide received only the public rows and grammar in one isolated turn.
+The saved guide file also records the key for retrospective inspection.
+The replay fixes the orders in code and tests their consequences. It cannot
+recreate blindness or measure an inference bill.
