@@ -1,4 +1,5 @@
 import Certify
+import Discovery
 import Composition
 import Experiment
 import Meter
@@ -11,7 +12,20 @@ open Reflect Lean
 -- doesn't depend on this particular program, or on its method of search.
 def guestText := include_str "condense.hom"
 
-def parseGuest : Except String Reflect.Term := Surface.read guestText.toUTF8
+-- The inputs to the synthesized Reflect lambda are bound, f(0), f(bound).
+-- They occupy stack indices 2, 1, 0 respectively. Its output is [debit,credit].
+private def emitExpr : Discovery.Expr → Reflect.Term
+  | .bound => .var 2
+  | .first => .var 1
+  | .last => .var 0
+  | .add a b => .prim (.lit (.nat 0)) (.cons (emitExpr a) (.cons (emitExpr b) (.lit (.arr []))))
+  | .sub a b => .prim (.lit (.nat 1)) (.cons (emitExpr a) (.cons (emitExpr b) (.lit (.arr []))))
+
+def parseGuest : Except String Reflect.Term := do
+  let some (debit, credit) := Discovery.selected | throw "no fitting expression pair"
+  let pair := Reflect.Term.cons (emitExpr debit) (.cons (emitExpr credit) (.lit (.arr [])))
+  let infer := Reflect.Term.lam (.lam (.lam pair))
+  return .app (← Surface.read guestText.toUTF8) infer
 
 def call (term : Reflect.Term) (arg : Data) (fuel : Nat) : Except String (Data × Nat) := do
   match metered fuel (load (Reflect.compile (.app term (.lit arg)))) with
@@ -80,9 +94,7 @@ def investigate (p : Packet) (oracle : Nat → Except String (Nat × Nat))
   let mut obs := p.observations
   for _ in [:budget] do
     if ms.length ≤ 1 then break
-    let some x := (if ascending then
-        p.menu.mergeSort.find? (fun x => !Inquiry.unanimous ms Summary.apply x)
-      else nextQuestion p ms) | break
+    let some x := nextQuestion p ms ascending | break
     let (y,cost) ← oracle x
     let next := Inquiry.retain ms Summary.apply x y
     obs := (x,y) :: obs
@@ -93,6 +105,6 @@ def investigate (p : Packet) (oracle : Nat → Except String (Nat × Nat))
       ("before", toJson ms.length), ("after", toJson next.length), ("newlySettled", toJson derived)]
     ms := next
   return Json.mkObj [("steps", Json.arr trace), ("remaining", toJson (ms.map summaryJson)),
-    ("frontier", advise {p with observations := obs})]
+    ("frontier", advise {p with observations := obs} ascending)]
 
 end Lab

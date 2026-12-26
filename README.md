@@ -18,6 +18,10 @@ to revise the code, the rule or the question.
 the experiments, and see why a faster search sometimes found the wrong
 answer sooner.
 
+[Try the Reflect lab](research/reflect/README.md). Ask a hidden program
+one question, see what follows, then watch Reflect read and rewrite code
+that Lean can check.
+
 [Read the vision](docs/VISION.md) · [Try an example](docs/discussions/try-it.md) ·
 [Explore the Living Library](docs/discussions/living-library.md) · [Install](#install)
 

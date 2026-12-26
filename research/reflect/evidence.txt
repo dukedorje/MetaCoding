@@ -1,0 +1,22 @@
+237 expressions, 75 trials, debit = ((B + f(0)) - f(B)), credit = f(0)
+A: audit=(8, 5) seedFits=13 seedFuel=63 first=(0, 1) AI-guess=(0, 1)
+  ascending: (input,answer,other deductions)=[(0, 5, 2), (5, 5, 0)] fuel=123 scorePredictions=49 remaining=8 status=ask wrongMenuInputs=[]
+  plain: (input,answer,other deductions)=[(8, 5, 6), (9, 6, 0)] fuel=137 scorePredictions=144 remaining=1 status=unique-in-family wrongMenuInputs=[]
+  guided: (input,answer,other deductions)=[(9, 6, 7)] fuel=69 scorePredictions=104 remaining=1 status=unique-in-family wrongMenuInputs=[]
+B: audit=(7, 3) seedFits=9 seedFuel=72 first=(4, 0) AI-guess=(4, 0)
+  ascending: (input,answer,other deductions)=[(7, 3, 7)] fuel=68 scorePredictions=9 remaining=4 status=no-legal-separator wrongMenuInputs=[]
+  plain: (input,answer,other deductions)=[(7, 3, 7)] fuel=68 scorePredictions=72 remaining=4 status=no-legal-separator wrongMenuInputs=[]
+  guided: (input,answer,other deductions)=[(7, 3, 7)] fuel=68 scorePredictions=72 remaining=4 status=no-legal-separator wrongMenuInputs=[]
+C: audit=(15, 6) seedFits=9 seedFuel=73 first=(4, 0) AI-guess=(4, 0)
+  ascending: (input,answer,other deductions)=[(7, 6, 2), (11, 6, 0)] fuel=143 scorePredictions=21 remaining=2 status=ask wrongMenuInputs=[]
+  plain: (input,answer,other deductions)=[(7, 6, 2), (12, 6, 4)] fuel=146 scorePredictions=96 remaining=1 status=unique-in-family wrongMenuInputs=[15, 20, 24]
+  guided: (input,answer,other deductions)=[(7, 6, 2), (12, 6, 4)] fuel=146 scorePredictions=96 remaining=1 status=unique-in-family wrongMenuInputs=[15, 20, 24]
+Retrospective scope check C: input 24 -> 15, old family inconsistent, wider fit (15,6)
+Retrospective tie-break C: 7 then 24 refute the declared family within two probes
+['+2', '-5', '+1', '-6', '+7', '-2'] -> ['-8', '+5'] guest=4539 six runs=411->170
+['+3', '-6', '+2', '-6', '+5', '-2'] -> ['-7', '+3'] guest=4542 six runs=421->158
+['-5', '+1', '-6', '+2', '-7', '+3', '+3'] -> ['-15', '+6'] guest=5140 six runs=451->168
+['+0'] -> [] guest=773 six runs=90->36
+['+7', '-5', '-9', '+1'] -> ['-7', '+1'] guest=3290 six runs=303->152
+['-100000', '+7'] -> ['-100000', '+7'] guest=2111 six runs=240->240
+PASS 85 exhaustive short programs, three blind cases and negative controls

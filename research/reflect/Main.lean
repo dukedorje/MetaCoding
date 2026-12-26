@@ -26,8 +26,11 @@ private def trials (j : Json) : Except String Json := do
   let target ← opsOf (← j.getObjValAs? (List String) "target")
   let budget ← j.getObjValAs? Nat "budget"
   if budget > 128 then throw "observation budget exceeds 128"
+  let mut seedFuel := 0
   for (x,y) in p.observations do
-    unless (← observe target x).1 == y do throw "seed conflicts with supplied target"
+    let (z,cost) ← observe target x
+    unless z == y do throw "seed conflicts with supplied target"
+    seedFuel := seedFuel + cost
   let oracle := observe target
   -- All plans receive the same packet. The target is visible only through
   -- the observation callback until after the three traces are determined.
@@ -36,12 +39,41 @@ private def trials (j : Json) : Except String Json := do
   let ascending ← investigate p oracle budget true
   let audit := summarize target
   return Json.mkObj [("plain",plain), ("guided",guided), ("ascending",ascending),
-    ("audit",summaryJson audit), ("seedFits", toJson (survivors p).length)]
+    ("audit",summaryJson audit), ("inFamily",toJson (audit.debit ≤ p.bound && audit.credit ≤ p.bound)),
+    ("seedFuel", toJson seedFuel), ("seedFits", toJson (survivors p).length)]
+
+-- Decode a JSON tree of natural numbers and arrays, the complete encoding
+-- for this fragment. Never evaluate arbitrary submitted code.
+private def readCode : Nat → Json → Except String Reflect.Data
+  | 0, _ => throw "code nesting limit"
+  | n+1, .arr xs => return .arr (← xs.toList.mapM (readCode n))
+  | _+1, x => return .nat (← x.getNat?)
 
 private def dispatch (args : List String) (stdin : String) : Except String Json := do
   match args with
+  | ["discover"] => return toJson discoveryReport
+  | ["challenge", bound] =>
+    let p ← packet (← Json.parse stdin)
+    let wider ← natArg bound
+    if wider ≤ p.bound || wider > 32 then throw "challenge needs a larger bound at most 32"
+    -- Retrospective policy. Prefer questions that also split the wider
+    -- family well, but keep the original constraints and stopping rule.
+    let alt := {p with bound := wider}
+    let rivals := survivors alt
+    let scores := p.menu.map fun x =>
+      Inquiry.Score.mk (Inquiry.worst rivals Summary.apply x) (p.prefer.idxOf x) x
+    let order := (scores.mergeSort fun a b => decide (a.le b)).map (·.input)
+    return Json.mkObj [("original", advise p), ("alternative", advise alt),
+      ("widerTieBreak", advise {p with prefer := order})]
   | ["ask"] => return advise (← packet (← Json.parse stdin))
   | ["trial"] => trials (← Json.parse stdin)
+  | "certify" :: rest =>
+    let source ← opsOf rest
+    let data ← readCode 512 (← Json.parse stdin)
+    let some candidate := certify source data
+      | throw "rejected: outside the program fragment or disagrees with the source"
+    if candidate.length > 128 then throw "maximum 128 operations per program"
+    return Json.mkObj [("status", "certified-final-balance"), ("replacement", toJson (spelling candidate))]
   | "compare" :: rest =>
     let [src, dst] := rest.splitOn "--" | throw "separate the two programs with --"
     comparePrograms (← opsOf src) (← opsOf dst)
@@ -51,10 +83,10 @@ private def dispatch (args : List String) (stdin : String) : Except String Json 
   | "optimize" :: rest =>
     let ops ← opsOf rest
     optimize ops [0, 1, 3, 7, 12, 100]
-  | _ => throw "expected optimize OPS, compare OPS -- OPS, run INPUT OPS, ask or trial"
+  | _ => throw "expected optimize OPS, compare OPS -- OPS, run INPUT OPS, certify OPS, discover, ask, challenge B or trial"
 
 def main (args : List String) : IO UInt32 := do
-  let input ← if args == ["ask"] || args == ["trial"] then
+  let input ← if ["ask", "trial", "challenge", "certify"].contains (args.headD "") then
     (← IO.getStdin).readToEnd else pure ""
   match dispatch args input with
   | .ok result => IO.println result.compress; return 0

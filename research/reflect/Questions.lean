@@ -100,7 +100,7 @@ def Score.le (a b : Score) : Prop :=
   (a.remaining = b.remaining ∧
    (a.priority < b.priority ∨ (a.priority = b.priority ∧ a.input ≤ b.input)))
 
-private instance (a b : Score) : Decidable (a.le b) := by
+instance (a b : Score) : Decidable (a.le b) := by
   unfold Score.le
   infer_instance
 

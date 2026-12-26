@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Build a private copy against the exact Reflect revision. Never assemble
+# a binary from mutable sibling build products. Keep stdout for the protocol.
+set -euo pipefail
+lab=$(cd "$(dirname "$0")" && pwd)
+pin=3122521938cc8c953b0915eb0a52740af8a836f3
+src=${HOMOICONIC:-"$lab/../../../homoiconic"}
+case "${1:-}" in
+  ""|-h|--help)
+    cat <<'HELP'
+Reflect laboratory · from research/reflect
+  ./lab.sh discover
+  ./lab.sh optimize +7 -5 -9 +1
+  ./lab.sh run 12 +7 -5 -9 +1
+  ./lab.sh compare +7 -5 -9 +1 -- -7 +1
+  ./lab.sh certify +7 -5 -9 +1 < candidate.json
+  ./lab.sh ask < packet.json
+  ./lab.sh challenge 24 < packet.json
+  ./lab.sh trial < trial.json
+  ./lab.sh proofs
+  ./lab.sh test
+Use --rebuild before a command to bypass the local binary cache.
+HELP
+    exit 0 ;;
+esac
+rebuild=0
+if [[ "$1" == --rebuild ]]; then rebuild=1; shift; fi
+if [[ -x "$HOME/.elan/bin/lake" ]]; then export PATH="$HOME/.elan/bin:$PATH"; fi
+if ! git -C "$src" cat-file -e "$pin:kernel/lakefile.toml" 2>/dev/null; then
+  echo "Set HOMOICONIC to a local clone with kernel at $pin" >&2; exit 2
+fi
+if ! elan toolchain list | grep -Eq '^leanprover/lean4:v4\.35\.0( |$)'; then
+  echo "Install the pinned toolchain with elan toolchain install leanprover/lean4:v4.35.0" >&2
+  exit 2
+fi
+key=$(cd "$lab"; { uname -sm; git hash-object --no-filters lab.sh *.lean condense.hom; } | git hash-object --stdin)
+base="${XDG_CACHE_HOME:-$HOME/.cache}/metacoding/reflect"
+mkdir -p "$base"
+base=$(cd "$base" && pwd)
+dest="$base/$key"
+if [[ "$rebuild" == 1 || ! -x "$dest/lab" || ! -s "$dest/proofs" ]]; then
+  scratch=$(mktemp -d)
+  trap 'rm -rf "$scratch"' EXIT
+  git -C "$src" archive "$pin" kernel | tar -xf - -C "$scratch"
+  cp -f "$lab"/*.lean "$lab/condense.hom" "$scratch/kernel/"
+  (
+    cd "$scratch/kernel"
+    cat >> lakefile.toml <<'TOML'
+
+[[lean_lib]]
+name = "InquiryLab"
+roots = ["Balance", "Bridge", "Normal", "Certify", "Questions", "Experiment", "Meter", "Composition", "Discovery", "Runner"]
+
+[[lean_exe]]
+name = "reflectLab"
+root = "Main"
+TOML
+    echo "Building Reflect from $pin with $(lean --version)" >&2
+    lake build reflectLab >build.log 2>&1 || { tail -45 build.log >&2; exit 1; }
+    lake env lean -DwarningAsError=true Proofs.lean > proofs || { cat proofs >&2; exit 1; }
+    if grep -qE 'sorryAx|uses .sorry.' proofs build.log; then
+      echo "An incomplete proof entered the build" >&2; exit 1
+    fi
+    mkdir -p "$dest"
+    cp -f proofs "$dest/proofs.$$"
+    cp -f .lake/build/bin/reflectLab "$dest/lab.$$"
+    mv -f "$dest/proofs.$$" "$dest/proofs"
+    mv -f "$dest/lab.$$" "$dest/lab"
+  )
+fi
+case "${1:-}" in
+  proofs) cat "$dest/proofs" ;;
+  test) python3 -I "$lab/check.py" "$dest/lab" ;;
+  *) "$dest/lab" "$@" ;;
+esac

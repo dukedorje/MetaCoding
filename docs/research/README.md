@@ -14,6 +14,11 @@ someone else can challenge its assumptions. This applies to the method too.
 
 ## A way to enter the inquiry
 
+Our current experiment is the [Reflect lab](../../research/reflect/README.md).
+One question settled seven more in a blind trial. A different case exposed
+how a wrong assumption can spread just as quickly. Replay both, then use
+the source as data to check a proposed rewrite.
+
 | If you want to understand… | Read… |
 | --- | --- |
 | How two meanings of one word can change a proof | [Discovering a domain in conversation](domain-discovery.md) |

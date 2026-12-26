@@ -23,21 +23,22 @@ def survivors (p : Packet) := retainAll (models p.bound) Summary.apply p.observa
 def summaryJson (s : Summary) := Json.mkObj [
   ("debit", toJson s.debit), ("credit", toJson s.credit)]
 
-def nextQuestion (p : Packet) (ms : List Summary) : Option Nat :=
-  choose ms p.menu Summary.apply p.prefer
+def nextQuestion (p : Packet) (ms : List Summary) (ascending := false) : Option Nat :=
+  if ascending then p.menu.mergeSort.find? fun x => !unanimous ms Summary.apply x
+  else choose ms p.menu Summary.apply p.prefer
 
 /-- Deductions are relative to the explicitly supplied family. No extrapolation
     from an empty set. A request for more scope is never an executed probe. -/
-def advise (p : Packet) : Json := Id.run do
+def advise (p : Packet) (ascending := false) : Json := Id.run do
   let ms := survivors p
-  let result := [("remaining", toJson ms.length)]
+  let result := [("remaining", toJson ms.length), ("conditionalOnBound", toJson p.bound)]
   let some first := ms.head? | return Json.mkObj (("status", toJson "inconsistent") :: result)
   let fixed := p.menu.filter (unanimous ms Summary.apply)
   let facts := fixed.map fun x => (x, first.apply x)
   let base := ("deduced", toJson facts) :: result
   if ms.length == 1 then
     return Json.mkObj ([("status", toJson "unique-in-family"), ("model", summaryJson first)] ++ base)
-  match nextQuestion p ms with
+  match nextQuestion p ms ascending with
   | some x =>
     let answers := (ms.map fun s => s.apply x).eraseDups.mergeSort
     let sizes := answers.map fun y => (y, (retain ms Summary.apply x y).length)

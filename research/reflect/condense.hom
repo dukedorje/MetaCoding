@@ -31,12 +31,14 @@ def emit opcode body n =
     0 -> body
     _ -> [6, [2, opcode], [4, body, [2, [n]]]]
 
-fn code ->
+; infer is an executable formula supplied by the expression search.
+fn infer -> fn code ->
   let high = bound (second code)
-  let credit = probe code 0
+  let lower = probe code 0
   let upper = case high
-    0 -> credit
+    0 -> lower
     _ -> probe code high
-  let debit = sub (add high credit) upper
-  let replacement = [1, emit 0 (emit 1 0 debit) credit]
-  [replacement, high, credit, upper]
+  case infer high lower upper
+    [debit, credit] ->
+      let replacement = [1, emit 0 (emit 1 0 debit) credit]
+      [replacement, high, lower, upper]

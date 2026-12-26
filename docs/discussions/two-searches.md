@@ -3,6 +3,10 @@
 *A worked example. The report and its performance problem are hypothetical.
 You can run the arithmetic below with Python 3.*
 
+The [Reflect experiment](../../research/reflect/README.md#a-second-use-of-the-same-knowledge)
+now proves how this summary transfers to programs whose balances stop
+at zero. It also gives an example of a question the summary cannot answer.
+
 A warehouse corrects a delivery recorded six months ago. Someone asks whether
 stock ever went negative. The report reads every transaction again, and a
 developer proposes caching each day's closing balance.
