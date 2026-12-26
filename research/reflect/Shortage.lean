@@ -47,7 +47,7 @@ theorem checkHistory_sound (ops : List Op) (data : Data) (h : checkHistory ops d
   rw [(Data.same_iff _ _).mp h, roundtrip]
   simp [History.query_correct]
 
--- Same totals, length, deepest deficit and shortage at opening zero.
+-- Same totals, length and deepest deficit. Both run short at opening zero.
 -- Moving that first shortage by one step must still be caught.
 example : checkHistory [.sub 4, .add 4, .add 0]
     (profileData (History.summarize [.add 0, .sub 4, .add 4])) = false := by

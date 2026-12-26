@@ -59,6 +59,8 @@ private def dispatch (args : List String) (stdin : String) : Except String Json 
   | ["discover"] => return toJson discoveryReport
   | ["retention"] => return History.report
   | ["routine"] => routineReport
+  | ["calculator"] => Routine.context none
+  | ["calculator", q] => Routine.context (some q)
   | "shortage" :: x :: rest => shortageReport (← opsOf rest) (← natArg x)
   | "review" :: rest =>
     let [src, dst] := rest.splitOn "--" | throw "separate the two programs with --"

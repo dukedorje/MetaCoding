@@ -26,8 +26,10 @@ def collect (r : Rule) : List Op → Int → Int → Nat → List (Nat × Nat)
 -- A descent, retreat, tie and new descent. No examples from the evaluation.
 def training : List Op := [.sub 2, .add 1, .sub 1, .sub 1]
 
+def openings := [0,1,2,3]
+
 def fit (r : Rule) : Bool :=
-  [0,1,2,3].all fun x => lookup x (collect r training 0 0 0) == first training x
+  openings.all fun x => lookup x (collect r training 0 0 0) == first training x
 
 def retained (r : Rule) := (collect r training 0 0 0).length
 
@@ -105,8 +107,8 @@ theorem summary_injective {α : Type} (save : List Op → α) (read : α → Nat
 open Lean
 
 def report : Json := Json.mkObj [
-  ("winner",toJson winner), ("training",toJson ([-2,1,-1,-1] : List Int)),
-  ("openings",toJson ([0,1,2,3] : List Nat)),
+  ("winner",toJson winner), ("training",toJson (training.map delta)),
+  ("openings",toJson openings),
   ("trials", toJson (rules.map fun r => Json.mkObj [
     ("rule",toJson r), ("retained",toJson (retained r)), ("fits",toJson (fit r))]))]
 

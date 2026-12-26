@@ -52,8 +52,9 @@ private theorem refuse {env : Env} {test branch : Reflect.Term}
     Direct env (guardZero test branch) (val 0) :=
   .appValue .lam h (.caseSucc (k := 0) (.varBound rfl) .lit)
 
-private theorem lower_digit (c : Nat) (b : Reflect.Term)
-    (h : Direct [.data (.nat 0), .data (.nat c)] b (val 58)) :
+private theorem lower_digit (c : Nat) (b : Reflect.Term) (limit : Nat)
+    (h : Direct [.data (.nat 0), .data (.nat c)] b (val limit))
+    (ok : c < limit ↔ c ≤ 57) :
     Direct [] (.app (.lam (guardZero (binary 6 (.var 0) (lit 48))
       (binary 6 (.var 1) b))) (lit c)) (val (digit c)) := by
   apply Direct.appValue .lam (Direct.lit (d := .nat c))
@@ -65,12 +66,21 @@ private theorem lower_digit (c : Nat) (b : Reflect.Term)
     exact refuse ht
   · rw [ite_eq_right hc] at ht
     apply accept ht
-    rw [show digit c = (if c < 58 then 1 else 0) from by unfold digit; split <;> split <;> omega]
-    exact less_direct (x := c) (y := 58) (.varBound rfl) h
+    rw [show digit c = (if c < limit then 1 else 0) from by unfold digit; split <;> split <;> omega]
+    exact less_direct (x := c) (y := limit) (.varBound rfl) h
 
 theorem source_digit (c : Nat) :
     Direct [] (.app original (lit c)) (val (digit c)) :=
-  lower_digit c _ (binary_direct (x := 57) (y := 1) 0 .lit .lit)
+  lower_digit c _ 58 (binary_direct (x := 57) (y := 1) 0 .lit .lit) (by omega)
+
+-- A narrower domain rehabilitates one rejected proposal. The caller
+-- would have to establish this precondition at every call.
+def allowsColon : Reflect.Term :=
+  .lam (guardZero (binary 6 (.var 0) (lit 48)) (binary 6 (.var 1) (lit 59)))
+
+theorem except_colon (c : Nat) (hc : c ≠ 58) :
+    Direct [] (.app allowsColon (lit c)) (val (digit c)) :=
+  lower_digit c _ 59 .lit (by omega)
 
 private theorem upper_digit (c : Nat) :
     Direct [] (.app upperFirst (lit c)) (val (digit c)) := by
@@ -106,7 +116,7 @@ theorem certify_sound {src dst : Reflect.Term} (h : certify src dst)
   rcases h with ⟨rfl, h⟩
   have hv : Direct [] (.app dst (lit c)) (val (digit c)) := by
     rcases h with rfl | rfl
-    · exact lower_digit c _ .lit
+    · exact lower_digit c _ 58 .lit (by omega)
     · exact upper_digit c
   constructor
   · intro h1; exact (direct_deterministic (source_digit c) h1) ▸ hv
@@ -201,11 +211,36 @@ private def calculator (s : String) : Except String (String × Nat) := do
   | (.halted (.value (.data (.text chars))), cost) => return (String.ofList chars, cost)
   | _ => throw "calculator failed to yield text within fuel"
 
-private def fuelState (term : Reflect.Term) (x budget : Nat) : String :=
+-- Post-selection only. Repeat the whole pinned program with a single
+-- literal changed, including all the proposals the proof gate rejected.
+def context (question : Option String) : Except String Json := do
+  let part ← extract pinned
+  let src ← parse part.body
+  let post ← match question with
+    | none => pure part.post
+    | some q => do
+      unless q.length ≤ 64 && q.toList.all (fun c => "0123456789+-*/() :".toList.contains c) do
+        throw "use up to 64 calculator characters including spaces and colon"
+      let marker := "let question = \""
+      let [a,b] := part.post.splitOn marker | throw "missing question binding"
+      let _ :: rest := b.splitOn "\"" | throw "missing question literal"
+      if rest.isEmpty then throw "missing end of question literal"
+      pure (a ++ marker ++ q ++ "\"" ++ String.intercalate "\"" rest)
+  let (originalText,base) ← calculator (part.pre ++ part.body ++ post)
+  let rows ← candidates.mapM fun c => do
+    let t ← parse c.body
+    let (value,cost) ← calculator (part.pre ++ c.body ++ post)
+    return Json.mkObj [("lo",toJson c.lo), ("hi",toJson c.hi), ("order",toJson c.order),
+      ("accepted",toJson (certify src t)), ("matches",toJson (value == originalText)),
+      ("exceptColonTree",toJson (Data.same (reify t) (reify allowsColon))),
+      ("result",toJson value), ("fuel",toJson cost)]
+  return Json.mkObj [("result",toJson originalText), ("fuel",toJson base), ("rows",toJson rows)]
+
+private def fuelState (term : Reflect.Term) (x budget : Nat) : String × Nat :=
   match metered budget (load (Reflect.compile (.app term (lit x)))) with
-  | (.running .., _) => "exhausted"
-  | (.halted (.value (.data (.nat _))), _) => "halted"
-  | _ => "error"
+  | (.running .., n) => ("exhausted",n)
+  | (.halted (.value (.data (.nat _))), n) => ("halted",n)
+  | (_, n) => ("error",n)
 
 private def fields (r : Entry) : List (String × Json) :=
   [("order", toJson r.candidate.order), ("lo", toJson r.candidate.lo),
@@ -280,17 +315,22 @@ def report : Except String Json := do
   let old ← evaluate s.src [x]
   let new ← evaluate s.chosen.term [x]
   let b := new.fuel
-  let left := fuelState s.src x b
-  let right := fuelState s.chosen.term x b
+  let (left,leftCost) := fuelState s.src x b
+  let (right,rightCost) := fuelState s.chosen.term x b
   unless left == "exhausted" && right == "halted" && old.outputs == new.outputs do
     throw "missing fixed-fuel witness"
   let questions ← askBoundaries s
-  let lowerStatus := fuelState s.chosen.term 97 43
-  let upperStatus := fuelState upper.term 97 43
+  let (lowerStatus,lowerCost) := fuelState s.chosen.term 97 43
+  let (upperStatus,upperCost) := fuelState upper.term 97 43
   unless lowerStatus == "exhausted" && upperStatus == "halted" do
     throw "missing witness for survivor order"
   let saved := s.baseline - s.chosen.fuel
+  let diagnostics := (← questions.getObjValAs? Nat "sourceFuel") +
+    (← questions.getObjValAs? Nat "auditFuel")
+  let total := s.charge + auditFuel + base + proposed + lowMix.fuel + highMix.fuel +
+    old.fuel + new.fuel + leftCost + rightCost + diagnostics + lowerCost + upperCost
   return Json.mkObj [
+    ("totalReportFuel", toJson total), ("budgetWitnessFuel",toJson (leftCost + rightCost + lowerCost + upperCost)),
     ("questions", questions),
     ("orderBudget", Json.mkObj [("input", toJson 97), ("budget", toJson 43),
       ("lowerFirst", toJson lowerStatus), ("upperFirst", toJson upperStatus)]),

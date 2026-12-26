@@ -33,7 +33,8 @@ def advise (p : Packet) (ascending := false) : Json := Id.run do
   let ms := survivors p
   let result := [("remaining", toJson ms.length), ("conditionalOnBound", toJson p.bound)]
   let some first := ms.head? | return Json.mkObj (("status", toJson "inconsistent") :: result)
-  let fixed := p.menu.filter (unanimous ms Summary.apply)
+  let fixed := p.menu.filter fun x =>
+    !(p.observations.any (·.1 == x)) && unanimous ms Summary.apply x
   let facts := fixed.map fun x => (x, first.apply x)
   let base := ("deduced", toJson facts) :: result
   if ms.length == 1 then

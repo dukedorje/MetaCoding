@@ -1,0 +1,39 @@
+C 24 [] 13 survivors {'reopened': 3, 'retained': 3}
+C 24 [[24, 15]] 1 survivors {'refuted': 3, 'retained': 3}
+C 12 [[24, 15]] 0 survivors {'inconsistent': 6}
+Retention: 8 policies, 4 fits, 1 cheapest on the training trace
+48 fresh generated histories checked against signed replay
+empty first None cells raw/profile 1 9 fuel build/raw/query 136 46 51 queries to recover build None
+tied low first None cells raw/profile 19 15 fuel build/raw/query 612 361 111 queries to recover build 3
+late first 25 cells raw/profile 151 15 fuel build/raw/query 3655 2548 85 queries to recover build 2
+large first 1 cells raw/profile 18 24 fuel build/raw/query 1069 339 338 queries to recover build 1069
+sparse early first 1 cells raw/profile 769 15 fuel build/raw/query 18132 84 83 queries to recover build 18132
+sparse safe first None cells raw/profile 769 15 fuel build/raw/query 18132 12727 107 queries to recover build 2
+dense first None cells raw/profile 769 777 fuel build/raw/query 27694 15689 8764 queries to recover build 4
+Review ['+0', '-4', '+4'] vs ['-4', '+4'] final/first/future (True, False, False)
+  firstShortage open 3 append [] first 2 1
+  firstShortageWithContinuations open 3 append [] first 2 1
+Review ['-4', '+4', '+0'] vs ['-4', '+4'] final/first/future (True, True, False)
+  firstShortageWithContinuations open 4 append ['-5'] first 4 3
+Review ['-4', '+4'] vs ['-4', '+4'] final/first/future (True, True, True)
+Review ['+1'] vs ['+2'] final/first/future (False, True, False)
+  firstShortageWithContinuations open 0 append ['-2'] first 2 None
+Review ['-5', '+0', '+2', '-4'] vs ['-5', '+2', '-4', '+0'] final/first/future (True, False, False)
+  firstShortage open 5 append [] first 4 3
+  firstShortageWithContinuations open 5 append [] first 4 3
+Classifier: 18 sparse fits, 16 counterexamples, 2 proven trees
+Boundary questions [(47, 12), (48, 6), (57, 4), (58, 2)]
+At 50 with 71 fuel exhausted halted
+Classifier fuel original/selected 608 483 search 9815 audit and questions 18779
+Batches to recover search, then search plus audit and questions 79 229
+Calculator 2 * (3 + 4) * 5 - 100 / (7 - 2) = 50 fuel 7597 7372
+Full routine report fuel 44532 recovered in 357 batches
+Context 2 * (3 + 4) * 5 - 100 / (7 - 2) = 50 12 fits, fuel source/lower/upper 7597 7372 7575
+Context 8 / 2 = 4 18 fits, fuel source/lower/upper 1634 1584 1613
+Context 8/2 = 4 12 fits, fuel source/lower/upper 1486 1436 1465
+Context 10/2+9 = 14 4 fits, fuel source/lower/upper 2574 2474 2532
+Context 1:2 = 1 12 fits, fuel source/lower/upper 1203 1153 1124
+Context 10/2+9:1 = 14 2 fits, fuel source/lower/upper 2911 2786 2815
+Context 1+1+1+1+1+1+1+1+1+1 = 10 18 fits, fuel source/lower/upper 7671 7421 7682
+Additional whole-program challenges, 7 x 19 runs, fuel 443913
+PASS changes of family, observation, continuation, budget and workload

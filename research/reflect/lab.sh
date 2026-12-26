@@ -21,6 +21,7 @@ Reflect laboratory · from research/reflect
   ./lab.sh shortage 3 +0 -4 +4
   ./lab.sh review -4 +4 +0 -- +0 -4 +4
   ./lab.sh routine
+  ./lab.sh calculator '10/2+9'
   ./lab.sh benchmark
   ./lab.sh integrate
   ./lab.sh trial < trial.json

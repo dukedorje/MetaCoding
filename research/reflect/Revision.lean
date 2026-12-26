@@ -70,6 +70,7 @@ def report (p : Packet) (bound : Nat) (extra : List (Nat × Nat)) : Json := Id.r
           some (Json.mkObj [("input",toJson x), ("prior",toJson y),
             ("status",toJson (assess fresh x y)), ("possibleNow",toJson answers)])
   return Json.mkObj [("previous",advise p), ("current",advise after),
+    ("menu",toJson p.menu), ("prefer",toJson p.prefer),
     ("observations",toJson p.observations), ("extra",toJson extra),
     ("priorDeductions",Json.arr prior.toArray)]
 

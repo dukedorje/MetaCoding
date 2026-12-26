@@ -39,3 +39,4 @@ import Revision
 #print axioms Lab.checkHistory_sound
 #print axioms Lab.Routine.source_digit
 #print axioms Lab.Routine.certify_sound
+#print axioms Lab.Routine.except_colon
