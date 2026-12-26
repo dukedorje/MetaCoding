@@ -1,0 +1,33 @@
+TRAIN_CONSISTENT 2
+FIT t=0/k=6 key6=4 grid81=17 held71=17 train=0
+FIT t=1/k=4 key6=0 grid81=0 held71=0 train=0
+ARMS
+ARM plain stop=14 adopted=t=0/k=6 failed_before=13 key6=4 grid81=17 held71=17 offline_perfect=20:t=1/k=4
+ARM cheap stop=13 adopted=t=0/k=6 failed_before=12 key6=4 grid81=17 held71=17 offline_perfect=17:t=1/k=4
+ARM ai-feature stop=4 adopted=t=1/k=4 failed_before=3 key6=0 grid81=0 held71=0 offline_perfect=4:t=1/k=4
+ARM ai-complete stop=1 adopted=t=1/k=4 failed_before=0 key6=0 grid81=0 held71=0 offline_perfect=1:t=1/k=4
+ARM bad stop=30 adopted=t=0/k=6 failed_before=29 key6=4 grid81=17 held71=17 offline_perfect=36:t=1/k=4
+EQUAL_BUDGET
+B=1 plain=abstain cheap=abstain ai-feature=abstain ai-complete=t=1/k=4@key6:0/grid:0 bad=abstain
+B=4 plain=abstain cheap=abstain ai-feature=t=1/k=4@key6:0/grid:0 ai-complete=t=1/k=4@key6:0/grid:0 bad=abstain
+B=13 plain=abstain cheap=t=0/k=6@key6:4/grid:17 ai-feature=t=1/k=4@key6:0/grid:0 ai-complete=t=1/k=4@key6:0/grid:0 bad=abstain
+B=14 plain=t=0/k=6@key6:4/grid:17 cheap=t=0/k=6@key6:4/grid:17 ai-feature=t=1/k=4@key6:0/grid:0 ai-complete=t=1/k=4@key6:0/grid:0 bad=abstain
+B=30 plain=t=0/k=6@key6:4/grid:17 cheap=t=0/k=6@key6:4/grid:17 ai-feature=t=1/k=4@key6:0/grid:0 ai-complete=t=1/k=4@key6:0/grid:0 bad=t=0/k=6@key6:4/grid:17
+B=48 plain=t=0/k=6@key6:4/grid:17 cheap=t=0/k=6@key6:4/grid:17 ai-feature=t=1/k=4@key6:0/grid:0 ai-complete=t=1/k=4@key6:0/grid:0 bad=t=0/k=6@key6:4/grid:17
+PROBE reexpr_vs_t1_k4 mismatches=0
+PROBE false_fit_cells 17
+COUNTER t=0/k=6 a=1 b=5 pred=0 key=1
+COUNTER t=0/k=6 a=2 b=5 pred=0 key=1
+COUNTER t=0/k=6 a=3 b=5 pred=0 key=1
+COUNTER t=0/k=6 a=4 b=5 pred=0 key=1
+COUNTER t=0/k=6 a=5 b=1 pred=0 key=1
+COUNTER t=0/k=6 a=5 b=2 pred=0 key=1
+COUNTER t=0/k=6 a=5 b=3 pred=0 key=1
+COUNTER t=0/k=6 a=5 b=4 pred=0 key=1
+PROBE key_rows (5,1) key=1 t0k6=0 t1k4=1 (1,5) key=1 t0k6=0 t1k4=1 (5,5) key=1 t0k6=0 t1k4=1 (5,9) key=1 t0k6=0 t1k4=1 (6,9) key=0 t0k6=0 t1k4=0 (7,9) key=1 t0k6=1 t1k4=1
+CONTROL fewer_identity tested=8 adopted=abstain
+CONTROL space_surgery removed=t=0/k=6 stop=19 adopted=t=1/k=4 tag=invalid_transfer
+CONTROL memorize train=0 key6=5 held71=37 tag=not_transfer
+CONTROL oracle_key_order stop=1 adopted=t=1/k=4 tag=leakage
+ASSERTIONS ok
+SENSITIVITY stop_lessons_differ=1 guide_tests_to_true=1 plain_tests_to_false=14 plain_offline_tests_to_true=20 candidate_gap_if_search_continues_to_true=19 model_time_unmeasured=1

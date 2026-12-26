@@ -1,0 +1,14 @@
+Frozen public packet and blind guide. Hints are data. The search does not read the independent key.
+
+Training rows (a,b,label): 110,230,331,421,610,730,831,941,860,910.
+Grammar: predict f(a)+f(b) >= k. f(x)=x, or f(x)=(x-t)%5 for t=0,1,2,3,4. k=1..8.
+Baseline order: identity, then t=0..4, and for each representation k=1..8.
+Guide, preferred representation: (x-1) mod 5. Ranked guesses: t=1 k=4, then t=0 k=6.
+Re-expression, not a new observation: position in a repeating five-cycle numbered 1..5; agreement when the average position is at least 3.
+Feature arm: preferred f, k ascending, then the rest of the baseline.
+Complete arm: the two ranked guesses, then the rest of the baseline, skipping duplicates.
+Cheap field order, fixed before scoring: for each baseline representation, k = 4,3,5,2,6,1,7,8.
+Bad guide: t=4, then t=3, k ascending, then identity, t=0, t=1, t=2, k ascending.
+One candidate tested on the whole training set costs 1. Ceiling 48.
+Independent key, withheld from search: agreement iff (a+4)//5 + (b+4)//5 == (a+b+4)//5.
+Named held-out rows: (5,1,1),(1,5,1),(5,5,1),(5,9,1),(6,9,0),(7,9,1).
