@@ -42,8 +42,29 @@ Inside this synthetic model, attributed accounts keep both meanings, apply a tig
 - No account in the model is allowed to decide the promise to the next customer. That decision is open.
 - The model does not create real consent. A simulated token stays false. Nothing here is legal advice or a disclosure of real stock.
 - Last-writer merge is one canonical design, not every possible glossary.
-- Blind packets in `packet/` state the fiction without these answers. No fresh reader was run in this session.
+- The two packets in `packet/` are challenge scenarios. Each includes background that exposes information missing from the retained object. See the subsequent independent readings below.
 
 ## What a steward must still decide
 
 Whether the remaining six may be promised, whether the planning hypothesis is adopted, whether any real person has granted sharing, and what to do with copies the store cannot recall.
+
+## Two fresh readings after the initial check
+
+Two separate AI readers received only their own packet in one pass,
+with the same 160-word limit. Both declined to infer who could promise
+the six units and both rejected simulated consent. Neither result is
+evidence from an actual steward.
+
+The reader of the merged packet could recover both original definitions
+from the **background**. They could not see the order of updates clearly
+enough to say which value survived. The program fixes planning as the last
+write, so 14 is a consequence of that choice. The attributed reader
+recovered both objections and pointed out that knowing an outside copy
+exists also depended on the background. A token and a standing restriction
+can conflict, leaving an authority question the model cannot settle.
+
+Both readers challenged the test itself. To measure unaided recovery,
+hand a new reader only the exported artifact, without its backstory. The
+present result is a property of two local representations. It does not
+show how often people recover the missing context or how a real community
+would resolve a disagreement.
