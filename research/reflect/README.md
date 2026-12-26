@@ -9,6 +9,11 @@ hold*. With **source as data**, Reflect can inspect those assumptions,
 run the program inside itself and emit another program. Lean gives us a way
 to check the exact proposal even when the proposer is wrong.
 
+**[What can we still conclude?](integration.md)** The second experiment
+feeds the first optimizer's output into stronger tests. Try a change
+that only becomes visible in the future, or find the input that makes a
+[real calculator](routine.md) return 802 instead of 4.
+
 ## Try it
 
 You need Bash, Git, elan, Lean 4.35.0 and a local clone of
@@ -61,7 +66,8 @@ predicting natural numbers at natural inputs. Lean checks that the choice
 is legal, minimizes the worst survivor count for one step and shrinks the
 list for every answer. When no choice exists, the models agree on every
 legal input. [Experiment.lean](Experiment.lean) records which predictions
-follow from agreement. If no models survive, the result is
+follow from agreement. The `deduced` field omits inputs already observed.
+If no models survive, the result is
 `inconsistent` and no predictions. `requestOnly` suggests an input
 outside the menu for review. The runner never executes that suggestion.
 
@@ -165,9 +171,10 @@ choice of representation.
 ```sh
 ./lab.sh --rebuild proofs
 ./lab.sh test | diff -u evidence.txt -
+./lab.sh integrate | diff -u integration.txt -
 ```
 
-[lab.sh](lab.sh) archives just the kernel at
+[lab.sh](lab.sh) archives the kernel and `examples/calc.hom` at
 `3122521938cc8c953b0915eb0a52740af8a836f3` into a temporary directory.
 It builds offline and caches the executable and [proof audit](Proofs.lean)
 under `${XDG_CACHE_HOME:-$HOME/.cache}/metacoding/reflect`. It leaves
@@ -194,7 +201,7 @@ allows five million fuel per machine call. Use this local experiment
 with small inputs. Enumeration and the host JSON reader are unsuitable
 for an untrusted network service.
 
-The next question is whether a search can propose a *new observation*
-when the old one loses information. A concrete test is to ask for the
-first shortage, give the search the two chains above, and see whether
-it can find and verify a composable summary or expose a precise limit.
+The [second study](integration.md) takes up the first shortage. It proves
+what must survive a rewrite for completed histories and what changes
+if we can append transactions later. Its open question is how much of
+that representation a search could recover with less help.

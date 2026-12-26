@@ -16,8 +16,10 @@ someone else can challenge its assumptions. This applies to the method too.
 
 Our current experiment is the [Reflect lab](../../research/reflect/README.md).
 One question settled seven more in a blind trial. A different case exposed
-how a wrong assumption can spread just as quickly. Replay both, then use
-the source as data to check a proposed rewrite.
+how a wrong assumption can spread just as quickly. The [integration
+study](../../research/reflect/integration.md) follows those deductions
+through a change of assumptions and tests real rewrites against future
+transactions and the callers of a calculator.
 
 | If you want to understand… | Read… |
 | --- | --- |

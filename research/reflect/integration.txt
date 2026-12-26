@@ -1,6 +1,7 @@
 C 24 [] 13 survivors {'reopened': 3, 'retained': 3}
 C 24 [[24, 15]] 1 survivors {'refuted': 3, 'retained': 3}
 C 12 [[24, 15]] 0 survivors {'inconsistent': 6}
+Stale 24 -> 18 relabeled as evidence fools revise, source replay rejects it
 Retention: 8 policies, 4 fits, 1 cheapest on the training trace
 48 fresh generated histories checked against signed replay
 empty first None cells raw/profile 1 9 fuel build/raw/query 136 46 51 queries to recover build None
@@ -34,6 +35,7 @@ Context 8/2 = 4 12 fits, fuel source/lower/upper 1486 1436 1465
 Context 10/2+9 = 14 4 fits, fuel source/lower/upper 2574 2474 2532
 Context 1:2 = 1 12 fits, fuel source/lower/upper 1203 1153 1124
 Context 10/2+9:1 = 14 2 fits, fuel source/lower/upper 2911 2786 2815
+Context 0*1:2 = 0 18 fits, fuel source/lower/upper 1769 1694 1694
 Context 1+1+1+1+1+1+1+1+1+1 = 10 18 fits, fuel source/lower/upper 7671 7421 7682
-Additional whole-program challenges, 7 x 19 runs, fuel 443913
+Additional whole-program challenges, 8 x 19 runs, fuel 472743
 PASS changes of family, observation, continuation, budget and workload

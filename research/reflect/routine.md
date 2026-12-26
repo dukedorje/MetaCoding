@@ -104,3 +104,32 @@ applications using the matching prebuilt term trees. These modes
 return fuel checksums. They exclude report generation, the follow-on
 diagnostics, the whole calculator, initial Lean build and proof
 checking. The search grammar itself is fixed.
+
+## Accounting for the experiment
+
+The full `routine` report also charges the calculator comparison,
+alternate workload, unrestricted runs at 50, and all four limited
+runs, including fuel actually spent before exhaustion. This totals
+44,532 machine fuel. Counting all of it would require 357 repetitions
+of the eight-input batch to recover that cost at 125 saved per batch.
+The separate [post-selection experiments](integration.md) across all
+calculator variants cost another 472,743 fuel for 152 whole programs.
+They measure how easily we could have missed a bug.
+
+Run `./lab.sh benchmark` for host timings. On one arm64 Darwin run using
+Lean 4.35.0 the [raw sample](host-sample.csv) gave these medians.
+
+| Work in one batch | Median elapsed time |
+| --- | ---: |
+| Search and check 18 candidates | 730.39 µs |
+| Evaluate the original on eight inputs | 27.50 µs |
+| Evaluate the replacement on eight inputs | 21.22 µs |
+
+We dropped one warm-up round and rotated mode order for nine more.
+Divide each row's nanoseconds by its batch count, then take the median
+per mode. The fuel checksum must equal batches times the corresponding
+cost above. Using the unrounded medians, that run would recover the
+search time in about 117 batches if the result were reused. This is an
+estimate from a single host and a synthetic workload. It excludes the
+one-time build, proof development and the additional research audits.
+No installation or deployment decision follows from these timings.

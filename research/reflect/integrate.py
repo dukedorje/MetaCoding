@@ -58,6 +58,18 @@ def revision():
               dict(sorted(Counter(r["status"] for r in rows).items())))
     assert "deduced" not in unsupported["current"]
     assert settled["current"]["model"] == {"debit": 15, "credit": 6}
+    # Negative control. A caller can still mislabel a prior prediction.
+    # If source is available, check it with trial at zero new-query budget.
+    stale = next(r["prior"] for r in wide["priorDeductions"] if r["input"] == x)
+    poisoned = run("revise", "24", packet=dict(p, extra=[[x, stale]]))
+    assert poisoned["current"]["model"] == {"debit": 12, "credit": 6}
+    clean = dict(p, target=target, observations=observed + [[x, y]], budget=0, bound=24)
+    assert run("trial", packet=clean)["inFamily"]
+    bad = dict(clean, observations=observed + [[x, stale]])
+    failed = subprocess.run([sys.argv[1], "trial"], input=json.dumps(bad), text=True,
+                            capture_output=True, timeout=30, check=False)
+    assert failed.returncode == 1 and "seed conflicts" in failed.stderr
+    print("Stale 24 -> 18 relabeled as evidence fools revise, source replay rejects it")
 
 
 def first(ops, x):
@@ -191,7 +203,7 @@ def contexts():
     fuel = 0
     for expression, answer, count in [
         (None, 50, 12), ("8 / 2", 4, 18), ("8/2", 4, 12), ("10/2+9", 14, 4),
-        ("1:2", 1, 12), ("10/2+9:1", 14, 2), ("+".join("1"*10), 10, 18)]:
+        ("1:2", 1, 12), ("10/2+9:1", 14, 2), ("0*1:2", 0, 18), ("+".join("1"*10), 10, 18)]:
         report = run("calculator", *([] if expression is None else [expression]))
         assert report["result"].endswith(f" = {answer}")
         rows = report["rows"]
@@ -203,7 +215,7 @@ def contexts():
         assert lower in matches and upper in matches
         colon, = [r for r in rows if r["exceptColonTree"]]
         assert (colon["lo"], colon["hi"], colon["order"]) == (48, 58, "lower")
-        assert colon["matches"] == (":" not in (expression or ""))
+        assert colon["matches"] == (expression not in ("1:2", "10/2+9:1"))
         if expression is None:
             assert rows[0]["matches"] and rows[0]["fuel"] == lower["fuel"]
         if expression == "8/2":
@@ -216,7 +228,7 @@ def contexts():
             assert lower["fuel"] < report["fuel"] < upper["fuel"]
         print("Context", report["result"], count, "fits, fuel source/lower/upper",
               report["fuel"], lower["fuel"], upper["fuel"])
-    print("Additional whole-program challenges, 7 x 19 runs, fuel", fuel)
+    print("Additional whole-program challenges, 8 x 19 runs, fuel", fuel)
 
 
 if __name__ == "__main__":

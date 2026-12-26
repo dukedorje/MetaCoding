@@ -23,6 +23,11 @@ that almost fooled them.
 We would like to leave you enough to reconstruct the idea, see where we
 were wrong, and add something we could never have imagined.
 
+Here is one [small example from Reflect](../../research/reflect/integration.md).
+An addition of zero looked disposable. A later withdrawal exposed what
+that zero had preserved. The entry keeps the original proof, the
+counterexample and the more precise rule side by side.
+
 ## What belongs to a civilization?
 
 People have developed extraordinary ways of computing under constraints
