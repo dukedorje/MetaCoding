@@ -1,0 +1,298 @@
+// Isolated replay. Does not write the HeyDJ tree.
+import { dirname, resolve } from "node:path";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+
+const root = process.env.HEYDJ_ROOT;
+if (!root) throw new Error("HEYDJ_ROOT required");
+const { compileModule } = await import(`${root}/node_modules/svelte/compiler`);
+const deckPath = `${root}/src/lib/deck/deck-state.svelte.ts`;
+const fixtureMode = process.env.FIXTURE ?? "published120";
+const scratch = mkdtempSync(`${tmpdir()}/heydj-clock-`);
+const fixture = `${scratch}/fixture-rows.ts`;
+await Bun.write(
+  fixture,
+  `export const browserRows = [{ title: "120", artist: "published-fixture", bpm: 120, duration: 180, sampleRate: 44100, beatOffset: 0 }];\n`,
+);
+
+function rewriteImports(source) {
+  return source.replace(/from\s+(['"])(\.[^'"]+)\1/g, (_, q, spec) => {
+    const target =
+      spec.includes("browser/rows") && fixtureMode === "published120"
+        ? fixture
+        : resolve(dirname(deckPath), spec);
+    return `from ${q}${target}${q}`;
+  });
+}
+
+Bun.plugin({
+  name: "heydj-clock-spike",
+  setup(build) {
+    build.onResolve({ filter: /deck-state\.svelte\.ts$/ }, () => ({
+      path: `${deckPath}.spike`,
+      namespace: "spike",
+    }));
+    build.onLoad({ filter: /.*/, namespace: "spike" }, async () => {
+      const source = rewriteImports(await Bun.file(deckPath).text());
+      const js = new Bun.Transpiler({ loader: "ts" }).transformSync(source);
+      const compiled = compileModule(js, { filename: deckPath, generate: "client" });
+      return { contents: compiled.js.code, loader: "js" };
+    });
+  },
+});
+
+const deck = await import(deckPath);
+const clock = await import(`${root}/src/lib/deck/transport-clock.ts`);
+const { createTransportStream, TRANSPORT_BLOCK_SAMPLES } = clock;
+
+function reset() {
+  const v = deck.deckView;
+  v.selectedRow = 0;
+  v.lastAction = "";
+  for (const side of ["left", "right"]) {
+    v.loaded[side] = null;
+    v.playing[side] = false;
+    v.position[side] = 0;
+    v.cuePosition[side] = null;
+    v.cueSet[side] = false;
+    v.cueHold[side] = false;
+    v.sync[side] = false;
+    v.syncCorrection[side] = 0;
+    v.syncRemaining[side] = 0;
+    v.syncDeferred[side] = 0;
+    v.syncDeferredElapsed[side] = 0;
+    v.pitch[side] = 1;
+    v.pitchBend[side] = 0;
+    v.pitchBendSeconds[side] = 0;
+    v.pitchResetting[side] = false;
+    v.pitchResetRate[side] = deck.PITCH_RESET_RATE;
+    v.pitchResetPress[side] = 0;
+    v.loopLength[side] = 0;
+    v.loopSize[side] = 4;
+    v.loopInSample[side] = null;
+    v.loopOutSample[side] = 0;
+    v.playStartSample[side] = 0;
+    v.loopInSet[side] = false;
+    v.loopInArmed[side] = false;
+    v.slipMode[side] = false;
+    v.slipLoop[side] = false;
+    v.slipActive[side] = false;
+    v.slipShadowSample[side] = 0;
+  }
+}
+
+function sample() {
+  return deck.deckView.position.left * 44100;
+}
+
+function arm(startSample, beats = 1 / 32, pitch = 1) {
+  reset();
+  deck.loadSelectedRow("left");
+  deck.deckView.position.left = startSample / 44100;
+  deck.deckView.loopSize.left = beats;
+  deck.deckView.pitch.left = pitch;
+  deck.pressLoop("left");
+  deck.togglePlay("left");
+}
+
+function snap() {
+  return {
+    sample: sample(),
+    playing: deck.deckView.playing.left,
+    loopIn: deck.deckView.loopInSample.left,
+    loopOut: deck.deckView.loopOutSample.left,
+    loopLen: deck.deckView.loopLength.left,
+    shadow: deck.deckView.slipShadowSample.left,
+    queuedNote: "remainder is inside the stream closure, not on the deck",
+  };
+}
+
+function deliver(kind, parts) {
+  if (kind === "direct") {
+    for (const n of parts) deck.advanceTransport(n);
+  } else {
+    const stream = createTransportStream(deck.advanceTransport);
+    for (const n of parts) stream(n);
+  }
+}
+
+function near(a, b, eps = 1e-6) {
+  return Math.abs(a - b) <= eps;
+}
+
+const report = { block: TRANSPORT_BLOCK_SAMPLES, cases: [] };
+
+function record(name, body) {
+  const row = { name, ...body };
+  report.cases.push(row);
+  console.log(name, JSON.stringify(body));
+}
+
+// Published table
+{
+  arm(1);
+  const bounds = { in: deck.deckView.loopInSample.left, out: deck.deckView.loopOutSample.left };
+  const paths = {
+    direct1378: () => { arm(1); deliver("direct", [1378]); return snap(); },
+    direct689x2: () => { arm(1); deliver("direct", [689, 689]); return snap(); },
+    frame1378: () => { arm(1); deliver("frame", [1378]); return snap(); },
+    frame689x2: () => { arm(1); deliver("frame", [689, 689]); return snap(); },
+  };
+  const out = {};
+  for (const [k, fn] of Object.entries(paths)) out[k] = fn();
+  record("published-1378", { bounds, out });
+}
+
+// Next gesture after the published split: double the loop, then 100 samples.
+function afterResize(kind, parts) {
+  arm(1);
+  deliver(kind, parts);
+  const before = sample();
+  deck.pressLoopDouble("left");
+  const afterDouble = sample();
+  deliver(kind === "frame" ? "frame" : "direct", [100]);
+  return { before, afterDouble, after100: sample(), out: deck.deckView.loopOutSample.left };
+}
+record("resize-after-published", {
+  directOne: afterResize("direct", [1378]),
+  directTwo: afterResize("direct", [689, 689]),
+  frameOne: afterResize("frame", [1378]),
+  frameTwo: afterResize("frame", [689, 689]),
+});
+
+// Scheduler control: any split of the same total through the stream matches one delivery.
+{
+  const totals = [1, 511, 512, 513, 689, 1024, 1378, 1536];
+  const mismatches = [];
+  for (const total of totals) {
+    for (const cut of [1, 511, 512, Math.floor(total / 2), total - 1].filter((c) => c > 0 && c < total)) {
+      arm(1);
+      deliver("frame", [total]);
+      const one = sample();
+      arm(1);
+      deliver("frame", [cut, total - cut]);
+      const two = sample();
+      if (!near(one, two, 1e-9)) mismatches.push({ total, cut, one, two });
+    }
+  }
+  record("scheduler-control-frame-splits", { mismatches, checked: "see script loops" });
+}
+
+// Search direct coalescing vs equal split, forward, from starts near the loop.
+{
+  const hits = [];
+  const agrees = [];
+  const starts = [0, 1, 2, 512, 688, 689, 690];
+  const totals = [2, 511, 512, 689, 690, 1378];
+  for (const start of starts) {
+    for (const total of totals) {
+      const cuts = [1, Math.floor(total / 2)];
+      for (const cut of cuts) {
+        if (cut <= 0 || cut >= total) continue;
+        arm(start);
+        deliver("direct", [total]);
+        const one = sample();
+        arm(start);
+        deliver("direct", [cut, total - cut]);
+        const two = sample();
+        const row = { start, total, cut, one, two, delta: one - two };
+        if (!near(one, two, 1e-4)) hits.push(row);
+        else agrees.push({ start, total, cut });
+      }
+    }
+  }
+  hits.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  record("direct-split-search", { hitCount: hits.length, agreeCount: agrees.length, top: hits.slice(0, 8) });
+}
+
+// Direction: pitch -1 is the sign wrapLoopMotion uses. Same totals.
+{
+  arm(1, 1 / 32, -1);
+  const bounds = { in: deck.deckView.loopInSample.left, out: deck.deckView.loopOutSample.left, pitch: -1 };
+  arm(1, 1 / 32, -1); deliver("direct", [1378]); const one = sample();
+  arm(1, 1 / 32, -1); deliver("direct", [689, 689]); const two = sample();
+  arm(1, 1 / 32, -1); deliver("frame", [1378]); const frame = sample();
+  record("reverse-pitch", { bounds, directOne: one, directTwo: two, frame, differ: !near(one, two, 1e-4) });
+}
+
+// Pause: not playing, no bend. Coalesce must not move, and must not differ.
+{
+  function paused(parts) {
+    arm(1);
+    deck.togglePlay("left");
+    deliver("direct", parts);
+    return { sample: sample(), playing: deck.deckView.playing.left };
+  }
+  const one = paused([1378]);
+  const two = paused([689, 689]);
+  record("pause-negative-control", { one, two, differ: !near(one.sample, two.sample, 1e-9) });
+}
+
+// One-sample boundary around the published 689 cut.
+{
+  const rows = [];
+  for (const total of [689, 690, 1378, 1379]) {
+    for (const cut of [total - 1]) {
+      arm(1); deliver("direct", [total]); const one = sample();
+      arm(1); deliver("direct", [1, total - 1]); const head = sample();
+      arm(1); deliver("direct", [cut, total - cut]); const tail = sample();
+      arm(1); deliver("frame", [total]); const frame = sample();
+      rows.push({ total, one, head, tail, frame, directHeadDiffers: !near(one, head, 1e-4), frameAgreesWithSelf: true });
+    }
+  }
+  record("one-sample-offsets", { rows });
+}
+
+// Later half-size while playing, then one more block, compared across paths.
+{
+  function halfThen(parts, follow) {
+    arm(1);
+    deliver("direct", parts);
+    deck.pressLoopHalf("left");
+    const atHalf = sample();
+    deliver("direct", follow);
+    return { atHalf, after: sample(), out: deck.deckView.loopOutSample.left };
+  }
+  record("half-then-continue", {
+    coalesced: halfThen([1378], [100]),
+    split: halfThen([689, 689], [50, 50]),
+  });
+}
+
+// Loop off: linear motion should agree (negative control for "any split differs").
+{
+  reset();
+  deck.loadSelectedRow("left");
+  deck.deckView.position.left = 1 / 44100;
+  deck.togglePlay("left");
+  deliver("direct", [1378]);
+  const one = sample();
+  reset();
+  deck.loadSelectedRow("left");
+  deck.deckView.position.left = 1 / 44100;
+  deck.togglePlay("left");
+  deliver("direct", [689, 689]);
+  const two = sample();
+  record("no-loop-negative-control", { one, two, differ: !near(one, two, 1e-6) });
+}
+
+// Hidden stream remainder: 1378 -> two blocks (1024) and 354 held.
+{
+  arm(1);
+  const stream = createTransportStream(deck.advanceTransport);
+  stream(1378);
+  const after = sample();
+  stream(157);
+  const held = sample();
+  stream(1);
+  const fired = sample();
+  record("remainder-probe", {
+    after1378: after,
+    afterExtra157: held,
+    afterOneMore: fired,
+    heldStill: near(after, held, 1e-9),
+    nextBlockMoved: !near(held, fired, 1e-6),
+  });
+}
+
+console.log("FIXTURE", fixtureMode);
