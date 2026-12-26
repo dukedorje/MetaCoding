@@ -57,7 +57,7 @@ theorem query_correct (ops : List Op) (x : Nat) :
     query (summarize ops) x = first ops x := by
   simpa [query, summarize, first] using scan_lookup ops 0 0 0 x (by omega)
 
-private def lastLow (lo : Int) : List (Nat × Nat) → Int
+def lastLow (lo : Int) : List (Nat × Nat) → Int
   | [] => lo
   | (d, _) :: rs => lastLow (-(d : Int)) rs
 
@@ -83,7 +83,7 @@ private theorem lastLow_scan (ops : List Op) (bal lo : Int) (i : Nat)
 
 -- The first block can only hide records of the second block. Shift
 -- the retained balances by its total and the positions by its length.
-private def shift (offset floor : Int) (len : Nat) : List (Nat × Nat) → List (Nat × Nat)
+def shift (offset floor : Int) (len : Nat) : List (Nat × Nat) → List (Nat × Nat)
   | [] => []
   | (d,i) :: rs =>
     let rest := shift offset floor len rs

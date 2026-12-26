@@ -24,6 +24,11 @@ Reflect laboratory · from research/reflect
   ./lab.sh calculator '10/2+9'
   ./lab.sh benchmark
   ./lab.sh integrate
+  ./lab.sh trace -5 +1 -6 +2 -7 +3 +3 < trace.json
+  ./lab.sh synthesis
+  ./lab.sh synthesize 2 3 -4 +4 -5
+  ./lab.sh caller '0*1:'
+  ./lab.sh wave
   ./lab.sh trial < trial.json
   ./lab.sh proofs
   ./lab.sh test
@@ -58,7 +63,7 @@ if [[ "$rebuild" == 1 || ! -x "$dest/lab" || ! -s "$dest/proofs" ]]; then
 
 [[lean_lib]]
 name = "InquiryLab"
-roots = ["Balance", "Bridge", "Normal", "Certify", "Questions", "Experiment", "Meter", "Composition", "Discovery", "Runner", "Revision", "History", "Retention", "Review", "Shortage", "Routine"]
+roots = ["Balance", "Bridge", "Normal", "Certify", "Questions", "Experiment", "Meter", "Composition", "Discovery", "Runner", "Revision", "History", "Retention", "Review", "Shortage", "Routine", "Caller", "Lineage", "Synthesis"]
 
 [[lean_exe]]
 name = "reflectLab"
@@ -81,5 +86,6 @@ case "${1:-}" in
   proofs) cat "$dest/proofs" ;;
   test) python3 -I "$lab/check.py" "$dest/lab" ;;
   integrate) python3 -I "$lab/integrate.py" "$dest/lab" ;;
+  wave) python3 -I "$lab/wave.py" "$dest/lab" ;;
   *) "$dest/lab" "$@" ;;
 esac

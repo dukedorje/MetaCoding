@@ -4,6 +4,9 @@ import Review
 import Shortage
 import Routine
 import Revision
+import Caller
+import Lineage
+import Synthesis
 
 #print axioms Inquiry.choose_spec
 #print axioms Inquiry.choose_shrinks
@@ -40,3 +43,21 @@ import Revision
 #print axioms Lab.Routine.source_digit
 #print axioms Lab.Routine.certify_sound
 #print axioms Lab.Routine.except_colon
+#print axioms Lab.Lineage.survives
+#print axioms Lab.Lineage.replay_eq
+#print axioms Lab.Lineage.fold_sound
+#print axioms Lab.Lineage.lost_pairing
+#print axioms Lab.Lineage.padding
+#print axioms Lab.Synthesis.selection
+#print axioms Lab.Synthesis.lookup_correct
+#print axioms Lab.Synthesis.append_law
+#print axioms Lab.Synthesis.append_correct
+#print axioms Lab.Synthesis.split_lookup
+#print axioms Lab.Caller.events_iff
+#print axioms Lab.Caller.arithmetic_safe
+#print axioms Lab.Caller.call_boundary
+#print axioms Lab.Caller.watch_fst
+#print axioms Lab.Synthesis.grouping
+#print axioms Lab.Synthesis.fits_training
+#print axioms Lab.Synthesis.grouping_lost
+#print axioms Lab.Lineage.specialize_sound

@@ -4,6 +4,9 @@ import Retention
 import Review
 import Shortage
 import Routine
+import Caller
+import Lineage
+import Synthesis
 
 open Lab Lean
 
@@ -59,6 +62,12 @@ private def dispatch (args : List String) (stdin : String) : Except String Json 
   | ["discover"] => return toJson discoveryReport
   | ["retention"] => return History.report
   | ["routine"] => routineReport
+  | ["caller"] => Caller.report
+  | ["caller", q] => Caller.probe q
+  | "trace" :: rest => Lineage.report (← opsOf rest) (← Json.parse stdin)
+  | ["synthesis"] => return Synthesis.report
+  | "synthesize" :: split :: x :: rest =>
+    Synthesis.check (← opsOf rest) (← natArg split) (← natArg x)
   | ["calculator"] => Routine.context none
   | ["calculator", q] => Routine.context (some q)
   | "shortage" :: x :: rest => shortageReport (← opsOf rest) (← natArg x)
@@ -128,7 +137,7 @@ def main (args : List String) : IO UInt32 := do
   if args == ["benchmark"] then
     IO.println (← benchmark).compress
     return 0
-  let input ← if ["ask", "trial", "challenge", "revise", "certify"].contains (args.headD "") then
+  let input ← if ["ask", "trial", "challenge", "revise", "certify", "trace"].contains (args.headD "") then
     (← IO.getStdin).readToEnd else pure ""
   match dispatch args input with
   | .ok result => IO.println result.compress; return 0
