@@ -114,10 +114,10 @@ These read derived Parquet/JSONL artifacts under `<data_dir>/ctkr/` (see
 `METACODING_CTKR_DATA_DIR` to the **data directory**, not its `ctkr/` child.
 It is mandatory; there is no implicit corpus fallback.
 
-The current [names and guarantees](structural-analysis-terminology.md) contract
-separates implemented graph analytics from the optional
-[category-theory research track](category-theory-research.md). Preferred tools
-and compatibility aliases share inputs, outputs, and implementation:
+See [names and guarantees](structural-analysis-terminology.md) for what each
+tool computes and the [retrospective](../research/ctkr-retrospective.md)
+for its origins. Preferred tools and compatibility aliases share inputs,
+outputs and implementation.
 
 | Preferred name | Legacy alias |
 |---|---|

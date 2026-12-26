@@ -1,14 +1,9 @@
-# Category theory: inspiration and experimental track
+# Category theory in MetaCoding — historical research notes
 
-**Status: research, not a requirement for ordinary MetaCoding use.** The shipping
-foundation is symbol extraction/resolution, typed graph queries, source evidence
-and empirical verification. The structural-analysis algorithms are named for
-what they compute; see [names and guarantees](structural-analysis-terminology.md).
-
-This separation preserves the useful questions category theory suggests without
-presenting an approximation as a theorem. Begin with repeated, useful end-to-end
-workflows. Add deeper machinery only when a concrete question and a controlled
-comparison justify it.
+This document preserves the questions and proposed tests behind CTKR.
+The [retrospective](../research/ctkr-retrospective.md) explains the change
+of direction in December 2026. For current tool behavior, see
+[names and guarantees](structural-analysis-terminology.md).
 
 ## What the ideas contribute
 

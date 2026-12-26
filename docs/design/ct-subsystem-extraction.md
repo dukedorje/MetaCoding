@@ -5,8 +5,8 @@
 > are defined in [Structural analysis: names and guarantees](structural-analysis-terminology.md).
 > Profiles are lossy signatures, mappings are approximate structural alignments,
 > and mined paths are composition patterns—not verified categorical laws.
-> Category-theory extensions are an [optional research track](category-theory-research.md),
-> after repeated useful graph/search workflows, not a prerequisite for them.
+> See the [CTKR retrospective](../research/ctkr-retrospective.md) for the
+> results and the reasons we changed direction.
 
 How MetaCoding takes **one** indexed project and extracts a per-subsystem, stack-agnostic specification — roles, composition laws, interface contract, data shapes, topology, and natural-language intent — good enough that the project can be **re-implemented from scratch in a different language and a completely different stack**.
 

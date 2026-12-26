@@ -1,10 +1,8 @@
 # CT Pipeline — historical categorical research plan
 
 > **Status: historical research/design plan, superseded as a delivery roadmap.**
-> The current order is graph core → task-backed structural analysis → optional
-> CT experiments after routine full-cycle use. See [current design](ctkr.md),
-> [names and guarantees](structural-analysis-terminology.md), and
-> [the research track](category-theory-research.md). The phase labels, tool names,
+> See the [retrospective](../research/ctkr-retrospective.md) and
+> [current vision](../VISION.md). The phase labels, tool names,
 > and artifact sketches below preserve the original proposal; they are not a
 > shipped-feature checklist. Some components now exist, but their implemented
 > heuristics do not establish the mathematical guarantees originally envisioned.

@@ -5,11 +5,9 @@ owns indexing and MCP serving; this sub-project produces derived artifacts for
 structural profiles, subsystem boundaries, roles, composition patterns, motifs,
 embeddings, centrality, topology, and optional LLM labels.
 
-Start with graph queries and a real coding task. Use these analyses when they
-help the full index → inspect → change → test → re-index → verify cycle.
-Compare their findings with source/text and graph-only baselines before making
-them routine. Category theory remains an optional research track, not a required
-layer or an implied mathematical guarantee.
+This package remains available for existing workflows. The
+[retrospective](../docs/research/ctkr-retrospective.md) explains where the
+analysis helped and why MetaCoding changed direction.
 
 ## Quick start
 
@@ -87,9 +85,8 @@ provide complete per-run provenance or guarantee extraction completeness.
 `info.py` is a small template. Keep optional-heavy imports inside `run()` and
 declare extras in `pyproject.toml` so command discovery remains lightweight.
 
-## Research
+## History
 
-See [category theory: inspiration and experiments](../docs/design/category-theory-research.md)
-for the deeper questions and the evidence stronger claims would require. The
-[historical pipeline plan](../docs/design/ct-pipeline.md) preserves earlier
-proposals; it is not the current delivery order or a shipped-feature checklist.
+The [original pipeline](../docs/design/ct-pipeline.md) and
+[research notes](../docs/design/category-theory-research.md) preserve the
+ideas behind these tools.

@@ -1,25 +1,15 @@
 # MetaCoding
 
-*A local-first code-graph for AI coding agents. The structure was always there — this just listens for it.*
+MetaCoding builds a local code graph for developers and AI coding agents.
+Find who calls a function, which classes implement an interface, or how a
+request reaches the database. Follow the connections back to the source
+before making a change.
 
-Underneath every codebase there's a graph no editor ever shows you: the
-wiring between symbols, what calls what, what implements what, what
-depends on what. The source files are the surface; the graph is the
-thing. MetaCoding walks a project, builds that graph on disk, and
-serves it back to an agent through MCP so it can ask the questions
-that actually move work forward:
+Our [vision](docs/VISION.md) starts with the next question. **What would
+those callers notice if we replaced this implementation?**
 
-> who calls this? what implements `IFoo`? trace this controller all the way down to the database.
+## How it works
 
-## Most tools listen for words
-
-Vector RAG chunks source files into 1000-character windows and tosses
-them at an index. That works when you can name what you're after. It
-falls over the moment the question crosses an edge the type system
-already knows — interface implementers, call graphs, dependency
-injection — because those edges live in the wiring, not in the words.
-
-MetaCoding's bet is that the wiring deserves first-class storage.
 Five complementary lanes feed one embedded graph store:
 
 | Lane | Purpose |
@@ -34,12 +24,9 @@ All five write into a single [ladybugdb](https://github.com/ladybugdb/ladybugdb)
 graph (the maintained Kùzu fork) plus a SQLite FTS5 sidecar. One process,
 two files on disk, no servers.
 
-The graph is exposed over **MCP** as a small typed surface
-(`graph_neighbors`, `graph_implementers`, `graph_callers`, `graph_diff`,
-`code_search`, plus live `lsp_hover` / `lsp_diagnostics`, and the
-`ctkr.*` structural-analysis tools — see
-[mcp-surface.md](docs/design/mcp-surface.md)). The agent composes — it
-doesn't author Cypher. Call `describe_api` to discover the live list.
+Agents can query the graph and search source through MCP. Start with
+`graph_callers`, `graph_implementers`, `graph_neighbors` and `code_search`.
+Call `describe_api` for the live list or see the [tool reference](docs/design/mcp-surface.md).
 
 ## Status
 
@@ -58,42 +45,13 @@ gauntlet:
   auto-detect.
 - `metacoding export` dumps the graph to JSONL for downstream analysis.
 
-## Structural analysis — the next useful layer
+## Discovering what a change must preserve
 
-Start with the graph core: **index → inspect → change → test → re-index →
-verify**. Make that cycle useful in routine coding before adding more analysis.
-
-The optional [`ctkr/`](ctkr/) Python project adds structural profiles,
-similar-role retrieval, subsystem boundaries, approximate structural alignment,
-and composition patterns. Motifs, embeddings, centrality, topological signatures,
-and LLM labels provide further ways to explore a corpus. These are candidate
-findings to inspect against source evidence, not proofs of design intent.
-
-- Profile equality is equality of a finite feature vector, not an exact graph
-  automorphism orbit or proof of an identical role.
-- Partial mappings and edge-preservation scores do not establish categorical
-  or behavioral equivalence. Review ambiguous assignments and missing edges.
-- Derived artifacts can be absent or stale. Check index health and artifact
-  freshness before interpreting a result; an empty result is not proof of absence.
-
-Keep additions task-driven. Compare a real task with source/text tools, the graph
-core, and the added analysis on the same data and budget. Record useful findings,
-false matches, missed cases, effort, and verified outcomes. No general performance
-improvement is claimed from structural similarity alone.
-
-Category theory remains **inspiration and experimental research**, to revisit
-when routine full-cycle use exposes a need that simpler graph methods do not
-meet. It is not a prerequisite for useful graph tooling. See the
-[current design](docs/design/ctkr.md),
-[names and compatibility contract](docs/design/structural-analysis-terminology.md),
-and [research track](docs/design/category-theory-research.md).
-The `ctkr` namespace, old commands/tools, artifact names, and schema identifiers
-remain compatible; there is no data migration.
-
-[Can two implementations stand in for each other?](docs/design/interpretations.md)
-The offline study searches 24 possible folds, finds a counterexample and checks
-one generated expression in Lean. The [decision brief](docs/briefs/interpretations.md)
-explains what evidence a source rewrite would still need.
+Two implementations can store the same value and disagree about whether
+a write succeeded. Our [offline experiments](docs/spikes/conditional-theories/finding.md)
+use examples to find such differences, search for rules that explain them
+and check those rules in Lean. The [proposed design](docs/design/interpretations.md)
+explains which claims still need evidence from the running program.
 
 ## Install
 
@@ -272,8 +230,9 @@ Design docs are the prose source of truth:
   compatibility notes.
 - [docs/design/build-plan.md](docs/design/build-plan.md) — MVP order
   of operations and what each phase ships.
-- [docs/design/ctkr.md](docs/design/ctkr.md) — structural analysis,
-  current limits, compatibility, and task-based validation.
+- [CTKR retrospective](docs/research/ctkr-retrospective.md) — what we learned
+  from comparing code structure. The [structural analysis reference](docs/design/ctkr.md)
+  and [batch commands](ctkr/README.md) remain available.
 
 ## Stack
 

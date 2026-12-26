@@ -6,23 +6,9 @@ and cross-repo correspondences, then inspect the source evidence. It does not
 prove that two programs have the same meaning or behavior.
 
 The `ctkr` package, MCP namespace, artifact filenames, and schema identifiers
-remain compatible. CTKR's category-theory origins remain a research direction,
-not a guarantee attached to current results.
-
-## Delivery order
-
-1. **Graph core.** Index a real project, find relevant symbols and dependencies,
-   make a change, run its checks, re-index, and inspect the result. Make this
-   full cycle reliable in routine use before expanding the analysis stack.
-2. **Task-backed structural analysis.** Add the smallest analysis that helps an
-   observed task: similar-role retrieval, a subsystem boundary, or an approximate
-   structural alignment. Return source locations, coverage, and uncertainty.
-3. **Experimental category theory.** Explore stronger constructions only after
-   repeated full-cycle use shows where simpler graph methods fall short. Compare
-   each experiment with the graph-only and existing structural-analysis baselines.
-
-This order is a product priority, not a claim that no advanced code exists.
-Several offline analyses and research prototypes are already implemented.
+remain compatible. This page documents the existing tools. See the
+[retrospective](../research/ctkr-retrospective.md) for the results of this
+research and the [vision](../VISION.md) for current priorities.
 
 ## Available building blocks
 
@@ -95,8 +81,7 @@ For each candidate feature, keep a small reproducible task record:
 4. Complete the change/test/re-index cycle and check whether the analysis helped
    a decision. Repeat across tasks before broadening the default surface.
 
-No general performance improvement is claimed here. Experimental CT must earn
-its place against these simpler baselines, not merely offer richer terminology.
+The value of an analysis depends on the task and the quality of the index.
 
 ## Compatibility vocabulary
 
@@ -120,14 +105,8 @@ a data migration.
 
 ## Research preserved
 
-See [category theory: inspiration and experimental track](category-theory-research.md)
-for the current research boundaries and promotion requirements.
-
-The long-term question remains useful: can relational structure reveal roles
-and patterns that names hide? Category theory is one source of models for that
-question. A typed graph can generate a free category with paths as morphisms
-and empty paths as identities; the stored graph alone is not a proof that these
-paths model execution or meaning.
+The [research notes](category-theory-research.md) explain the historical
+terminology and the limits of the original approach.
 
 The following documents preserve the theory, design history, and experiments.
 Read their categorical terms as research proposals unless a specific

@@ -5,8 +5,8 @@
 > are defined in [Structural analysis: names and guarantees](structural-analysis-terminology.md).
 > Profiles are lossy signatures, mappings are approximate structural alignments,
 > and mined paths are composition patterns—not verified categorical laws.
-> Category-theory extensions are an [optional research track](category-theory-research.md),
-> after repeated useful graph/search workflows, not a prerequisite for them.
+> See the [CTKR retrospective](../research/ctkr-retrospective.md) for the
+> results and the reasons we changed direction.
 
 > **Companion docs.** This extends [`ctkr.md`](./ctkr.md) (theoretics) and
 > [`ct-pipeline.md`](./ct-pipeline.md) (the phase ladder) to a second

@@ -2,8 +2,8 @@
 
 MetaCoding's useful foundation is resolved symbols, typed relationships, source
 locations, text search and graph queries. Structural analysis adds clustering,
-pattern mining and approximate mappings. Category theory is an inspiration and
-an experimental track, not an implied guarantee of these algorithms.
+pattern mining and approximate mappings. The [retrospective](../research/ctkr-retrospective.md)
+explains the origins of these tools.
 
 ## Preferred vocabulary
 
@@ -80,6 +80,5 @@ Measure useful findings, missed cases, false suggestions and total task effort.
 Keep uncertainty and coverage visible. Feature tests establish implementation
 behavior; they do not by themselves establish user value.
 
-Category-theory experiments stay optional and must not become a prerequisite
-for this workflow. See [the research track](category-theory-research.md) for the
-mathematical inspiration and the obligations stronger claims would require.
+See the [historical research notes](category-theory-research.md) for the
+mathematics behind the earlier terminology.
