@@ -8,7 +8,7 @@ verdict: no-go
 version-pinned: homoiconic host/out/run --interp=0 (binary present, build provenance not checked); host policy.py frozen
 ---
 
-# Spike: a data policy does not improve its own experiment
+# When is a better probe order worth learning?
 
 ## Claim Tested
 
@@ -18,9 +18,9 @@ The measured claim is narrower than that sentence. Policy data is only a permuta
 
 ## Minimal Test
 
-Start from `[1,2,4,8,16,32,64,128]`. On the 23 published training masks, generation `g` keeps the first `g` probes and counts how often each later probe meets a mask the prefix missed. Every match counts, including matches after the first hit. The host moves the highest count to slot `g`. Ties keep the earlier position. The judge charges the number of probes tried through the first hit, or 8 when none hit. Malformed permutations are rejected.
+Start from `[1,2,4,8,16,32,64,128]`. On the 23 published training masks, generation `g` keeps the first `g` probes and counts how often each later probe meets a mask the prefix missed. Every match counts, including matches after the first hit. The host moves the highest count to slot `g`. Ties keep the earlier position. The judge charges the number of probes tried through the first hit, or 8 when none hit. The independent evaluator checks exact integer permutations. The frozen host alone accepts booleans and floats that compare equal to integers.
 
-`repro-command.sh` reruns `policy.py`, writes `orders.json` and `results.json` only in fresh scratch, compares the orders to the freeze, and checks rejection plus a rebuild of generation 2. It does not open a holdout. `judge.py holdout.json` is the hook for a later reader. The holdout commitment recorded here is `f4093879972499bac6362b9e252089f3b90fc9909e39167dac62009a9bb14c09`. This run did not read those cases.
+`repro-command.sh` reruns `policy.py`, writes `orders.json` and `results.json` only in fresh scratch, compares the orders to the freeze, and checks rejection plus a rebuild of generation 2. It does not open a holdout. `judge.py holdout.json` was the initial hook. See the independent evaluator below for the actual scored run. The holdout commitment recorded here is `f4093879972499bac6362b9e252089f3b90fc9909e39167dac62009a9bb14c09`. This run did not read those cases.
 
 `examples/code.hom` at homoiconic `3122521938cc8c953b0915eb0a52740af8a836f3` is the three-line quote/interpret program whose SHA-256 is `a045b05eed113890b517cff860942e2a351bec6d23a07f1df224a584dd7dae47`. This follow-up does run a quoted promoter. No Lean process was started. The judge and the training masks stay in the Python host. The choice of which probe moves is a Reflect term.
 
@@ -73,14 +73,42 @@ The first two lists are generations 1 and 2 of the frozen file. `[1, 2, 4]` is a
 
 The quoted chooser reproduces the frozen lineage. It does not change the training charges 104, 78, 63, and it was not shown the holdout. Generation 1 still loses to reverse and to static promotion on the training split. No improvement claim is added.
 
-## Verdict: no-go
+## Independent score after freezing the orders
 
-A fixed host can rewrite a probe permutation so that, on the masks it counted, the second order costs 63 instead of 104 and matches an enumerated training optimum. That is not a program improving its own choice of experiment. The chooser stayed outside the data, the first rewrite lost to reverse and to a no-recompute promotion, and the gain is untested on the committed holdout. No improvement claim is made.
+The [independent evaluator](independent/finding.md) pinned both the host
+and the three orders at `4a9d319` and checked the previously committed
+digest. The 28 withheld cases were chosen by a separate reader to illustrate
+recalculating coverage. They were unseen by the order builder. The later
+Reflect port reproduced existing choices. It was never a second blind trial.
 
-## Why the Hypothesis Is Wrong
+| Probe attempts | Initial | First | Second | Reversed | Static |
+|---|---:|---:|---:|---:|---:|
+| Training | 104 | 78 | 63 | 75 | 75 |
+| Withheld | 85 | 71 | 57 | 63 | 67 |
+| All 256 masks once | 510 | 510 | 510 | 510 | 510 |
 
-Moving the chooser into a quoted function does not make the permutation the agent. The function still receives counts from a host that saw the training masks, and a different count list promotes 16 instead of 64. The same orders still fail the narrow bar: charges fall on the training split, generation 1 does not beat reverse or static, and the holdout was not read. A gain that needs that host, that slice, and an unseen split is not yet an improvement of the experiment.
+The narrow criterion passes. The second successor beats both controls on
+both designed splits. The first successor loses to both. The independent
+ledger counts prefix checks omitted by the host’s 275-test subtotal.
+The proposal used 298 tests and verifying the three training runs used
+245. Adding 57 for one deployment brings the total to 600 against 85,
+even before metering interpreter work or the optional exhaustive audit.
 
-## Recommended Replan
+## Verdict
 
-After `orders.json` is frozen, run `python3 judge.py` on the committed holdout and publish those three charges next to 104, 78, and 63. Keep the original order in the file. If the second order fails to beat reverse and static on that split, or the charges stop falling, leave the training optimum as a counterexample to transfer. The Reflect promoter now matches that frozen file. It does not replace the holdout reading. The host runner's provenance was not checked, and this run did not meter kernel fuel.
+**No-go for net or general self-improvement.** Keep the original order
+as a fallback. The probe order improves for this distribution. The
+selection rule does not rewrite itself. Even if the same savings
+repeat, this lower bound on development effort only pays off on the
+twentieth batch. They vanish on the uniform control. A test of an
+adaptive rule needs a new distribution and a new blinded evaluation.
+
+## Reproduce each part
+
+From this directory run `sh repro-command.sh` for host training and
+`sh independent/repro-command.sh` for independent scoring. To run
+the quoted chooser, use `sh reflect/repro-command.sh` with a trusted
+homoiconic checkout and existing `host/out/run` binary. Set
+`HOMOICONIC` to override the sibling location. The port checks the
+encoded choices and counts. It does not verify the host binary or
+measure its actual fuel consumption.

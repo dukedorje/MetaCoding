@@ -5,6 +5,7 @@ The binary is the sibling homoiconic host runner. Its build provenance is
 not checked. This file does not read a holdout.
 """
 import hashlib
+import os
 import json
 import re
 import subprocess
@@ -20,7 +21,7 @@ BUDGET = "5000000"
 
 HERE = Path(__file__).resolve().parent
 SPIKE = HERE.parent
-RUN = SPIKE.parents[2].parent / "homoiconic" / "host" / "out" / "run"
+RUN = Path(os.environ.get("HOMOICONIC", SPIKE.parents[2].parent / "homoiconic")).resolve() / "host" / "out" / "run"
 HOM = HERE / "promote.hom"
 
 
