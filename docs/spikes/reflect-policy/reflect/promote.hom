@@ -1,0 +1,109 @@
+; Quoted probe promoter. The host supplies count lists only.
+; This program chooses the earliest maximum, splices that choice into a
+; one-argument successor, and interprets the successor for the next generation.
+; Ties keep the earlier index: `less` updates only when the new count is greater.
+; A second walker updates on a tie and is a negative control, not the policy.
+
+def splice prefix tail counts =
+  let chooser = quote (fn prefix -> fn tail -> fn counts ->
+    def drop n xs =
+      case n
+        0 -> xs
+        m + 1 -> case xs
+          [_, ...t] -> drop m t
+    def at n xs =
+      case xs
+        [h, ...t] -> case n
+          0 -> h
+          m + 1 -> at m t
+    def dropAt xs i =
+      case i
+        0 -> case xs
+          [_, ...t] -> t
+        m + 1 -> case xs
+          [h, ...t] -> [h, ...dropAt t m]
+    def append xs ys =
+      case xs
+        [] -> ys
+        [h, ...t] -> [h, ...append t ys]
+    def walk i bestScore bestIndex ps cs =
+      case ps
+        [] -> bestIndex
+        [_, ...pt] -> case cs
+          [c, ...ct] -> case less bestScore c
+            0 -> walk (add i 1) bestScore bestIndex pt ct
+            _ -> walk (add i 1) c i pt ct
+    def walkLast i bestScore bestIndex ps cs =
+      case ps
+        [] -> bestIndex
+        [_, ...pt] -> case cs
+          [c, ...ct] -> case less c bestScore
+            0 -> walkLast (add i 1) c i pt ct
+            _ -> walkLast (add i 1) bestScore bestIndex pt ct
+    def promote pfx tl cs mode =
+      case cs
+        [c0, ...restc] ->
+          let i = case mode
+            0 -> walk 1 c0 0 (drop 1 tl) restc
+            _ -> walkLast 1 c0 0 (drop 1 tl) restc
+          append pfx [at i tl, ...dropAt tl i]
+    promote prefix tail counts 0)
+  ; [0, f, a] applies, [2, d] is the data d. Both splices sit outside the quote.
+  [0, [0, [0, chooser, [2, prefix]], [2, tail]], [2, counts]]
+
+def payload outcome =
+  case outcome
+    [_, inner] -> case inner
+      [_, order] -> order
+
+def run prefix tail counts = payload (interpret (splice prefix tail counts))
+
+def at0 xs =
+  case xs
+    [h, ..._] -> h
+
+def rest xs =
+  case xs
+    [_, ...t] -> t
+
+let start = [1, 2, 4, 8, 16, 32, 64, 128]
+let counts0 = [1, 1, 5, 5, 8, 9, 10, 4]
+let order1 = run [] start counts0
+let counts1 = [1, 1, 3, 2, 6, 3, 2]
+let order2 = run [at0 order1] (rest order1) counts1
+let tie = run [] [1, 2, 4] [3, 3, 3]
+let moved = run [] [1, 2, 4] [1, 9, 1]
+let tieLast = payload (interpret [0, [0, [0, quote (fn prefix -> fn tail -> fn counts ->
+    def drop n xs =
+      case n
+        0 -> xs
+        m + 1 -> case xs
+          [_, ...t] -> drop m t
+    def at n xs =
+      case xs
+        [h, ...t] -> case n
+          0 -> h
+          m + 1 -> at m t
+    def dropAt xs i =
+      case i
+        0 -> case xs
+          [_, ...t] -> t
+        m + 1 -> case xs
+          [h, ...t] -> [h, ...dropAt t m]
+    def append xs ys =
+      case xs
+        [] -> ys
+        [h, ...t] -> [h, ...append t ys]
+    def walkLast i bestScore bestIndex ps cs =
+      case ps
+        [] -> bestIndex
+        [_, ...pt] -> case cs
+          [c, ...ct] -> case less c bestScore
+            0 -> walkLast (add i 1) c i pt ct
+            _ -> walkLast (add i 1) bestScore bestIndex pt ct
+    case counts
+      [c0, ...restc] ->
+        let i = walkLast 1 c0 0 (drop 1 tail) restc
+        append prefix [at i tail, ...dropAt tail i]), [2, []]], [2, [1, 2, 4]]], [2, [3, 3, 3]]])
+let counterfactual = run [] start [1, 1, 3, 2, 6, 3, 0, 2]
+[order1, order2, tie, moved, tieLast, counterfactual]

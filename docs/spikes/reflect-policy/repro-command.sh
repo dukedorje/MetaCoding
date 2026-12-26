@@ -23,3 +23,4 @@ assert report["mutations"][3]["rejected"] is False
 assert report["mutations"][4]["matches"] is True
 print("replay-ok", orders)
 PY
+python3 -I "$root/reflect/check.py"

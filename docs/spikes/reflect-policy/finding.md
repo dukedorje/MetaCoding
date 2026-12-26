@@ -5,7 +5,7 @@ source_synthesis: null
 run_at: 2026-12-26
 time_spent_min: 11
 verdict: no-go
-version-pinned: homoiconic@3122521938cc8c953b0915eb0a52740af8a836f3 (quoted, not executed); host policy.py
+version-pinned: homoiconic host/out/run --interp=0 (binary present, build provenance not checked); host policy.py frozen
 ---
 
 # Spike: a data policy does not improve its own experiment
@@ -22,7 +22,7 @@ Start from `[1,2,4,8,16,32,64,128]`. On the 23 published training masks, generat
 
 `repro-command.sh` reruns `policy.py`, writes `orders.json` and `results.json` only in fresh scratch, compares the orders to the freeze, and checks rejection plus a rebuild of generation 2. It does not open a holdout. `judge.py holdout.json` is the hook for a later reader. The holdout commitment recorded here is `f4093879972499bac6362b9e252089f3b90fc9909e39167dac62009a9bb14c09`. This run did not read those cases.
 
-`examples/code.hom` at the pinned homoiconic commit is the three-line quote/interpret program whose SHA-256 is `a045b05eed113890b517cff860942e2a351bec6d23a07f1df224a584dd7dae47`. It was not interpreted. No Lean process was started. The executable policy is this Python host, labelled as a surrogate for a Reflect term.
+`examples/code.hom` at homoiconic `3122521938cc8c953b0915eb0a52740af8a836f3` is the three-line quote/interpret program whose SHA-256 is `a045b05eed113890b517cff860942e2a351bec6d23a07f1df224a584dd7dae47`. This follow-up does run a quoted promoter. No Lean process was started. The judge and the training masks stay in the Python host. The choice of which probe moves is a Reflect term.
 
 ## Evidence
 
@@ -57,9 +57,21 @@ Counterexamples and limits:
 - Counting only the judge's first hit, instead of every match, ranks the probes differently from the two-highest static rule (`first_hit_only_differs` is true). The revision rule is part of the result.
 - Charging until the second hit, a different meter, still orders the three charges 160, 154, 149. The gaps shrink. The goal was not held fixed under that meter.
 - The cache charge 30 is below every permutation, including the training optimum 63. Memorizing the mask is not a legal policy, and it would not transfer to an unseen mask with a new bit pattern.
-- The permutation does not contain the revision rule, the judge, or the training list. The host changed the data. The data did not choose the next experiment.
+- The permutation does not contain the revision rule, the judge, or the training list. A later Reflect run, below, does contain the revision rule as a quoted function. The permutation alone still does not choose.
 - Prerequisites still bound the reading. `8335c4e` equates priced-runner state, not a search gain. `c660a3d` keeps the meter outside the successor. `f7158f5` checks one pooling law, not a general advantage. `e621cca` found no decision gain on four already-correct cases. This spike does not reopen those claims.
 - Holdout utility is unmeasured. The narrow bar was strictly decreasing charges that beat reverse and static on both splits. One split is missing, so that bar is not met.
+
+## Reflect execution
+
+`reflect/promote.hom` quotes a three-argument chooser. The host does not pick the index. It only supplies the coverage lists already implied by the published masks: generation 0 is `[1,1,5,5,8,9,10,4]` over 23 masks, and generation 1 is `[1,1,3,2,6,3,2]` over the 13 masks that miss bit 64. The program splices the retained prefix and the remaining probes in as data (`[2, d]`) outside the quotation, interprets that code, unwraps `[0, [1, order]]`, and interprets a second successor built from the first order. `reflect/check.py` recomputes those counts, refuses a drifted literal, and compares the runner's list with `orders.json`.
+
+One run of `host/out/run --interp=0 reflect/promote.hom 5000000` printed:
+
+`[[64, 1, 2, 4, 8, 16, 32, 128], [64, 16, 1, 2, 4, 8, 32, 128], [1, 2, 4], [2, 1, 4], [4, 1, 2], [16, 1, 2, 4, 8, 32, 64, 128]]`
+
+The first two lists are generations 1 and 2 of the frozen file. `[1, 2, 4]` is an all-tie input and keeps the earliest probe. `[2, 1, 4]` moves a strictly later maximum. `[4, 1, 2]` is the same tie under a walker that treats equality as a reason to move, so the stable rule is doing the work. `[16, 1, 2, 4, 8, 32, 64, 128]` is the generation-0 choice on the 13 masks that do not meet bit 64 (`[1,1,3,2,6,3,0,2]`). SHA-256 of `promote.hom` for that run was `1961ab4f75db4ae880991bdb595fa932ee90cb94bf0edf12ae20588c3c89f045`. Process wall time was about 0.03 s. The runner did not report fuel used. The budget 5000000 is a ceiling, not a measured kernel charge. Candidate examinations visible in the source are the tail lengths 8 and 7. That is not a separate meter.
+
+The quoted chooser reproduces the frozen lineage. It does not change the training charges 104, 78, 63, and it was not shown the holdout. Generation 1 still loses to reverse and to static promotion on the training split. No improvement claim is added.
 
 ## Verdict: no-go
 
@@ -67,8 +79,8 @@ A fixed host can rewrite a probe permutation so that, on the masks it counted, t
 
 ## Why the Hypothesis Is Wrong
 
-The hypothesis treats the policy data as the agent of the revision. In this protocol the data is a permutation and the agent is the host. Changing only the permutation cannot move the judge, and running the same host on a smaller training slice emits a different permutation. A gain that needs the host, the training slice, and an unseen split it has not faced is not yet an improvement of the experiment.
+Moving the chooser into a quoted function does not make the permutation the agent. The function still receives counts from a host that saw the training masks, and a different count list promotes 16 instead of 64. The same orders still fail the narrow bar: charges fall on the training split, generation 1 does not beat reverse or static, and the holdout was not read. A gain that needs that host, that slice, and an unseen split is not yet an improvement of the experiment.
 
 ## Recommended Replan
 
-After `orders.json` is frozen, run `python3 judge.py` on the committed holdout and publish those three charges next to 104, 78, and 63. Keep the original order in the file. If the second order fails to beat reverse and static on that split, or the charges stop falling, leave the training optimum as a counterexample to transfer. Do not move the revision rule into a Reflect term unless a later brief asks for that interpreter run.
+After `orders.json` is frozen, run `python3 judge.py` on the committed holdout and publish those three charges next to 104, 78, and 63. Keep the original order in the file. If the second order fails to beat reverse and static on that split, or the charges stop falling, leave the training optimum as a counterexample to transfer. The Reflect promoter now matches that frozen file. It does not replace the holdout reading. The host runner's provenance was not checked, and this run did not meter kernel fuel.
