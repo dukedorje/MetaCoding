@@ -1,0 +1,128 @@
+{
+  "orders": [
+    [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64,
+      128
+    ],
+    [
+      64,
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      128
+    ],
+    [
+      64,
+      16,
+      1,
+      2,
+      4,
+      8,
+      32,
+      128
+    ]
+  ],
+  "training_cost": {
+    "frozen": 104,
+    "successor": 78,
+    "second": 63,
+    "reversed": 75,
+    "static_two": 75,
+    "cache": 30
+  },
+  "static_two": [
+    64,
+    32,
+    1,
+    2,
+    4,
+    8,
+    16,
+    128
+  ],
+  "reversed": [
+    128,
+    64,
+    32,
+    16,
+    8,
+    4,
+    2,
+    1
+  ],
+  "match_tests_total": 275,
+  "eligible": [
+    23,
+    13
+  ],
+  "optimal_training_cost": 63,
+  "optima": 720,
+  "second_is_optimal": true,
+  "counterfactual_successor": [
+    16,
+    1,
+    2,
+    4,
+    8,
+    32,
+    64,
+    128
+  ],
+  "first_hit_only_differs": true,
+  "two_hit_meter": {
+    "frozen": 160,
+    "successor": 154,
+    "second": 149
+  },
+  "train_strictly_decreasing": true,
+  "train_beats_reverse_and_static": true,
+  "mutations": [
+    {
+      "label": "duplicate",
+      "rejected": true,
+      "reason": "not a permutation of the probe set"
+    },
+    {
+      "label": "short",
+      "rejected": true,
+      "reason": "length"
+    },
+    {
+      "label": "foreign-bit",
+      "rejected": true,
+      "reason": "not a permutation of the probe set"
+    },
+    {
+      "label": "start",
+      "rejected": false
+    },
+    {
+      "label": "rebuild-g2",
+      "matches": true
+    },
+    {
+      "label": "drop-mask-0-changes-measured-cost",
+      "frozen_full": 104,
+      "frozen_without_0": 96,
+      "same_policy": true
+    }
+  ],
+  "seconds": {
+    "accept_start_s": 1.250067725777626e-06,
+    "propose_g1_s": 1.9625062122941017e-05,
+    "propose_g2_s": 1.2082979083061218e-05,
+    "check_lineage_s": 3.220885992050171e-05,
+    "check_controls_s": 4.391605034470558e-05,
+    "enumerate_s": 0.41903308406472206,
+    "wall_through_enumeration_s": 0.4191465829499066
+  }
+}
