@@ -121,9 +121,10 @@ if run(SEQ[8], readers) != PRED[8] or run(SEQ[9], readers) != PRED[9]:
 else:
     print("N3 ok: recorded stress answers equal C-while-playing clears cueHold")
 raw = Path("responses.txt").read_text()
-arms = [re.findall(r"(?m)^\d+ ([01?]{5}/[01?]{5})$", text)
+arms = [re.findall(r"(?m)^(\d+) ([01?]{5}/[01?]{5})$", text)
         for text in raw.split("\nA\n")[1].split("\nB\n")]
-if arms != [PRED, PRED] or len(PRED) != len(SEQ) or len(SEQ) != 10:
+numbered = [(str(i), pred) for i, pred in enumerate(PRED,1)]
+if arms != [numbered, numbered] or len(PRED) != len(SEQ) or len(SEQ) != 10:
     raise SystemExit("recorded arms differ from reported predictions")
 print("matched both frozen records against the scored strings")
 

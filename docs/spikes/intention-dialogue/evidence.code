@@ -249,6 +249,10 @@ function run() {
     release.assignment,
   );
 
+  for (const branch of [release, refuse, third]) {
+    check("applied-" + branch.lastAnswer, branch.dispatched === true &&
+      branch.agents.port.assignment === branch.assignment, branch.agents.port.assignment);
+  }
   const collapsedA = applySpecificCollapsed(world, "someone-must-release");
   const collapsedB = applySpecificCollapsed(world, "refuse-after-ship");
   check(

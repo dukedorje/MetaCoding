@@ -68,9 +68,9 @@ blob = "\n".join(
 )
 for banned in ("/Users/", "http://", "https://", "MetaCoding", "Duke"):
     expect(banned not in blob, "packet has no %s" % banned)
-expect("## Dissent" in entry and "CHECK " not in baseline, "dissent is only in the entry")
+expect("## Dissent" in entry and "## Dissent" not in baseline and "CHECK " not in baseline, "dissent is only in the entry")
 expect("Failed alternative" in entry and "Failed alternative" not in baseline, "failed alternative is only in the entry")
-expect("C0" in corrections and "C1" in corrections and "Do not remove" in corrections, "correction history keeps the withdrawn claim")
+expect("## C0 — withdrawn" in corrections and "Claim: any two writes that share a rank" in corrections and "## C1 — current" in corrections and "Do not remove" in corrections, "correction history keeps the withdrawn claim")
 expect((bundles / "SEPARATION.txt").is_file(), "separation note exists beside the packets")
 for sub in ("common", "baseline", "entry"):
     expect(not (bundles / sub / "SEPARATION.txt").exists(), "separation note is outside " + sub)

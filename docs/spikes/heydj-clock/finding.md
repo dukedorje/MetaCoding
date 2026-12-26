@@ -84,7 +84,7 @@ Merging the underlying update is not behavior-preserving for a direct caller on 
 
 The TypeScript UI path found in this tree is `ProLayout`: `onMount` builds `createTransportStream(advanceTransport)` and feeds it `requestAnimationFrame` deltas. Specs call `advanceTransport` directly. This run did not execute that frame callback, so it does not show what a performer would see. The missing bridge to native behavior is an observation of that mounted callback (or of the native process the model was compared with), not another direct call.
 
-The shipped 122 BPM row does not reproduce the split. The December table depends on the 120 BPM fixture, not on the rows file in the tree.
+The shipped 122 BPM row does not reproduce the fixed 1378 vs 689+689 split, but does split at its own period. The December table depends on the 120 BPM fixture, not on the rows file in the tree.
 
 ## Why the Hypothesis Is Wrong
 

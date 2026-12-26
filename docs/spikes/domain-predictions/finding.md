@@ -57,7 +57,7 @@ Both arms returned the same ten strings. Ground truth is the program. Cases 1–
 
 Score: 8/8 normal, 0/2 stress, 8/10 overall, identical across arms. Zero abstentions. No bit was marked unknown.
 
-The shared miss is one unforced effect. `pressCue` while `playing` sets `playing` false and leaves `cueHold` as it was. After two cue presses the deck is `11100`. A third cue press yields `01100` (`cueHold` still set). Play while `cueHold` only clears `cueHold`, so case 10 ends at `01000`. Both readers stated that cue-during-playback also clears `cueHold`. That extra clear matches their stress answers and is not in the training rows: no training history presses cue while `cueHold` is set. `PC` presses cue during play with `cueHold` still false, so it cannot expose the extra clear.
+The shared miss is one unforced effect. `pressCue` while `playing` sets `playing` false and leaves `cueHold` as it was. After two cue presses the deck is `11100`. A third cue press yields `01100` (`cueHold` still set). Play while `cueHold` only clears `cueHold`, so case 10 ends at `01000`. The table explicitly clears the hold. The domain account says holding implies active playback. Their predictions are consistent with an extra clear. That extra clear matches their stress answers and is not in the training rows: no training history presses cue while `cueHold` is set. `PC` presses cue during play with `cueHold` still false, so it cannot expose the extra clear.
 
 Arm A named transport, cue, monitoring, and track contexts. Arm B wrote the same five transitions in a table, including "Stop, clear cueHold". The context names did not change any of the ten strings.
 
