@@ -3,13 +3,13 @@
 -- Batch maximum is the right fold of `observe`. Streaming is the left fold.
 -- Sentinel ℕ (0 = empty, suc n = rank n) is equivalent, so univalence transports.
 -- Collapsing empty to 0 with `max` from 0 identifies [] with [0].
-from std.Equiv use Iso, iso_to_equiv
+from std.Equiv use Iso, iso_to_equiv, ◌≃◌
 from std.List use List, foldl, [], ◌∷◌
 from std.Logic use Ne-symm
 from std.Nat use ℕ, max, max_comm, suc, suc-ne-zero, zero
 from std.Option use Option, none, none-ne-some, some
-from std.Path use ap, refl, sym, transport, ◌∙◌, ◌≡◌
-from std.Univalence use ua
+from std.Path use PathP, ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
+from std.Univalence use ua, ua-glue_op₂, ua-glue_path
 
 -- max is an abbrev, so the zero-ended cases compute.
 pub max_assoc : (a b c : ℕ) → max (max a b) c ≡ max a (max b c)
@@ -70,6 +70,17 @@ sample-stream = refl
 pub sample-batch : batch [ suc zero, zero, suc (suc zero) ] ≡ some (suc (suc zero))
 sample-batch = refl
 
+-- `max_assoc` above is used to prove `join_assoc`. Carrying `join_assoc` back to ℕ
+-- therefore reuses that proof. It is not a new theorem about `max`. The right unit
+-- does not: `join-none_right` is `refl` by the clauses of `join`, and `max-zero` from
+-- the library is never called.
+pub record OpLaws (X : Type 0) (op : X → X → X) (u : X) : Type 0 where
+  pub unit-r : (x : X) → op x u ≡ x
+  pub assoc : (x y z : X) → op (op x y) z ≡ op x (op y z)
+
+pub join-laws : OpLaws (Option ℕ) join none
+join-laws = record { unit-r = join-none_right; assoc = join_assoc }
+
 -- Sentinel encoding: 0 is empty, suc n is rank n. This one does not collapse.
 abbrev pub to-sent : Option ℕ → ℕ
 to-sent none = zero
@@ -102,6 +113,52 @@ transport-rank2 = refl
 pub transport-back : transport (sym (ua (iso_to_equiv sent-iso))) (suc zero) ≡ some zero
 unfolding transport
 transport-back = refl
+
+-- `to-sent` sends `join` to `max`. Each clause is `refl`: `max zero n` and
+-- `max (suc a) zero` compute, and `max (suc a) (suc b)` is `suc (max a b)`.
+pub to-sent-join : (o p : Option ℕ) → to-sent (join o p) ≡ max (to-sent o) (to-sent p)
+to-sent-join none p = refl
+to-sent-join (some a) none = refl
+to-sent-join (some a) (some b) = refl
+
+abbrev pub sent-equiv : Option ℕ ≃ ℕ
+sent-equiv = iso_to_equiv sent-iso
+
+-- Dependent path of the two operations. The proof term is the homomorphism, not `max`'s laws.
+abbrev pub op-path : PathP (λ i. ua sent-equiv i → ua sent-equiv i → ua sent-equiv i) join max
+op-path = ua-glue_op₂ sent-equiv to-sent-join
+
+abbrev pub unit-path : PathP (λ i. ua sent-equiv i) none zero
+unit-path = ua-glue_path sent-equiv refl
+
+-- Line of (carrier, operation, unit). Endpoints are the two algebras on the nose.
+abbrev left-alg : (X : Type 0) × ((X → X → X) × X)
+left-alg = (Option ℕ, (join, none))
+
+abbrev right-alg : (X : Type 0) × ((X → X → X) × X)
+right-alg = (ℕ, (max, zero))
+
+pub alg-path : left-alg ≡ right-alg
+alg-path = λ i. (ua sent-equiv i, (op-path i, unit-path i))
+
+-- One `subst` (itself `coe` along the motive) carries both laws. The unit component
+-- does not mention `max-zero`. The assoc component is `join_assoc`, whose last clause
+-- is `max_assoc`, so the ℕ statement is the old proof transported.
+pub carried-laws : OpLaws ℕ max zero
+carried-laws = subst (λ s. OpLaws s.0 s.1.0 s.1.1) alg-path join-laws
+
+pub max-unit-carried : (n : ℕ) → max n zero ≡ n
+max-unit-carried = carried-laws.unit-r
+
+-- Same assoc, written as `coe` on the operation line alone, still without calling a ℕ assoc proof by name.
+pub max-assoc-carried : (a b c : ℕ) → max (max a b) c ≡ max a (max b c)
+max-assoc-carried =
+    coe 0 1 (i. (a b c : ua sent-equiv i) →
+      op-path i (op-path i a b) c ≡ op-path i a (op-path i b c)) join_assoc
+
+-- A constant "homomorphism" does not hold. Closed inputs, not an axiom.
+pub not-constant-hom : ¬ ((o p : Option ℕ) → to-sent (join o p) ≡ zero)
+not-constant-hom h = suc-ne-zero zero (h (some zero) none)
 
 -- Negative case. max from 0 makes "no events" and "one event of rank 0" the same number.
 abbrev pub collapse : List ℕ → ℕ

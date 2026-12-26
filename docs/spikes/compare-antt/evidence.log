@@ -1,4 +1,20 @@
-src/Lib.antt: 24 declaration(s) admitted, 0 rejected, 0 with holes
-antt-project.json: library `compare-antt`: 1 module(s), 24 declaration(s) admitted, 0 not, with 36 module(s) of its dependencies (36 elaborated)
-antt-project.json: 1 library checked together: 1 module(s), 24 declaration(s) admitted, 0 not, in 0.46 s
+# scratch check, --no-cache, pin 3237c1496bb7566637d2bacf51c67d8c984d4e56
+# binary reused: /tmp/antt-target/release/antt (not rebuilt this run)
+# source copy: /tmp/compare-antt-scratch (vendor symlink only there)
+
+src/Lib.antt: 37 declaration(s) admitted, 0 rejected, 0 with holes
 EXIT:0
+
+antt type --no-cache src/Lib.antt:
+to-sent-join : (o : Option ℕ) → (p : Option ℕ) → to-sent (join o p) ≡ max (to-sent o) (to-sent p)
+op-path : PathP {0} (λ (i : 𝕀). ua sent-equiv i → ua sent-equiv i → ua sent-equiv i) join max
+alg-path : left-alg ≡ right-alg
+carried-laws : OpLaws ℕ max zero
+max-unit-carried : (n : ℕ) → max n zero ≡ n
+max-assoc-carried : (a : ℕ) → (b : ℕ) → (c : ℕ) → max (max a b) c ≡ max a (max b c)
+not-constant-hom : ¬ ((o : Option ℕ) → (p : Option ℕ) → to-sent (join o p) ≡ zero)
+
+# mutant (false-hom = refl claiming to-sent (join o p) ≡ zero)
+mutant/src/Lib.antt:17:17: TypeMismatch: in `false-hom`: expected type `to-sent (join o p) ≡ 0`, but this has type `to-sent (join o p) ≡ to-sent (join o p)`
+mutant/src/Lib.antt: 2 declaration(s) admitted, 1 rejected, 0 with holes
+mutant-exit: 1

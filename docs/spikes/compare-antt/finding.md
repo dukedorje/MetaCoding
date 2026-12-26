@@ -1,58 +1,76 @@
 ---
 spike_id: compare-antt
-hypothesis_id: null
+hypothesis_id: transport-operation
 source_synthesis: null
-run_at: 2026-12-26T02:10:00-08:00
-time_spent_min: 22
+run_at: 2026-12-26T03:00:00-08:00
+time_spent_min: 7
 verdict: go
 version-pinned: anthropics/rattle@3237c1496bb7566637d2bacf51c67d8c984d4e56
+extends: 7407020
 ---
 
-# Spike: batch maximum matches streaming rank, and univalence transports the optional encoding
+# Spike: univalence carries an operation law, not only closed values
 
 ## Claim Tested
 
-For a history of natural-number ranks, replaying observations from empty with a left fold equals an independently defined right fold (the batch maximum). Empty stays distinct from rank 0. An optional rank is equivalent to the sentinel encoding (0 empty, successor present), and transport along univalence computes. Collapsing empty to 0 with `max` from 0 does not separate `[]` from `[0]`.
+`to-sent` (empty as 0, `some n` as `suc n`) sends optional `join` to `max`. `ua-glue_op₂` builds a dependent path between those two operations. Substitution along the path of (carrier, operation, unit) carries the optional laws to ℕ. A false homomorphism is refused, both as a negation in the admitted file and as a checker rejection of a mutated module.
 
-## Minimal Test
+## What was proved
 
-Pinned AnTT to the only published commit on `anthropics/rattle` (`3237c149`, message "Initial release", 2026-12-17). GitHub has no release tags. Sparse checkout of `antt/` at `/tmp/rattle-antt` (sandbox, not a MetaCoding artifact). Checker built with the upstream command into `/tmp/antt-target` (sandbox):
+`to-sent-join` is three `refl` clauses: `to-sent (join o p) ≡ max (to-sent o) (to-sent p)` for arbitrary `o` and `p`.
+
+`op-path` is `ua-glue_op₂ sent-equiv to-sent-join`. Its type is
+
+`PathP (λ i. ua sent-equiv i → ua sent-equiv i → ua sent-equiv i) join max`.
+
+`unit-path` is `ua-glue_path` from `none` to `zero`. `alg-path` is the line
+
+`λ i. (ua sent-equiv i, (op-path i, unit-path i))`
+
+from `(Option ℕ, (join, none))` to `(ℕ, (max, zero))`.
+
+`carried-laws` is `subst` of `join-laws` along that line, landing in `OpLaws ℕ max zero`. `subst` is `coe`. `max-unit-carried` is the unit field: `(n : ℕ) → max n zero ≡ n`. `max-assoc-carried` is the same associativity written as `coe` along `op-path` alone, type `(a b c : ℕ) → max (max a b) c ≡ max a (max b c)`. Neither proof term names `max-zero` or `max_assoc`.
+
+`not-constant-hom` refutes `(o p : Option ℕ) → to-sent (join o p) ≡ zero` at `some zero` and `none`.
+
+## Circularity
+
+`join_assoc` on `some`/`some`/`some` is `ap some (max_assoc a b c)`. `max_assoc` was proved in this file in order to obtain `join_assoc`. Transporting `join_assoc` therefore reuses that proof. It does not establish a new theorem about `max`. The right unit is the non-circular carry: `join-none_right` is `refl` from the clauses of `join`, and the library lemma `max-zero` is not used. The bundled record carries both, and the finding states which component is independent.
+
+## Mutation
+
+`mutant/src/Lib.antt` claims `false-hom o p = refl` for `to-sent (join o p) ≡ zero`. The checker refused it (exit 1):
 
 ```
-CARGO_TARGET_DIR=/tmp/antt-target cargo build --release -p antt --manifest-path /tmp/rattle-antt/antt/Cargo.toml
+TypeMismatch: in `false-hom`: expected type `to-sent (join o p) ≡ 0`,
+but this has type `to-sent (join o p) ≡ to-sent (join o p)`
+mutant/src/Lib.antt: 2 declaration(s) admitted, 1 rejected
 ```
 
-That finished `release` in 12m 23s (Rust nightly-2026-08-15, rustc 1.99.0-nightly d453bdd8f). The proof is `src/Lib.antt`. `batch` is the right fold of `observe` from `none`. `stream` is `foldl observe none`. `stream-batch` is induction on the list. `transport-none`, `transport-rank2`, and `transport-back` are `refl` after `unfolding transport`. `collapse-confuses` is `refl` for `foldl max zero` on `[]` and `[0]`. `batch-separates` is `none-ne-some zero`.
+## Reproduction
 
-## Evidence
+`repro-command.sh` checks the pin with `git rev-parse`, copies `src/` and `mutant/` into `/tmp/compare-antt-scratch`, and symlinks the stdlib only inside that scratch. It does not write `vendor-lib` into the repo. `ANTT_TARGET` must be under `/tmp` (default `/tmp/antt-target`). Cache is `ANTT_CACHE_DIR` in the scratch; the check passes `--no-cache`.
 
-Checker (workdir `/Users/dukejones/work/WorldTree/MetaCoding/docs/spikes/compare-antt`):
+This run reused `/tmp/antt-target/release/antt`. It did not rebuild. The source checkout at `/tmp/rattle-antt` was `3237c1496bb7566637d2bacf51c67d8c984d4e56` before the binary was invoked. If that binary is absent, the script builds with `cargo build --locked --release -p antt` from inside `antt/` so the upstream toolchain file applies.
 
 ```
-/tmp/antt-target/release/antt check --no-cache src
-src/Lib.antt: 24 declaration(s) admitted, 0 rejected, 0 with holes
+src/Lib.antt: 37 declaration(s) admitted, 0 rejected, 0 with holes
 EXIT:0
+mutant-exit: 1
 ```
 
-`antt type` on the admitted names:
-
-- `stream-batch : (xs : List ℕ) → stream xs ≡ batch xs`
-- `transport-rank2 : transport (ua (iso_to_equiv sent-iso)) (some (suc (suc zero))) ≡ suc (suc (suc zero))`
-- `transport-back : transport (sym (ua (iso_to_equiv sent-iso))) (suc zero) ≡ some zero`
-- `batch-separates : ¬ batch [] ≡ batch (zero ∷ [])`
-- `collapse-confuses : collapse [] ≡ collapse (zero ∷ [])`
-
-Raw log: `evidence.log`. Source copy: `evidence.code`.
+Raw summary: `evidence.log`. The source of the proof is `src/Lib.antt` (the earlier duplicate `evidence.code` is removed).
 
 ## Verdict: go
 
-The fast kernel accepted the streaming/batch law for an arbitrary list, three computational transports across `ua` of the optional/sentinel isomorphism, and a negative pair: the 0-collapsed fold identifies empty with a zero event, while `batch` refutes that identification.
+One homomorphism, fed to `ua-glue_op₂`, is enough to move the bundled optional laws onto `max`. The unit law arrives without calling the ℕ lemma. Associativity arrives only by transporting a proof that already used `max_assoc`. A constant false correspondence is rejected by the checker.
 
 ## Limits
 
 - No GitHub release object. The pin is the initial-release commit, not a tag.
-- `antt check` uses the fast kernel. `antt-core` (slow kernel) was not built or run.
+- `antt check` uses the fast kernel. `antt-core` was not built or run.
+- The binary was not rebuilt in this run, so the verdict trusts the sandbox checker left by the 7407020 build against this same pin. A later replacement of that file would not be detected beyond the source pin check.
 - On macOS the checker reports it cannot open `/proc/self/exe`, so it runs with no declaration cache. This run also passed `--no-cache`.
-- Upstream says the build is tested on x86-64 Linux. This run is aarch64 macOS and did produce a checker that accepted the file.
+- Upstream says the build is tested on x86-64 Linux. This run is aarch64 macOS.
 - The model forgets payload, collisions, and effects. It is not a claim about the MetaCoding kernel.
-- `vendor-lib` is a local symlink to the sandbox checkout and is not part of the commit. `repro-command.sh` recreates it.
+- Carried associativity is not an independent ℕ proof.
