@@ -20,7 +20,7 @@ The measured claim is narrower than that sentence. Policy data is only a permuta
 
 Start from `[1,2,4,8,16,32,64,128]`. On the 23 published training masks, generation `g` keeps the first `g` probes and counts how often each later probe meets a mask the prefix missed. Every match counts, including matches after the first hit. The host moves the highest count to slot `g`. Ties keep the earlier position. The judge charges the number of probes tried through the first hit, or 8 when none hit. Malformed permutations are rejected.
 
-`repro-command.sh` reruns `policy.py`, writes `orders.json` and `results.json`, and checks rejection plus a rebuild of generation 2. It does not open a holdout. `judge.py holdout.json` is the hook for a later reader. The holdout commitment recorded here is `f4093879972499bac6362b9e252089f3b90fc9909e39167dac62009a9bb14c09`. This run did not read those cases.
+`repro-command.sh` reruns `policy.py`, writes `orders.json` and `results.json` only in fresh scratch, compares the orders to the freeze, and checks rejection plus a rebuild of generation 2. It does not open a holdout. `judge.py holdout.json` is the hook for a later reader. The holdout commitment recorded here is `f4093879972499bac6362b9e252089f3b90fc9909e39167dac62009a9bb14c09`. This run did not read those cases.
 
 `examples/code.hom` at the pinned homoiconic commit is the three-line quote/interpret program whose SHA-256 is `a045b05eed113890b517cff860942e2a351bec6d23a07f1df224a584dd7dae47`. It was not interpreted. No Lean process was started. The executable policy is this Python host, labelled as a surrogate for a Reflect term.
 

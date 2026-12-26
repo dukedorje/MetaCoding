@@ -3,8 +3,14 @@
 set -eu
 cd "$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 export PYTHONDONTWRITEBYTECODE=1
-python3 policy.py | tee evidence.log
-python3 - << 'PY'
+root=$PWD
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp -f policy.py "$work/"
+cd "$work"
+python3 policy.py
+cmp orders.json "$root/orders.json"
+python3 -I - << 'PY'
 import json
 orders = json.load(open("orders.json"))
 assert isinstance(orders, list) and len(orders) == 3
