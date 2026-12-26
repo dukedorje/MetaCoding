@@ -1,0 +1,42 @@
+; Reflect program -> Reflect program. Input is a reified one-argument
+; function in the Lab.program fragment. The caller checks this boundary.
+; Code tags: 0 application, 1 lambda, 2 literal, 4 cons, 6 primitive.
+def second xs =
+  case xs
+    [_, tail, ..._] -> tail
+
+def third xs =
+  case xs
+    [_, _, z] -> z
+
+; A safe upper bound on the amount a chain can consume from its input.
+; Primitive bodies have the form [6, [2, opcode], [4, prev, [2, [n]]]].
+def bound body =
+  case body
+    0 -> 0
+    [_, op, args] ->
+      let rest = bound (second args)
+      case second op
+        0 -> rest
+        _ -> case second (third args)
+          [n] -> add n rest
+
+; `interpret` returns a tagged outcome. Extract a successful data value.
+def probe code x =
+  case interpret [0, code, [2, x]]
+    [_, result] -> second result
+
+def emit opcode body n =
+  case n
+    0 -> body
+    _ -> [6, [2, opcode], [4, body, [2, [n]]]]
+
+fn code ->
+  let high = bound (second code)
+  let credit = probe code 0
+  let upper = case high
+    0 -> credit
+    _ -> probe code high
+  let debit = sub (add high credit) upper
+  let replacement = [1, emit 0 (emit 1 0 debit) credit]
+  [replacement, high, credit, upper]
