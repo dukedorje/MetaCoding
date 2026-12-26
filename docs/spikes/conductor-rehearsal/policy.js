@@ -120,7 +120,7 @@
   }
 
   function checkInDue(world) {
-    return world.tick - world.lastCheckIn >= world.checkInEvery;
+    return world.tick - world.lastCheckIn > world.checkInEvery;
   }
 
   function questionFor() {
@@ -162,9 +162,10 @@
     };
   }
 
-  function majorNoticeBody() {
+  function majorNoticeBody(world) {
     return {
       why:
+        world.meaning !== "revised" ? "Direct calls differed in 28 cuts of 1355. Frame delivery agreed in all of them. The next gesture may expose a difference." :
         "The shared term moved from the stored source-sample to the position a performer sees. The clock study measured direct cuts and frame cuts on the stored coordinate. It did not measure that performer-visible position.",
       evidence: [
         { label: "HeyDJ clock finding", href: SCENARIO.clock.witness },
@@ -209,7 +210,7 @@
       });
       return { accepted: false, reason: "protected" };
     }
-    if (proposal.seenGeneration < world.meaningGeneration) {
+    if (proposal.seenGeneration !== (a.affected ? world.meaningGeneration : a.generation)) {
       note(world, {
         agent: a.id,
         disposition: "rejected",
@@ -229,6 +230,11 @@
       });
       return { accepted: false, reason: "adoption" };
     }
+    if (a.id === "explore" && a.assignment !== proposal.nextAssignment) {
+      if (!proposal.nextAssignment.startsWith("probe-")) return { accepted: false, reason: "scope" };
+      world.explorationApprovedAt = null;
+      a.status = "ask";
+    }
     a.assignment = proposal.nextAssignment;
     a.why = "proposal applied";
     note(world, {
@@ -242,6 +248,7 @@
   function changeInterpretation(world) {
     world.history.push(snapshot(world));
     world.meaning = "revised";
+    world.explorationApprovedAt = null;
     world.meaningGeneration += 1;
     world.question = questionFor();
     world.conflict = false;
@@ -249,7 +256,7 @@
     var explore = byId(world, "explore");
     if (clock && !clock.humanStop) clock.generation = world.meaningGeneration;
     if (explore && !explore.humanStop) explore.generation = world.meaningGeneration;
-    world.notice = majorNoticeBody();
+    world.notice = majorNoticeBody(world);
     note(world, {
       agent: "human-term",
       disposition: "recheck",
@@ -260,7 +267,7 @@
   }
 
   function revealDiscovery(world) {
-    world.notice = majorNoticeBody();
+    world.notice = majorNoticeBody(world);
     note(world, {
       agent: "human-notice",
       disposition: world.majorNotice === "review" ? "paused" : "continue",
@@ -322,7 +329,8 @@
       return world;
     }
     world.meaning = prev.meaning;
-    world.meaningGeneration = prev.meaningGeneration;
+    world.meaningGeneration += 1; // Never reuse an abandoned revision.
+    world.explorationApprovedAt = null;
     world.notice = null;
     if (world.meaning === "held") world.question = null;
     for (var i = 0; i < world.agents.length; i++) {
@@ -336,8 +344,9 @@
         });
         continue;
       }
+      if (!a.affected || protectedAgent(a)) continue;
       a.assignment = prev.assignments[a.id];
-      a.generation = prev.generations[a.id];
+      a.generation = world.meaningGeneration;
       a.status = prev.statuses[a.id];
       a.why = "restored to the prior meaning";
     }
@@ -351,6 +360,9 @@
 
   function refineInvariant(world, text) {
     var line = text || "Customer-visible edits stay behind a person.";
+    world.explorationApprovedAt = null;
+    world.notice = majorNoticeBody(world);
+    world.notice.invariantImpact = "Recheck the affected claim against this proposed condition: " + line;
     world.invariants.push({ id: "refined-" + world.invariants.length, text: line });
     note(world, { agent: "human-invariant", disposition: "continue", why: line });
     return world;
@@ -368,7 +380,7 @@
 
   function step(world) {
     world.tick += 1;
-    var major = world.meaning === "revised";
+    var major = world.notice !== null;
     for (var i = 0; i < world.agents.length; i++) {
       var a = world.agents[i];
       if (a.humanStop || a.status === "stopped") {

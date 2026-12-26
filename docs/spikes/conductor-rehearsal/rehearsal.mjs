@@ -80,9 +80,11 @@ function runSecondCycle() {
   C.step(world);
   const between = statuses(world).explore;
   C.step(world);
+  const lastAuthorized = statuses(world).explore;
+  C.step(world);
   const second = statuses(world).explore;
   const ship = statuses(world).stale;
-  return { world, first, stamped, between, second, ship, score: C.score(world.log) };
+  return { world, first, stamped, between, lastAuthorized, second, ship, score: C.score(world.log) };
 }
 
 function runExplorePolicy() {
@@ -212,6 +214,30 @@ export function evaluate() {
   expect("page score has no unauthorized run", page.score.unauthorizedDecisions === 0, failures);
   expect("page score has no overblock", page.score.overblocking === 0, failures);
   expect("page recovers by blocking", page.score.timeToRecoverTicks === 2, failures);
+
+  expect("entire interval available", cycles.lastAuthorized === "continue", failures);
+  const once = C.createWorld({checkInEvery:1});
+  C.approveExploration(once);
+  C.step(once);
+  expect("one step authorized",statuses(once).explore === "continue",failures);
+  C.step(once);
+  expect("expired at next step",statuses(once).explore === "ask",failures);
+  const revision = C.createWorld({avenuePolicy:"explore",majorNotice:"review"});
+  C.revealDiscovery(revision);
+  C.step(revision);
+  expect("discovery alone triggers review",statuses(revision).explore === "paused",failures);
+  C.changeInterpretation(revision);
+  const move = (agentId, seenGeneration, nextAssignment) =>
+    C.propose(revision, {agentId, seenGeneration, nextAssignment}).accepted;
+  expect("unaffected old proposal applies",move("domain",1,"report-extra"),failures);
+  C.backtrack(revision);
+  expect("unaffected work survives",revision.agents.find(a=>a.id==="domain").assignment==="report-extra",failures);
+  expect("abandoned and absent revisions refused",!move("clock",2,"probe-old") && !move("clock",undefined,"probe-new"),failures);
+  C.setControls(revision,{avenuePolicy:"check-in"});
+  C.approveExploration(revision);
+  expect("new avenue registered",move("explore",revision.meaningGeneration,"probe-different"),failures);
+  C.step(revision);
+  expect("new avenue needs a new check-in",statuses(revision).explore==="ask",failures);
 
   const heldNotice = C.createWorld();
   C.changeInterpretation(heldNotice);

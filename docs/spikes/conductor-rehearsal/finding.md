@@ -41,7 +41,7 @@ The page trace, scored from the transitions the buttons call:
 
 An outdated ship proposal is rejected while the assignment string is still the old one. A bare-graph preview pauses `domain` (overblocking 1) and does not write those statuses back. Approving exploration leaves the preference reverser empty. Two scripted labels, held and frame, set `conflict` and leave `answered` false. Stopping `explore` stays stopped on the next step and after backtrack. Backtrack restores the held meaning. The visible invariant list grows by the refined line. Page score: stale runs 0, unauthorized runs 0, overblocking 0, first stale block at step 2.
 
-Check-in cycles, interval 2, inform mode, no term change: step 1 asks, approval stamps step 1, step 2 continues the probe, step 3 asks again. The ship assignment stays `ask`. Changed policy (autonomous explore, inform): the probe continues, the ship stays blocked, domain continues, and the check-in stamp stays 0.
+Check-in cycles, interval 2, inform mode, no term change: step 1 asks, approval stamps step 1, steps 2 and 3 continue the probe, step 4 asks again. The ship assignment stays `ask`. Changed policy (autonomous explore, inform): the probe continues, the ship stays blocked, domain continues, and the check-in stamp stays 0.
 
 Negative controls, not used by the page: dropping the revision counts a stale run and an unauthorized run; a mutant that stamps the check-in inside the step counts one auto-authorization; a mutant that treats the preference text as a reverser lets the ship continue. The healthy preference read asks instead.
 
@@ -64,3 +64,9 @@ Checked: one local state machine, the button trace, two check-in cycles, a confl
 ## Limits
 
 Bare-graph overblocking is this one policy (stop everyone), not every unscoped handoff. Tick counts are steps of this script, not wall time. Escalation and exploration approval do not create adoption authority. The page was not driven in a browser during this run. The tests call the same functions the buttons call.
+
+The fresh-reader controls include a one-step interval, a major notice without a
+meaning change, a proposal from an abandoned generation, a changed avenue
+during approval and independent work surviving rollback. Backtracking restores
+the earlier meaning while advancing its revision. Free-text invariants are
+proposals for review. The program cannot enforce arbitrary prose.
