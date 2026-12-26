@@ -16,6 +16,14 @@
       }
     },
     {
+      "name": "generic-stop-pauses-without-selecting-policy",
+      "ok": true,
+      "detail": {
+        "stop": "paused",
+        "continue": "continue-investigation"
+      }
+    },
+    {
       "name": "specific-opposites-differ",
       "ok": true,
       "detail": {
@@ -115,6 +123,30 @@
     }
   ],
   "dialogue": {
+    "checkIn": [
+      {
+        "kind": "check-in",
+        "avenue": "second-warehouse-incoming-stock",
+        "taken": false,
+        "reason": "new avenue waits for a person; no consent is inferred"
+      }
+    ],
+    "discoveries": [
+      {
+        "kind": "major-discovery",
+        "avenue": "partial-shipment-separates-policies",
+        "happened": "partial shipment separates three cancellation policies",
+        "why": "unshipped examples leave all three policies agreeing",
+        "evidence": "requirements.md table: release 10 vs 6 vs refuse",
+        "invariantImpact": "available <= on-hand needs the no-incoming-stock assumption stated",
+        "checkpoint": "encode-restore-original",
+        "options": [
+          "review",
+          "backtrack",
+          "refine-invariant"
+        ]
+      }
+    ],
     "privateIntent": {
       "action": "encode-restore-original",
       "acceptance": "unresolved",

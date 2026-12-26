@@ -57,11 +57,13 @@ function baseWorld() {
   };
 }
 
-/** Generic clarification. Wording of the answer is ignored. */
+/** Generic clarification controls activity but cannot select a policy. */
 function applyGeneric(world, answer) {
   const next = snapshot(world);
   next.lastAnswer = answer;
   next.lastPrompt = "generic";
+  next.activity = answer === "stop" ? "paused" : "continue-investigation";
+  next.dispatched = false;
   next.assignment = world.checkpoint;
   return next;
 }
@@ -91,6 +93,7 @@ function applySpecific(world, answer) {
   }
   if (answer === "revoke") {
     next.assignment = world.checkpoint;
+    next.agents.port.assignment = world.checkpoint;
     next.revoked = true;
     next.dispatched = false;
     return next;
@@ -198,6 +201,11 @@ function run() {
     { continue: gYes.assignment, stop: gNo.assignment },
   );
 
+  check("generic-stop-pauses-without-selecting-policy",
+    gNo.activity === "paused" && gYes.activity === "continue-investigation" &&
+      !gNo.dispatched && !gYes.dispatched,
+    {stop: gNo.activity, continue: gYes.activity});
+
   const release = applySpecific(world, "someone-must-release");
   const refuse = applySpecific(world, "refuse-after-ship");
   check(
@@ -223,7 +231,7 @@ function run() {
   const revoked = applySpecific(release, "revoke");
   check(
     "revoke-restores-checkpoint",
-    revoked.assignment === world.checkpoint && revoked.dispatched === false,
+    revoked.assignment === world.checkpoint && revoked.agents.port.assignment === world.checkpoint && revoked.dispatched === false,
     revoked.assignment,
   );
 
@@ -285,6 +293,8 @@ function run() {
   check("no-human-evidence", world.humanEvidence === false, "held-out operator decision was not supplied");
 
   const dialogue = {
+    checkIn: held.notices,
+    discoveries: explored.notices,
     privateIntent: world.prior,
     prompts: PROMPTS,
     turns: [

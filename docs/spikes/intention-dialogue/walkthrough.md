@@ -10,7 +10,7 @@ or from Duke.
 stale assignment `add-back-ten`. `agent-library` stays on `library-entry`.
 
 **Generic.** "Anything else before I continue?" Both `continue` and `stop`
-leave the assignment at `encode-restore-original`. Opposite words, same dispatch.
+leave the assignment at `encode-restore-original`. Stop pauses investigation. Continue permits investigation. Neither authorizes a policy change or dispatches the provisional assignment.
 
 **Specific.** "Four units are already on the truck. The customer cancels the
 rest. Can we promise those remaining six immediately, must someone release

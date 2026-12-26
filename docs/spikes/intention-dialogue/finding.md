@@ -14,6 +14,10 @@ version-pinned: null
 
 A concrete question, as opposed to a generic clarification, can change a proposed next action while a run has already finished and acceptance is still unresolved. A person is the one who steers.
 
+## Conductor input
+
+The user asked for both regular check-ins before new directions and room for independent exploration, with major findings explained and reversible. This is qualitative input on the control design. It supplies no decision on the fictional warehouse. See [the walkthrough](walkthrough.md). In this slice an autonomous discovery pauses for review. The separate orchestration study explores the inform-and-continue alternative.
+
 ## Minimal Test
 
 Local rehearsal only. The case is the reservation cancellation in `docs/discussions/requirements.md` (20 on hand, reserve 10, ship 4, cancel). Before prompt text is marked visible, the program commits `encode-restore-original` because that is what the passing test describes. It then applies labelled answers. No messages are sent. No companion repository is edited. `agent-sibling` keeps the stale assignment `add-back-ten`. `agent-library` stays on `library-entry`.
@@ -24,7 +28,7 @@ Local rehearsal only. The case is the reservation cancellation in `docs/discussi
 
 | Check | Result |
 | --- | --- |
-| Generic `continue` and `stop` | both stay `encode-restore-original` |
+| Generic `continue` and `stop` | both keep the proposed policy. Stop pauses, continue allows investigation, neither dispatches a change |
 | Specific `someone-must-release` vs `refuse-after-ship` | `encode-explicit-release` vs `encode-refuse-after-ship` |
 | Third label `promise-immediately` | `encode-auto-release`, distinct from both |
 | `defer` | no dispatch; the specific question remains unanswered |
@@ -42,7 +46,7 @@ The rehearsal separates a generic prompt from a specific one, and it flags the t
 
 ## What Blocked Validation
 
-A person who can accept, defer, or revoke an in-progress assignment did not take part. The warehouse dialogue in `docs/discussions/requirements.md` is explicitly imagined. `docs/research/domain-discovery.md` marks its performer lines as illustrative. intentional.agency was not modified and was not re-read for this run beyond the bead's pin `2f392c9`.
+A person who can accept, defer, or revoke an in-progress assignment did not take part. The warehouse dialogue in `docs/discussions/requirements.md` is explicitly imagined. `docs/research/domain-discovery.md` marks its performer lines as illustrative. The scenario draws on the conductor role of `intentional.agency` at `2f392c9` (docs/vision.md). There is no live integration.
 
 ## Recommended Follow-Up
 
