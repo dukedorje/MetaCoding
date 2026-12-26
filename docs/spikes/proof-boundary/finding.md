@@ -103,3 +103,10 @@ This does not establish that a phase machine in some other repository is correct
 - `csimp` was observed in generated C for these two wrappers only.
 - Shell timings are one-second buckets. The AnTT tool printed 0.17 s.
 - No fresh reader looked at this directory.
+
+## A continuation visible through the actual query
+
+The earlier one-tick witness compares phase codes. A due-only reader
+cannot see those numbers. The additional Lean theorem
+`due_separates_after_two` checks that phases 1 and 2 still agree on
+`due` after one tick, then disagree after two. This is a model result.

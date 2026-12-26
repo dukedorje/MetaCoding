@@ -121,3 +121,10 @@ attribute [csimp] step_agree
 #print axioms step_agree
 #print axioms wrong_translation_fails
 #print axioms hidden_tick_differs
+
+-- Showing distinct phase numbers is weaker than finding a visible
+-- distinction for a client who can ask only "due?".
+theorem due_separates_after_two :
+    due (tick .p1) = due (tick .p2) ∧
+    due (tick (tick .p1)) ≠ due (tick (tick .p2)) := by decide
+#print axioms due_separates_after_two

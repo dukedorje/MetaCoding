@@ -49,9 +49,9 @@ What the notes carried, from the readers' own words, not from a rescore:
 
 ## Verdict: no-go
 
-The longer account was not required to recover the operation. Both blinded reconstructions implement the same rule, both match the Python register on every finite row in this check, and both predicted the revealed histories the same way. The ordinary README plus the shared examples was enough for that. The portable account is what carried the withdrawn claim, the reuse boundary, and the explicit statement that a flag is not a notification. Those sentences are absent from the baseline reader's report because that packet did not contain them. Simpler preservation fits the executable rule. It does not fit a requirement to keep the correction history or the rights limit.
+The longer account was not required to recover the operation. Both blinded reconstructions implement the same rule, both match the Python register on all printed and held-out rows in the safe-integer range, and both predicted the revealed histories the same way. The ordinary README plus the shared examples was enough for that. The portable account is what carried the withdrawn claim, the reuse boundary, and the explicit statement that a flag is not a notification. Those sentences are absent from the baseline reader's report because that packet did not contain them. Simpler preservation fits the executable rule. It does not fit a requirement to keep the correction history or the rights limit.
 
-The third reader transferred those limits from the entry prose into a ticket board and marked where the analogy stops. There is no paired transfer from the baseline reader's text, so this run does not show that the short note transfers the limitation as well as the long one.
+The third reader transferred those limits from the entry prose into a ticket board and marked where the analogy stops. An additional fresh reader received the baseline prose only and the same ticket-board prompt. Both recovered the distinction between an emission and a delivered alert, conditional on their interpretation of the tie rule. The baseline handoff did not actually specify the tie implementation. See [recorded responses](responses.txt).
 
 ## Why the hypothesis is wrong
 
@@ -59,7 +59,7 @@ The hypothesis that the portable card outperforms the short note at rebuilding t
 
 ## Recommended replan
 
-Keep the short note and the shared examples as the way to rebuild `strict` and `tie`. Keep `corrections.md` and the rights paragraph only where a later reader must see a withdrawn claim or refuse to treat the card as testimony. Recheck any port that uses JavaScript numbers once a rank or value exceeds `2**53 - 1`. A crossed transfer, giving a new reader only the baseline reconstruction, is still undone. Do not treat this no-go as a reason to delete the entry. It is a reason not to require the entry in order to recover the rule.
+Keep the short note and the shared examples as the way to rebuild `strict` and `tie`. Keep `corrections.md` and the rights paragraph only where a later reader must see a withdrawn claim or refuse to treat the card as testimony. Recheck any port that uses JavaScript numbers once a rank or value exceeds `2**53 - 1`. The crossed transfer was a follow-up, with a single additional AI reader. Do not treat this no-go as a reason to delete the entry. It is a reason not to require the entry in order to recover the rule.
 
 ## What survived
 
@@ -70,15 +70,15 @@ Keep the short note and the shared examples as the way to rebuild `strict` and `
 
 ## What could only be reconstructed
 
-- A second implementation. The readers were not given `register.py` as a language they could run. They wrote JavaScript from the prose and the examples. This spike then executed those functions. They did not.
+- A second implementation. The readers were not given `register.py` as a language they could run. They wrote JavaScript from the supplied Python text, prose and examples. This spike then executed those functions. They did not.
 - The safe-integer failure. Neither reader was shown a rank above `2**53`. The divergence showed up only when this open check compared them with Python.
 
 ## What requires rechecking
 
 - Any claim about ranks or values that are not safe JavaScript integers.
-- Whether a short-note reader would transfer the notification limit. Not run.
+- Whether the two findings transfer without a prompt mentioning notification and deduplication.
 - Real callers, clocks with more than one field, and any tie policy other than `>=`. Out of the packet on purpose.
-- That these readers were fresh. The transcript says two native one-pass readers, identical prompts except paths, no tools, word caps about 190 then 65, and a third reader capped at about 150 words on the entry excerpt. This spike did not see the prompts or the sessions. It scored the functions and the four quoted prediction rows.
+- That these readers were fresh. The transcript says two native one-pass readers, identical prompts except paths, only a file read, word caps about 190 then 65, and a third reader capped at about 150 words on the entry excerpt. This spike did not see the prompts or the sessions. It scored the functions and the four quoted prediction rows.
 
 ## Who may challenge or restrict reuse
 

@@ -8,7 +8,7 @@ Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d
 LEAN_EXPORT uint8_t l_caller(uint8_t v_p_262_){
 _start:
 {
-uint8_t v___x_263_; 
+uint8_t v___x_263_;
 v___x_263_ = l_stepPhase(v_p_262_);
 return v___x_263_;
 }
@@ -16,7 +16,7 @@ return v___x_263_;
 LEAN_EXPORT uint8_t l_callerPlain(uint8_t v_p_268_){
 _start:
 {
-uint8_t v___x_269_; 
+uint8_t v___x_269_;
 v___x_269_ = l_stepBitsPlain(v_p_268_);
 return v___x_269_;
 }

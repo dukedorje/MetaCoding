@@ -1,0 +1,56 @@
+Two native gpt-6.3-astra high one-pass 190-word AI responses after reading only their allocated packet via cat (common source & examples + README, plus corrections for entry). No execution. Prompts identical except paths. Asked to reconstruct JS run(tie,writes) -> [flags,final pair or null, value list], include one worked example, undecided questions, corrections/reuse limits and what remains unverified. Each returned the following before further inputs.
+Baseline:
+function run(tie, writes) {
+  let state = null;
+  const flags = [], seen = [];
+  for (const [rank, value] of writes) {
+    const accepted = state === null ||
+      (tie ? rank >= state[0] : rank > state[0]);
+    if (accepted) state = [rank, value];
+    flags.push(accepted);
+    seen.push(state[1]);
+  }
+  return [flags, state, seen];
+}
+For run(false, [[1,7],[1,9],[2,4]]), the equal-rank write fails, leaving 7 visible until rank 2 wins. The result is [[true,false,true],[2,4],[7,7,4]].
+Users must decide whether equal-rank writes should succeed, including identical retries. The packet records no correction history or reuse restrictions. I reviewed only the supplied packet and cannot verify execution, unseen cases, or which policy suits users.
+
+Entry:
+function run(tie, writes) {
+  let state = null;
+  const flags = [], values = [];
+  for (const [rank, value] of writes) {
+    const accepted = state === null ||
+      (tie ? rank >= state[0] : rank > state[0]);
+    if (accepted) state = [rank, value];
+    flags.push(accepted);
+    values.push(state[1]);
+  }
+  return [flags, state, values];
+}
+Writing [10,7] twice fills the empty store, then ties the winner. Strict returns [[true,false],[10,7],[7,7]]. Tie returns [[true,true],[10,7],[7,7]]. Whether the second acceptance should trigger a notification remains undecided.
+C0’s blanket ban on repeated ranks was withdrawn. C1 explains that equal losing ranks cause no disagreement. Append corrections and retain withdrawn claims with their status.
+Copying, teaching, correcting, and ending distribution are permitted. The synthetic card cannot serve as testimony. Its claims cover one initially empty register, integer pairs, and these two policies. I cannot verify execution, real callers’ requirements, or future access.
+
+Then after both submitted their reconstructions the orchestrator revealed inputs only. Prompt: Frozen code, no tools. Predict both rules' results for [[-1,2],[-1,2],[-2,6],[0,2],[0,9]] and [[3,5],[1,7],[1,4],[3,5]]. Return flags (1/0 compact), final pair and observed values for each case, 65 words max.
+Both independently gave these same outputs (table formatting normalized):
+1 strict 10010 [0,2] [2,2,2,2,2]
+1 tie 11011 [0,9] [2,2,2,2,9]
+2 strict 1000 [3,5] [5,5,5,5]
+2 tie 1001 [3,5] [5,5,5,5]
+
+A third no-tools agent given only entry reader's writing from Writing through own synthetic scope (ends at 'these two policies.') was asked: New application: an offline ticket board displays latest status and emits one notification per successful write. A retry carries the exact same version and status. Compare adopting the tie rule vs the strict one. What if the alert service deduplicates? What if version includes a replica ID? What can you assert, where does the analogy stop? Up to 150 words.
+Response:
+If the first write succeeds and the retry still ties the winning version, both rules leave the displayed status unchanged. Strict rejects the retry, so the board emits one notification in total. Tie accepts it and emits two.
+If the alert service deduplicates both emissions under the same key within its retention window, users may see only one alert. The board still records two successes under tie. Fresh notification IDs alone won’t identify the retry.
+A replica ID can break ties between different replicas if the board compares the full version in a defined order. An exact retry retains its replica ID, so it still ties. If a newer version already won, both rules reject the older retry.
+The synthetic example illustrates one register. It can’t establish how the board orders versions, reconciles offline writes, or delivers alerts. Whether retries deserve another alert remains a product decision.
+
+Additional crossed follow-up, another fresh 150-word response given only the baseline reader's prose and same transfer prompt:
+With strict >, an exact retry fails and sends no second alert. With >=, it succeeds and sends another alert even though the displayed status stays the same. For equal versions with different statuses, strict keeps the first arrival and >= keeps the last. Neither guarantees replicas agree if delivery order differs.
+
+If the alert service reliably deduplicates by logical write, users may see one alert either way. The success results still differ. Deduplicating by ticket and version alone could suppress a genuine status change.
+
+If all replicas compare (version, replica ID) in the same total order, concurrent writes from different replicas have a deterministic winner. An exact retry still ties. That winner needn’t be the latest in real time.
+
+These are predictions under the stated rules. The handoff reports one strict example and establishes neither retry behavior in the implementation nor the board’s preferred policy.

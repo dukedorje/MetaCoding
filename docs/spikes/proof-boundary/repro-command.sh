@@ -73,5 +73,5 @@ if [ "$MUT" -ne 1 ]; then
   cat "$SCRATCH/mutant.log" >&2
   exit 1
 fi
-grep -E 'TypeMismatch|false-comm' "$SCRATCH/mutant.log"
+grep -E 'TypeMismatch.*false-comm' "$SCRATCH/mutant.log"
 echo "scratch: $SCRATCH"

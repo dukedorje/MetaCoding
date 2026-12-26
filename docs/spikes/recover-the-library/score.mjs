@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-const ref = JSON.parse(readFileSync(new URL("./reference.json", import.meta.url), "utf8"));
+const ref = JSON.parse(readFileSync(process.env.REFERENCE, "utf8"));
 
 function runBaseline(tie, writes) {
   let state = null;

@@ -4,9 +4,12 @@
 set -eu
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1
+REFERENCE=$(mktemp)
+export REFERENCE
+trap 'rm -f "$REFERENCE"' EXIT
 
 python3 - <<'PY'
-import importlib.util
+import os, importlib.util
 import json
 from pathlib import Path
 
@@ -38,7 +41,7 @@ for name, writes in cases:
             "state_dec": [str(int(state[0])), str(int(state[1]))],
             "seen_dec": [str(int(value)) for value in seen],
         })
-Path("reference.json").write_text(json.dumps(out))
+Path(os.environ["REFERENCE"]).write_text(json.dumps(out))
 print("reference rows", len(out))
 PY
 
@@ -53,7 +56,6 @@ if command -v bun >/dev/null 2>&1; then
   bun score.mjs
   ran=1
 fi
-rm -f reference.json
 if [ "$ran" -ne 1 ]; then
   echo "need node or bun" >&2
   exit 2
