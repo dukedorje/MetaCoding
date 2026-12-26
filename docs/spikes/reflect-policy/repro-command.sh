@@ -2,6 +2,7 @@
 # Replay the reflect-policy probe orders. No network. No holdout file.
 set -eu
 cd "$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+export PYTHONDONTWRITEBYTECODE=1
 python3 policy.py | tee evidence.log
 python3 - << 'PY'
 import json
