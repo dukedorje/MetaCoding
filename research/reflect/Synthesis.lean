@@ -167,6 +167,49 @@ set_option maxHeartbeats 2000000 in
 theorem selection : learned = some (selectedUpdate,selectedMerge) := by rfl
 
 
+-- Until the first shortage, every source for the register is safe for
+-- this opening. A new negative balance must lie below that register.
+private theorem safe (v : Source) (s n : Int) (x : Nat)
+    (hs : 0 ≤ x + s) (hn : 0 ≤ x + n) : 0 ≤ x + v.eval s n := by
+  cases v <;> simp only [Source.eval] <;> omega
+
+private theorem lookup_run (u : Update) (h : u.guard = .lt ∨ u.guard = .le)
+    (ops : List Op) (bal s : Int) (i x : Nat) (hs : 0 ≤ x + s) :
+    History.lookup x (run u ops bal s i) = History.replay ops (x + bal) i := by
+  induction ops generalizing bal s i with
+  | nil => rfl
+  | cons op ops ih =>
+    rw [run, History.replay, Int.add_assoc]
+    by_cases neg : x + (bal + delta op) < 0
+    · have fires : u.guard.test (bal + delta op) s = true := by
+        rcases h with h | h <;> simp only [h, Cmp.test, decide_eq_true_eq] <;> omega
+      rw [ite_eq_left fires, History.lookup, ite_eq_left (by omega), ite_eq_left neg]
+    · rw [ite_eq_right neg]
+      split
+      · rw [History.lookup, ite_eq_right (by omega)]
+        exact ih _ _ _ (safe _ _ _ _ hs (by omega))
+      · exact ih _ _ _ (safe _ _ _ _ hs (by omega))
+
+/-- Exactly the two downward guards survive, independently of both
+    assignments. This is an exhaustive computation over the grammar. -/
+theorem fits_iff (u : Update) :
+    (updateScore u).isSome = true ↔ u.guard = .lt ∨ u.guard = .le := by
+  obtain ⟨g,y,n⟩ := u
+  cases g <;> cases y <;> cases n <;> decide
+
+/-- Even an oracle over *all* completed histories and openings cannot
+    distinguish the 18 survivors by their first-shortage answers. -/
+theorem all_fits_correct (u : Update) (h : (updateScore u).isSome = true)
+    (ops : List Op) (x : Nat) :
+    History.query (build u ops) x = History.first ops x := by
+  simpa [History.query, build, History.first] using
+    lookup_run u ((fits_iff u).mp h) ops 0 0 0 x (by omega)
+
+/-- Only the cost criterion singles out the running-minimum update. -/
+theorem uniquely_cheapest :
+    (rank updates updateScore).filter (fun p => p.2 ≤ 5) = [(⟨.lt,.next,.old⟩,5)] := by
+  rfl
+
 private theorem run_scan (ops : List Op) (bal s : Int) (i : Nat) :
     run selectedUpdate ops bal s i = History.scan ops bal s i := by
   induction ops generalizing bal s i with

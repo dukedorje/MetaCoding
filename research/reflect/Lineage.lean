@@ -109,17 +109,21 @@ theorem fold_sound (ops : List Op) (bound : Nat) (log : List (Probe ops))
         exact beq_iff_eq.mp ((List.all_eq_true.mp h) _ member)
       · contradiction
 
--- Two populations have the same marginals (including multiplicities)
--- yet a real probe at 0 forces opposite conclusions about input 2.
-def left : List Summary := [⟨0,0⟩, ⟨4,1⟩]
-def right : List Summary := [⟨1,0⟩, ⟨1,1⟩]
-def predictions (ms : List Summary) (x : Nat) := ms.map (fun m => m.apply x)
+-- Same source, same bound, two possible pieces of initial evidence.
+-- Counts alone lose the association between a future answer and a gap.
+private def exampleSource : List Op := [.sub 1,.add 1]
+private def population (x : Nat) :=
+  Inquiry.retain (models 2) Summary.apply x (execute exampleSource x)
+private def refineAtOne (ms : List Summary) :=
+  Inquiry.retain ms Summary.apply 1 (execute exampleSource 1)
+private def ones (ms : List Summary) := ms.map fun m => m.apply 1
+private def gaps (ms : List Summary) := ms.map fun m => m.apply 1 - m.apply 0
 
 theorem lost_pairing :
-    predictions left 0 = predictions right 0 ∧
-    predictions left 2 = (predictions right 2).reverse ∧
-    predictions (Inquiry.retain left Summary.apply 0 0) 2 = [2] ∧
-    predictions (Inquiry.retain right Summary.apply 0 0) 2 = [1] := by decide
+    ones (population 2) = (ones (population 0)).reverse ∧
+    gaps (population 2) = gaps (population 0) ∧
+    gaps (refineAtOne (population 2)) = [1,0] ∧
+    gaps (refineAtOne (population 0)) = [0,0] := by decide
 
 -- A proved rule for the continuation in the case C workload.
 theorem padding (n : Nat) :
@@ -157,6 +161,13 @@ private def populate (nodes : List Node) (bank : Cache nodes)
     match fetch nodes m rows with
     | some _ => rows
     | none => ⟨m, ⟨compute m.apply nodes,rfl⟩⟩ :: rows) bank
+
+private def permission (old current : Option Nat) : String :=
+  match old,current with
+  | none,none => "inactive"
+  | none,some _ => "granted"
+  | some _,none => "revoked"
+  | some a,some b => if a == b then "unchanged" else "replaced"
 
 private def transition (old : Option Nat) (values : List Nat) : String :=
   match old, values with
@@ -245,6 +256,7 @@ def report (ops : List Op) (j : Json) : Except String Json := do
   let mut raw : List (Probe ops) := []
   let mut results := #[]
   let mut previous : List (Option Nat) := []
+  let mut approved : List (Option Nat) := []
   let mut fullRows := 0
   let mut fullProbes := 0
   let mut fullFuel := 0
@@ -273,6 +285,8 @@ def report (ops : List Op) (j : Json) : Except String Json := do
     -- A qualified rewrite replaces a single node with a literal. Refuse
     -- the entire family on a failed premise, even for accidental agreement.
     let authorized := if fits then folds else List.replicate nodes.length none
+    let permissions := authorized.zipIdx.map fun (v,i) => permission (approved[i]?.join) v
+    approved := authorized
     let rewritten := specialize nodes authorized
     unless compute (execute ops) rewritten == expected do throw "invalid specialized graph"
     let output := code.zipWith (fun item value => match value with
@@ -281,7 +295,8 @@ def report (ops : List Op) (j : Json) : Except String Json := do
     results := results.push (Json.mkObj [
       ("bound",toJson b), ("inputs",toJson xs), ("inScope",toJson fits),
       ("survivors",toJson ms.length), ("newRows",toJson (bank.length-size)),
-      ("possible",toJson possible), ("change",toJson status), ("conditional",toJson folds),
+      ("possible",toJson possible), ("conditionalChange",toJson status),
+      ("authorizationChange",toJson permissions), ("conditional",toJson folds),
       ("authorized",toJson authorized), ("rewritten",Json.arr output)])
     previous := folds
   return Json.mkObj [("source",toJson (spelling ops)), ("nodes",Json.arr code),

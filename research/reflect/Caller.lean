@@ -142,7 +142,7 @@ private def body (limit : Nat) := s!"case less c 48\n  0 -> less c {limit}\n  _ 
 private def parse (b : String) : Except String Reflect.Term :=
   Surface.read ("fn c -> " ++ b ++ "\n").toUTF8
 
-def probe (q : String) : Except String Json := do
+private def calculator (q : String) : Except String (String × (String → String)) := do
   let xs := q.toList.map Char.toNat
   unless xs.length ≤ 64 && xs.all (fun c => 32 ≤ c && c ≤ 126 && c != 34 && c != 92) do
     throw "use at most 64 printable ASCII characters excluding double quote and backslash"
@@ -156,6 +156,11 @@ def probe (q : String) : Except String Json := do
   if pieces.isEmpty then throw "unterminated question"
   let source (b : String) :=
     pre ++ marker ++ b ++ "\n\n" ++ before ++ qmark ++ q ++ "\"" ++ String.intercalate "\"" pieces
+  return (original,source)
+
+def probe (q : String) : Except String Json := do
+  let (original,source) ← calculator q
+  let xs := q.toList.map Char.toNat
   let base ← parse original
   let variant ← parse (body 59)
   let safe ← parse (body 58)
@@ -181,13 +186,32 @@ def probe (q : String) : Except String Json := do
     ("sameResult",toJson (a.text == b.text)), ("arithmeticAlphabet",toJson (xs.all alphabet.contains)),
     ("globalAccepted",toJson (Routine.certify base variant))]
 
+-- Change only the model predictions. A syntax, budget or other execution
+-- failure is not evidence that the checker caught the false prediction.
+private def challenge (q : String) (wrong : List (Nat × Nat)) : Except String Json := do
+  let (_,source) ← calculator q
+  let actual := events extra {} (q.toList.map Char.toNat)
+  let candidate := source (body 59)
+  let result ← evaluate candidate 59 actual
+  match evaluate candidate 59 wrong with
+  | .ok _ => throw s!"accepted incorrect model for {q}"
+  | .error msg =>
+    unless msg == s!"comparison trace disagrees with control model: {expected 59 actual} vs {expected 59 wrong}" do
+      throw msg
+    return Json.mkObj [("question",toJson q), ("status","trace-mismatch"),
+      ("checkedEvents",toJson actual), ("rejectedEvents",toJson wrong),
+      ("proposalFuelPerRun",toJson result.fuel)]
+
 def report : Except String Json := do
   let (.nat a, costA) ← call Routine.original (.nat 58) 100000 | throw "source at 58"
   let (.nat b, costB) ← call Routine.allowsColon (.nat 58) 100000 | throw "proposal at 58"
   unless a == 0 && b == 1 do throw "lost the global counterexample"
   let cases ← ["10/2+9", "2 * (3 + 4) * 5 - 100 / (7 - 2)", "1:2", "0*1:2", "1 :2",
     "1+:", "(1):2", "1x:2", "1+(:)", "((1+2)*3)", "", "0*1:"].mapM probe
+  let wrongAnswer ← challenge "1:2" [(49,1),(58,0),(50,1)]
+  let wrongCursor ← challenge "(1)" [(40,0),(49,1),(41,0)]
   return Json.mkObj [("input",toJson (58 : Nat)), ("source",toJson a), ("proposal",toJson b),
+    ("negativeControls",toJson [wrongAnswer,wrongCursor]),
     ("sourceFuel",toJson costA), ("proposalFuel",toJson costB), ("cases",toJson cases)]
 
 end Lab.Caller

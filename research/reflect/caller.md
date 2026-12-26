@@ -63,6 +63,16 @@ The original, conditional proposal and independently certified lower-first
 replacement must all pass this trace check. The ordinary meter and traced
 replay must return identical text for each program.
 
+The alphabet proof would also hold for a cursor that asked about every
+input character, including the opening parenthesis. It cannot establish
+that the cursor follows the actual parser. Run `./lab.sh caller` and
+inspect `negativeControls`. On `(1)` we insert a fictitious call on
+`(` into the predicted events. On `1:2` we leave every call in place
+and change just the predicted answer on `:`. Each control runs the same
+conditional proposal twice. The ordinary prediction must pass, then the
+changed one must fail with exactly the expected comparison mismatch.
+An unrelated execution failure fails the experiment.
+
 The CLI accepts up to 64 printable ASCII characters excluding double
 quote and backslash for safe insertion into the example's literal. The
 model theorems concern lists of natural code points of arbitrary length.

@@ -1,0 +1,23 @@
+Same answer histograms before probing 1, surviving gaps [0, 1] [0]
+Unchanged predictions with a failed premise still revoke both substitutions
+C: bound, survivors, f(24), f(20), gap, shortage19, shortage16, future, next
+12 1 18 14 4 3 0 6 0
+14 3 None None 4 3 0 None None
+15 4 None None 4 3 None None None
+20 9 None None 4 3 None None None
+21 10 None None None None None None None
+24 13 None None None None None None None
+24 1 15 11 4 3 3 3 1
+24 13 None None None None None None None
+24 1 15 11 4 3 3 3 1
+12 0 None None None None None None None
+Probe count, fuel, graph rows (fresh / cached) 33 4 2457 308 55 13
+3328 subset and bound replays (832 distinct packets), no differences from fresh oracle
+Rejected 4 incorrect withdrawal shortcuts and 6 malformed or counterfeit plans
+Joint search 8640 pairs, 108 answer fits, 2 also match their own unbroken scans, 1 minimum-cost pairs at 29 rows
+update 36 18 5 1 {'guard': 'lt', 'no': 'old', 'yes': 'next'}
+merge 240 6 24 1 {'anchor': 'last', 'deficit': 'minus', 'guard': 'lt', 'position': 'plus'}
+128 new splits/openings, rows visited vs raw events 262 671
+30 calculator contexts 5 reach colon, no cheaper conditional program when premise holds
+0*1: equal answers and arguments, final event [58, 0] vs [58, 1]
+PASS withdrawal, synthesis, and caller controls

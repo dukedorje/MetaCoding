@@ -61,3 +61,6 @@ import Synthesis
 #print axioms Lab.Synthesis.fits_training
 #print axioms Lab.Synthesis.grouping_lost
 #print axioms Lab.Lineage.specialize_sound
+#print axioms Lab.Synthesis.fits_iff
+#print axioms Lab.Synthesis.all_fits_correct
+#print axioms Lab.Synthesis.uniquely_cheapest

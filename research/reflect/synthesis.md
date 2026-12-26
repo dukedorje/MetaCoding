@@ -65,6 +65,28 @@ includes every survivor and its score. The pipeline commits to one
 update before searching for a merge. Row count excludes the supplied
 fields and says nothing about machine fuel or elapsed time.
 
+## Could more examples teach the running minimum?
+
+**All 18 surviving updates give the right first shortage for every
+history and every opening.** We proved this after an independent review
+challenged how much the examples could have taught us.
+
+For any opening, until the first shortage the register contains either
+zero or a prior running sum that the opening balance covers. When the
+first shortage occurs, the new sum must be strictly below the register.
+Both downward guards fire. Earlier rows cannot trigger a false answer
+because their deficits were covered. Even the update that always resets
+the register to zero works. It just records every negative prefix.
+
+In [Synthesis.lean](Synthesis.lean), `fits_iff` checks that the training
+set selects exactly the two downward guards with all nine choices of
+assignments each. `all_fits_correct` proves the argument for arbitrary
+inputs. `uniquely_cheapest` checks the five-row result. Once those 18
+candidates survived, **the storage objective alone selected the running
+minimum**. No number of additional first-shortage answers on completed
+histories could have chosen it. This result depends on the supplied
+register choices, row format and lookup rule.
+
 ## A distinction invisible to lookup
 
 The first merge that fit training retained 26 rows. It used zero as
