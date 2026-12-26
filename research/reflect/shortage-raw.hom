@@ -1,0 +1,18 @@
+; Before the first shortage the signed balance is nonnegative.
+; Return 0 if no withdrawal exceeds the available balance.
+def replay ops balance step =
+  case ops
+    [] -> 0
+    [op, ...rest] ->
+      case op
+        [tag, n] ->
+          case tag
+            0 -> replay rest (add balance n) (add step 1)
+            _ ->
+              case less balance n
+                0 -> replay rest (sub balance n) (add step 1)
+                _ -> step
+
+fn input ->
+  case input
+    [opening, ops] -> replay ops opening 1

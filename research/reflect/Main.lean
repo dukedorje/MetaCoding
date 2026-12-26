@@ -1,4 +1,9 @@
 import Runner
+import Revision
+import Retention
+import Review
+import Shortage
+import Routine
 
 open Lab Lean
 
@@ -52,6 +57,20 @@ private def readCode : Nat → Json → Except String Reflect.Data
 private def dispatch (args : List String) (stdin : String) : Except String Json := do
   match args with
   | ["discover"] => return toJson discoveryReport
+  | ["retention"] => return History.report
+  | ["routine"] => routineReport
+  | "shortage" :: x :: rest => shortageReport (← opsOf rest) (← natArg x)
+  | "review" :: rest =>
+    let [src, dst] := rest.splitOn "--" | throw "separate the two programs with --"
+    review (← opsOf src) (← opsOf dst)
+  | ["revise", bound] =>
+    let j ← Json.parse stdin
+    let p ← packet j
+    let b ← natArg bound
+    let extra ← j.getObjValAs? (List (Nat × Nat)) "extra"
+    if b < p.bound || b > 32 || p.observations.length + extra.length > 256 then
+      throw "revise requires the same or larger bound through 32 and at most 256 observations"
+    return Revision.report p b extra
   | ["challenge", bound] =>
     let p ← packet (← Json.parse stdin)
     let wider ← natArg bound
@@ -83,10 +102,31 @@ private def dispatch (args : List String) (stdin : String) : Except String Json 
   | "optimize" :: rest =>
     let ops ← opsOf rest
     optimize ops [0, 1, 3, 7, 12, 100]
-  | _ => throw "expected optimize OPS, compare OPS -- OPS, run INPUT OPS, certify OPS, discover, ask, challenge B or trial"
+  | _ => throw "unknown command, see ./lab.sh --help"
+
+-- Timing is observational. Keep it out of deterministic evidence snapshots.
+private def benchmark : IO Json := do
+  let mut rows := #[]
+  for i in [:10] do
+    let modes := ["before", "after", "search"].rotateLeft (i % 3)
+    for mode in modes do
+      let count := if mode == "search" then 8 else 160
+      let start ← IO.monoNanosNow
+      let mut total := 0
+      for j in [:count] do
+        let cost ← IO.ofExcept (Routine.bench mode (j+i))
+        total := total + cost
+      let elapsed := (← IO.monoNanosNow) - start
+      if i != 0 then
+        rows := rows.push <| Json.mkObj [("mode",toJson mode), ("batches",toJson count),
+          ("fuel",toJson total), ("nanoseconds", toJson elapsed)]
+  return Json.arr rows
 
 def main (args : List String) : IO UInt32 := do
-  let input ← if ["ask", "trial", "challenge", "certify"].contains (args.headD "") then
+  if args == ["benchmark"] then
+    IO.println (← benchmark).compress
+    return 0
+  let input ← if ["ask", "trial", "challenge", "revise", "certify"].contains (args.headD "") then
     (← IO.getStdin).readToEnd else pure ""
   match dispatch args input with
   | .ok result => IO.println result.compress; return 0

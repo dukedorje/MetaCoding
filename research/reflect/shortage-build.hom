@@ -1,0 +1,24 @@
+; Track cumulative receipts and withdrawals separately so that
+; sub sent received is the magnitude of a negative prefix, or zero.
+def forward reversed acc =
+  case reversed
+    [] -> acc
+    [record, ...tail] -> forward tail [record, ...acc]
+
+def scan ops count received sent peak reversed =
+  case ops
+    [] -> [count, sub received sent, sub sent received, forward reversed []]
+    [op, ...rest] ->
+      let step = add count 1
+      case op
+        [tag, n] ->
+          case tag
+            0 -> scan rest step (add received n) sent peak reversed
+            _ ->
+              let next = add sent n
+              let debt = sub next received
+              case less peak debt
+                0 -> scan rest step received next peak reversed
+                _ -> scan rest step received next debt [[debt, step], ...reversed]
+
+fn ops -> scan ops 0 0 0 0 []

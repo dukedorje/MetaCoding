@@ -1,0 +1,17 @@
+; Only a strict new low can be the first prefix below the threshold.
+; The step is a one-based index into the original uncompressed history.
+def lookup records opening =
+  case records
+    [] -> 0
+    [record, ...rest] ->
+      case record
+        [debt, step] ->
+          case less opening debt
+            0 -> lookup rest opening
+            _ -> step
+
+fn input ->
+  case input
+    [opening, profile] ->
+      case profile
+        [_, _, _, records] -> lookup records opening

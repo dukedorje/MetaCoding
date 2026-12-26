@@ -16,6 +16,13 @@ Reflect laboratory · from research/reflect
   ./lab.sh certify +7 -5 -9 +1 < candidate.json
   ./lab.sh ask < packet.json
   ./lab.sh challenge 24 < packet.json
+  ./lab.sh revise 24 < revision.json
+  ./lab.sh retention
+  ./lab.sh shortage 3 +0 -4 +4
+  ./lab.sh review -4 +4 +0 -- +0 -4 +4
+  ./lab.sh routine
+  ./lab.sh benchmark
+  ./lab.sh integrate
   ./lab.sh trial < trial.json
   ./lab.sh proofs
   ./lab.sh test
@@ -33,7 +40,7 @@ if ! elan toolchain list | grep -Eq '^leanprover/lean4:v4\.35\.0( |$)'; then
   echo "Install the pinned toolchain with elan toolchain install leanprover/lean4:v4.35.0" >&2
   exit 2
 fi
-key=$(cd "$lab"; { uname -sm; git hash-object --no-filters lab.sh *.lean condense.hom; } | git hash-object --stdin)
+key=$(cd "$lab"; { uname -sm; git hash-object --no-filters lab.sh *.lean *.hom; } | git hash-object --stdin)
 base="${XDG_CACHE_HOME:-$HOME/.cache}/metacoding/reflect"
 mkdir -p "$base"
 base=$(cd "$base" && pwd)
@@ -41,15 +48,16 @@ dest="$base/$key"
 if [[ "$rebuild" == 1 || ! -x "$dest/lab" || ! -s "$dest/proofs" ]]; then
   scratch=$(mktemp -d)
   trap 'rm -rf "$scratch"' EXIT
-  git -C "$src" archive "$pin" kernel | tar -xf - -C "$scratch"
-  cp -f "$lab"/*.lean "$lab/condense.hom" "$scratch/kernel/"
+  git -C "$src" archive "$pin" kernel examples/calc.hom | tar -xf - -C "$scratch"
+  cp -f "$lab"/*.lean "$lab"/*.hom "$scratch/kernel/"
+  cp -f "$scratch/examples/calc.hom" "$scratch/kernel/routine-source.hom"
   (
     cd "$scratch/kernel"
     cat >> lakefile.toml <<'TOML'
 
 [[lean_lib]]
 name = "InquiryLab"
-roots = ["Balance", "Bridge", "Normal", "Certify", "Questions", "Experiment", "Meter", "Composition", "Discovery", "Runner"]
+roots = ["Balance", "Bridge", "Normal", "Certify", "Questions", "Experiment", "Meter", "Composition", "Discovery", "Runner", "Revision", "History", "Retention", "Review", "Shortage", "Routine"]
 
 [[lean_exe]]
 name = "reflectLab"
@@ -71,5 +79,6 @@ fi
 case "${1:-}" in
   proofs) cat "$dest/proofs" ;;
   test) python3 -I "$lab/check.py" "$dest/lab" ;;
+  integrate) python3 -I "$lab/integrate.py" "$dest/lab" ;;
   *) "$dest/lab" "$@" ;;
 esac
