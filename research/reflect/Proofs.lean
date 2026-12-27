@@ -1,3 +1,5 @@
+import Inspector
+import Boundary
 import Runner
 import Retention
 import Review
@@ -68,3 +70,7 @@ import Synthesis
 #print axioms Transform.checked
 #print axioms Transform.receipt_iff
 #print axioms Transform.upper_probe
+
+#print axioms Lab.Inspector.valid_saved
+#print axioms Lab.Boundary.transfers_iff
+#print axioms Lab.Boundary.unbounded_error

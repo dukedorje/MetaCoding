@@ -10,14 +10,14 @@ def training : List (List Op) :=
   [[], [.add 7,.sub 5,.sub 9,.add 1], [.sub 3,.add 8],
    (List.replicate 8 [Op.sub 1,.add 1]).flatten]
 
-private def engines := [("original",guestText),
+def engines := [("original",guestText),
   ("probe",include_str "condense-probe.hom"), ("fused",include_str "condense-fused.hom")]
 
 private def limit := 5000000
 
 -- Only actual code subterms count. Quoted literals inside the synthesizer
 -- are data. The guest implements an independent traversal over reified data.
-private def sites : Code → Nat
+def sites : Code → Nat
   | .var _ | .lit _ => 0
   | t@(.lam b) => if Data.same (reify t) (reify interp) then 1 else sites b
   | .succ a => sites a
@@ -32,27 +32,27 @@ private def produce (synth : Code) (ops : List Op) : Except String (Data × Nat)
   unless certify ops (reify (program out)) == some out do throw "failed independent certificate"
   return (result,cost)
 
-private structure Trial where
+structure Trial where
   name : String
   engine : Code
   price : Nat
 
 -- The same closed term appears as code and as the literal it receives.
-private def wrap (driver engine : Code) : Code :=
+def wrap (driver engine : Code) : Code :=
   let template := Reflect.Term.app driver engine
   .app template (.lit (reify template))
 
-private def train (driver : Code) (entry : String × String) : Except String Trial := do
+def train (driver : Code) (entry : String × String) : Except String Trial := do
   let engine ← parseGuestFrom entry.2
   let runs ← training.mapM (produce (wrap driver engine))
   return ⟨entry.1,engine,(runs.map Prod.snd).sum⟩
 
 -- An offer supplies only a builder, never a complete replacement.
-private def offer (t : Trial) : Except String Data := do
+def offer (t : Trial) : Except String Data := do
   let .app builder _ := t.engine | throw "expected builder applied to inference rule"
   return .arr [.nat t.price,reify builder]
 
-private def validate (driver : Code) (base : Trial) (others : List Trial) (reply : Data) :
+def validate (driver : Code) (base : Trial) (others : List Trial) (reply : Data) :
     Except String (Code × Trial × Nat) := do
   let .arr [.nat count,.nat cost,tree] := reply | throw "invalid self-inspection response"
   unless count == sites base.engine do throw "incorrect interpreter count"
@@ -80,7 +80,7 @@ private def propose (driver : Code) (base : Trial) (others : List Trial) :
 private def costRow (t : Trial) := Json.mkObj [("engine",toJson t.name),
   ("trainingFuel",toJson t.price), ("interpreterSubterms",toJson (sites t.engine))]
 
-private def plans : Except String (Code × List Trial) := do
+def plans : Except String (Code × List Trial) := do
   let driver ← Surface.readString (include_str "self.hom")
   return (driver, ← engines.mapM (train driver))
 

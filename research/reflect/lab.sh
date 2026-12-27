@@ -75,7 +75,7 @@ if [[ "$rebuild" == 1 || ! -x "$dest/lab" || ! -s "$dest/proofs" ]]; then
 
 [[lean_lib]]
 name = "InquiryLab"
-roots = ["Questions", "Experiment", "Discovery", "Runner", "Revision", "Retention", "Review", "Shortage", "Routine", "Caller", "Lineage", "Synthesis", "Diagnostic"]
+roots = ["Questions", "Experiment", "Discovery", "Runner", "Revision", "Retention", "Review", "Shortage", "Routine", "Caller", "Lineage", "Synthesis", "Diagnostic", "Inspector", "Generate", "Boundary"]
 
 [[lean_exe]]
 name = "reflectLab"

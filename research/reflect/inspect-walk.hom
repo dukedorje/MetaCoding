@@ -1,0 +1,14 @@
+; The exact interpreter is a lambda. Treat literal payloads as opaque.
+; The only valid nodes with two fields are lambda, literal and successor.
+def sites term interpreter =
+  case term
+    [tag, x] ->
+      case equal tag 2
+        0 -> case equal term interpreter
+          0 -> sites x interpreter
+          _ -> 1
+        _ -> 0
+    [_, x, y] -> add (sites x interpreter) (sites y interpreter)
+    [_, a, b, c, d, e] ->
+      add (sites a interpreter) (add (sites b interpreter) (add (sites c interpreter) (add (sites d interpreter) (sites e interpreter))))
+    _ -> 0

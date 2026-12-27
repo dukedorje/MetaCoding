@@ -1,3 +1,6 @@
+import Boundary
+import Generate
+import Inspector
 import Diagnostic
 import Runner
 import Revision
@@ -65,6 +68,20 @@ private def dispatch (args : List String) (stdin : String) : Except String Json 
   | ["discover"] => return toJson discoveryReport
   | ["controls"] => Diagnostic.controls
   | ["diagnose"] => Diagnostic.diagnose false
+  | ["inspect", d] => Inspector.report (← natArg d)
+  | ["generate"] => Generate.report
+  | ["generated-code"] => Generate.generateCode
+  | "generated" :: ops => Generate.probe (← opsOf ops)
+  | ["generated-batch"] => do
+    let cases ← (← Json.parse stdin).getArr?
+    if cases.size > 128 then throw "maximum 128 cases"
+    return Json.arr (← cases.mapM fun item => do
+      let ops ← opsOf (← fromJson? item)
+      match Generate.probe ops with
+      | .ok r => pure r
+      | .error e => pure (Json.mkObj [("error",toJson e),("source",item)]))
+  | "boundary" :: x :: ops => return Boundary.report (← opsOf ops) (← natArg x)
+  | ["payload", n] => Inspector.payload (← natArg n)
   | ["successor"] => Diagnostic.diagnose true
   | "reuse" :: rest => Diagnostic.reuse (← readCode 512 (← Json.parse stdin)) (← opsOf rest)
   | "improve" :: rest => Diagnostic.compare (← opsOf rest)
@@ -143,10 +160,13 @@ private def benchmark : IO Json := do
   return Json.arr rows
 
 def main (args : List String) : IO UInt32 := do
+  if args == ["inspection-time"] then
+    IO.println (← Inspector.benchmark 9).compress
+    return 0
   if args == ["benchmark"] then
     IO.println (← benchmark).compress
     return 0
-  let input ← if ["ask", "trial", "challenge", "revise", "certify", "trace", "reuse"].contains (args.headD "") then
+  let input ← if ["ask", "trial", "challenge", "revise", "certify", "trace", "reuse", "generated-batch"].contains (args.headD "") then
     (← IO.getStdin).readToEnd else pure ""
   match dispatch args input with
   | .ok result => IO.println result.compress; return 0

@@ -1,0 +1,7 @@
+; Cache only the structural count. A hit never skips offer selection.
+def cachedSites current interpreter old reference count =
+  case equal current old
+    0 -> sites current interpreter
+    _ -> case equal interpreter reference
+      0 -> sites current interpreter
+      _ -> count
