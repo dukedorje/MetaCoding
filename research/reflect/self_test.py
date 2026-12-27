@@ -45,17 +45,24 @@ def main():
             costs[n] += r[n]
     assert [r["trainingFuel"] for r in d["candidates"]] == list(costs.values())
     assert d["winner"] == min(costs, key=costs.get) == "fused"
-    assert (d["beforeSites"], d["afterSites"], d["secondPassStable"]) == (1, 0, True)
+    assert (d["beforeSites"], d["afterSites"]) == (1, 0)
+    controls = invoke("controls")
+    assert controls["sites"] == 0 and controls["fromProbe"] == "fused"
+    assert controls["tie"] == "probe" and len(set(controls["failures"])) == 4
+    print("Site-free incumbent improved, earlier tie kept, refused", controls["failures"])
     assert sum(costs.values()) == d["searchFuel"]
-    assert d["totalFuel"] == sum(d[k] for k in ["searchFuel","proposalFuel","replayFuel","secondPassFuel"])
+    assert d["totalFuel"] == sum(d[k] for k in ["searchFuel","proposalFuel","replayFuel"])
     saved = costs["original"] - costs["fused"]
     assert d["paybackBatches"] == (d["totalFuel"]+saved-1)//saved
     print("training", costs, "interpreter subterms 1 -> 0")
-    print("search, propose, replay, inspect again", d["searchFuel"],d["proposalFuel"],
-          d["replayFuel"],d["secondPassFuel"],"total",d["totalFuel"],"payback",d["paybackBatches"])
+    print("search, propose, replay", d["searchFuel"],d["proposalFuel"],
+          d["replayFuel"],"total",d["totalFuel"],"payback",d["paybackBatches"])
 
     code = invoke("successor")
-    assert code[0] == 0
+    assert code[0] == 0 and code[2] == [2, code[1]]
+    assert code[1][0] == 0 and code[1][2][0] == 0
+    # Forging just the self-description must also be rejected.
+    invoke("reuse", "+1", data=[0, code[1], [2,[1,0]]], reject="unknown synthesizer")
     # The control changes the engine inside the actual emitted application.
     invoke("reuse", "+1", data=[0, code[1], [1,0]], reject="unknown synthesizer")
     invoke("reuse", "+1", data=[1,0], reject="unknown synthesizer")
@@ -79,6 +86,7 @@ def main():
         before += trial["originalFuel"]
         after += trial["successorFuel"]
         wins += trial["successorFuel"] < trial["originalFuel"]
+    assert wins == len(tests) and after < before
     print("outside selection", len(tests), "exact receipts, wins", wins, "fuel", before, after)
     for bits in [512,4096]:
         ops = [f"+{2**bits}"]

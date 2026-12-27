@@ -12,6 +12,7 @@ case "${1:-}" in
 Reflect laboratory · from research/reflect
   ./lab.sh discover
   ./lab.sh diagnose
+  ./lab.sh controls
   ./lab.sh successor
   ./lab.sh successor | ./lab.sh reuse +7 -5 -9 +1
   ./lab.sh improve +7 -5 -9 +1

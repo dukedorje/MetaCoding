@@ -1,6 +1,6 @@
-; A closed application of this driver to an engine is a synthesizer.
-; [code] runs the engine. [myQuote, interpreterQuote, measurements]
-; inspects the engine in my own quote and proposes a new application.
+; The closed synthesizer is template applied to its own quotation.
+; template = driver applied to (builder applied to the inferred rule).
+; No request supplies a new driver, rule or self-quotation.
 def sites term interpreter =
   case term
     [tag, ...parts] ->
@@ -17,7 +17,7 @@ def children parts interpreter =
     [] -> 0
     [x, ...xs] -> add (sites x interpreter) (children xs interpreter)
 
-; Stable minimum. Each pair contains training fuel and an engine quote.
+; Stable minimum. Each pair contains training fuel and a builder quote.
 def select best rest =
   case rest
     [] -> best
@@ -30,17 +30,18 @@ def select best rest =
                 0 -> select best ps
                 _ -> select p ps
 
-fn engine -> fn request ->
+fn engine -> fn template -> fn request ->
   case request
     [code] -> engine code
-    [myQuote, interpreter, measurements] ->
-      case myQuote
+    [interpreter, measurements] ->
+      case template
         [_, driver, current] ->
-          let count = sites current interpreter
-          case measurements
-            [base, ...others] ->
-              let best = case count
-                0 -> base
-                _ -> select base others
-              case best
-                [price, better] -> [count, price, [0, driver, better]]
+          case current
+            [_, old, infer] ->
+              let count = sites current interpreter
+              case measurements
+                [price, ...offers] ->
+                  case select [price, old] offers
+                    [cost, builder] ->
+                      let next = [0, driver, [0, builder, infer]]
+                      [count, cost, [0, next, [2, next]]]

@@ -1,7 +1,8 @@
-training {'original': 16770, 'probe': 6978, 'fused': 3897} interpreter subterms 1 -> 0
-search, propose, replay, inspect again 27645 104341 3897 95834 total 231717 payback 19
-outside selection 23 exact receipts, wins 23 fuel 406163 90202
-single deposit 2^512 {'fused': 2971, 'original': 2932, 'probe': 2518, 'reuse': 2449}
-single deposit 2^4096 {'fused': 20947, 'original': 17324, 'probe': 16910, 'reuse': 16841}
-64 pairs {'fused': 16083, 'original': 80988, 'probe': 33215, 'reuse': 16723}
+Site-free incumbent improved, earlier tie kept, refused ['incorrect interpreter count', 'unmeasured price', 'cheaper offer ignored', 'unauthorized successor']
+training {'original': 16790, 'probe': 6998, 'fused': 3917} interpreter subterms 1 -> 0
+search, propose, replay 27705 104376 3917 total 135998 payback 11
+outside selection 23 exact receipts, wins 23 fuel 406278 90317
+single deposit 2^512 {'fused': 2976, 'original': 2937, 'probe': 2523, 'reuse': 2454}
+single deposit 2^4096 {'fused': 20952, 'original': 17329, 'probe': 16915, 'reuse': 16846}
+64 pairs {'fused': 16088, 'original': 80993, 'probe': 33220, 'reuse': 16728}
 PASS exact output, cold selection, reuse, quote rejection and fuel reversals

@@ -63,6 +63,7 @@ private def readCode : Nat → Json → Except String Reflect.Data
 private def dispatch (args : List String) (stdin : String) : Except String Json := do
   match args with
   | ["discover"] => return toJson discoveryReport
+  | ["controls"] => Diagnostic.controls
   | ["diagnose"] => Diagnostic.diagnose false
   | ["successor"] => Diagnostic.diagnose true
   | "reuse" :: rest => Diagnostic.reuse (← readCode 512 (← Json.parse stdin)) (← opsOf rest)
