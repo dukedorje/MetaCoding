@@ -1,8 +1,8 @@
 # Which character would expose a wrong parser?
 
 Run `./lab.sh routine` from this directory. The lab reads [the pinned
-kernel](README.md#replay-and-limits) and the calculator at the same
-revision. The file is `examples/calc.hom`, blob
+kernel](README.md#replay-and-limits) and the historical calculator
+at `3122521`, before the winning bound was adopted upstream. The file is `examples/calc.hom`, blob
 `93ffdd8a44662a73b250efffcdef70499907ec9e`. Lines 14–16 define
 `isDigit`. The recursive parser at lines 27–33 calls it as it scans
 each number.
@@ -54,8 +54,8 @@ exhausts its budget.
 The lab extracts the exact body from the calculator and parses it as
 a standalone one-argument function. It checks the reified source and
 candidate trees against the program trees in the proof.
-`Lab.Routine.source_digit` establishes the ASCII digit test on all
-natural inputs. `Lab.Routine.certify_sound` proves that any accepted
+`Transform.Digit.source_digit` establishes the ASCII digit test on all
+natural inputs. `Transform.Digit.certify_sound` proves that any accepted
 pair has identical direct outcomes on those inputs. This small checker
 recognizes two verified replacements. A refusal alone cannot establish
 a bug. We separately run ten further inputs on all 19 programs and
@@ -93,8 +93,8 @@ needs 96. At 71 one halts and the other exhausts its budget.
 On the separate workload 97 through 101, upper-first wins with 215
 fuel against 365. The fastest order depends on the input mix. The
 representative eight inputs are synthetic, so they give no basis
-for choosing an order for all deployments. The lab makes no changes
-to the sibling repository.
+for choosing an order for all deployments. The replay leaves the sibling checkout untouched. The upstream
+example now uses the certified lower-first bound.
 
 `Lab.Routine.bench` rotates the eight inputs by a supplied offset.
 The search mode extracts the source, parses the functions, compiles

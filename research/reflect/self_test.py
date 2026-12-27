@@ -63,8 +63,11 @@ def main():
     assert code[1][0] == 0 and code[1][2][0] == 0
     # Forging just the self-description must also be rejected.
     invoke("reuse", "+1", data=[0, code[1], [2,[1,0]]], reject="unknown synthesizer")
-    # The control changes the engine inside the actual emitted application.
-    invoke("reuse", "+1", data=[0, code[1], [1,0]], reject="unknown synthesizer")
+    # Change the executable engine. A matching forged self-description
+    # is no more authoritative than a stale one.
+    forged = [0, code[1][1], [1,0]]
+    invoke("reuse", "+1", data=[0, forged, code[2]], reject="unknown synthesizer")
+    invoke("reuse", "+1", data=[0, forged, [2,forged]], reject="unknown synthesizer")
     invoke("reuse", "+1", data=[1,0], reject="unknown synthesizer")
     rng = random.Random(271828)
     tests = list(json.loads((HERE/"reveal.json").read_text()).values())

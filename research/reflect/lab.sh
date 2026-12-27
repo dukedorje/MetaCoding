@@ -50,6 +50,9 @@ if [[ -x "$HOME/.elan/bin/lake" ]]; then export PATH="$HOME/.elan/bin:$PATH"; fi
 if ! git -C "$src" cat-file -e "$pin:kernel/lakefile.toml" 2>/dev/null; then
   echo "Set HOMOICONIC to a local clone with kernel at $pin" >&2; exit 2
 fi
+if ! git -C "$src" cat-file -e "$baseline:examples/calc.hom" 2>/dev/null; then
+  echo "The lab also needs the original calculator at $baseline in $src" >&2; exit 2
+fi
 if ! elan toolchain list | grep -Eq '^leanprover/lean4:v4\.35\.0( |$)'; then
   echo "Install the pinned toolchain with elan toolchain install leanprover/lean4:v4.35.0" >&2
   exit 2

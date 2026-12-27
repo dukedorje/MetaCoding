@@ -73,12 +73,25 @@ We want to learn from three [proving grounds](research/proving-grounds.md).
 
 - **HeyDJ** asks how much of a complicated domain we can recover from
   incomplete evidence, and where a small difference becomes consequential.
-- **Reflect**, in homoiconic, asks whether we can start with a clear
-  mathematical definition, discover a better implementation, and eventually
-  use programs as data to improve the search itself.
+- **Reflect**, in homoiconic, supplies a verified transformation library.
+  In the [self-inspection experiment](../research/reflect/self-diagnosis.md)
+  a program carries its own template and builds a successor from measured
+  alternatives. MetaCoding explores possibilities. The recipient can check
+  the result without trusting the search or installing MetaCoding.
 - **intentional.agency** is where we want to explore how people steer
   work across agents and projects, especially when a discovery changes
   the intention they started with.
+
+## Can the search improve itself?
+
+Start with a promise and a way to refute it. Keep the original quote,
+the workload and the checking rule outside the parts a candidate may
+replace. Compare the cost of diagnosing and changing the program with
+the work saved by using it. Preserve the cases where the winner lost.
+
+Our next question is whether the synthesizer can discover its own
+cheaper inspection strategy. A faster procedure that changes the winner
+or quietly discards evidence would reopen the question of intention.
 
 ## What should outlive the program?
 

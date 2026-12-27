@@ -1,5 +1,5 @@
 ; Reflect program -> Reflect program. Input is a reified one-argument
-; function in the Lab.program fragment. The caller checks this boundary.
+; function in the Transform.program fragment. The caller checks this boundary.
 ; Code tags: 0 application, 1 lambda, 2 literal, 4 cons, 6 primitive.
 def second xs =
   case xs

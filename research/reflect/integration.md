@@ -54,7 +54,7 @@ Keeping just strict lows uniquely minimized rows there. Lean checked
 that the selected rule works on every history and opening. The guest
 implements that rule by hand. Its output is checked independently.
 
-**What we established.** [History.lean](History.lean) gives exact answers
+**What we established.** [History.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/a637407fcb952b4687aa7c2eaaa257d03fd533d3/kernel/Transform/History.lean) gives exact answers
 to two different questions.
 
 - For completed histories, identical record lists are necessary and

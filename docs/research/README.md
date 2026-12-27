@@ -21,10 +21,15 @@ study](../../research/reflect/integration.md) follows those deductions
 through a change of assumptions and tests real rewrites against future
 transactions and the callers of a calculator.
 
-The [latest Reflect results](../../research/reflect/withdrawal.md)
+The [withdrawal study](../../research/reflect/withdrawal.md)
 show how two wrong predictions can give the right difference, how to
 withdraw dependent rewrites and why storage cost distinguished 18
 algorithms that every first-shortage query would treat as equivalent.
+
+The [self-diagnostic synthesizer](../../research/reflect/self-diagnosis.md)
+now reads its own template, compares measured implementations and emits
+a reusable successor. A separate library in homoiconic checks the exact
+result. The next target is the cost of inspection itself.
 
 | If you want to understand… | Read… |
 | --- | --- |

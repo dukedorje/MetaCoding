@@ -30,7 +30,7 @@ of the first deficit greater than the opening balance, or no shortage.
 Each block also carries its length and signed total.
 
 Training used just three histories. For each we asked for the first
-shortage at opening balances 0 through 4. [Signed replay](History.lean)
+shortage at opening balances 0 through 4. [Signed replay](https://github.com/WorldTreeNetwork/homoiconic/blob/a637407fcb952b4687aa7c2eaaa257d03fd533d3/kernel/Transform/History.lean)
 gave the answers. No desired internal states or rows were supplied.
 
 ```text
