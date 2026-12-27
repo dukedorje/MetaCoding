@@ -1,3 +1,4 @@
+import Diagnostic
 import Runner
 import Revision
 import Retention
@@ -7,6 +8,8 @@ import Routine
 import Caller
 import Lineage
 import Synthesis
+
+open Transform
 
 open Lab Lean
 
@@ -60,6 +63,11 @@ private def readCode : Nat → Json → Except String Reflect.Data
 private def dispatch (args : List String) (stdin : String) : Except String Json := do
   match args with
   | ["discover"] => return toJson discoveryReport
+  | ["diagnose"] => Diagnostic.diagnose false
+  | ["successor"] => Diagnostic.diagnose true
+  | "reuse" :: rest => Diagnostic.reuse (← readCode 512 (← Json.parse stdin)) (← opsOf rest)
+  | "improve" :: rest => Diagnostic.compare (← opsOf rest)
+  | "stress" :: rest => Diagnostic.stress (← opsOf rest)
   | ["retention"] => return History.report
   | ["routine"] => routineReport
   | ["caller"] => Caller.report
@@ -137,7 +145,7 @@ def main (args : List String) : IO UInt32 := do
   if args == ["benchmark"] then
     IO.println (← benchmark).compress
     return 0
-  let input ← if ["ask", "trial", "challenge", "revise", "certify", "trace"].contains (args.headD "") then
+  let input ← if ["ask", "trial", "challenge", "revise", "certify", "trace", "reuse"].contains (args.headD "") then
     (← IO.getStdin).readToEnd else pure ""
   match dispatch args input with
   | .ok result => IO.println result.compress; return 0

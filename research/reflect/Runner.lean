@@ -1,9 +1,11 @@
-import Certify
+import Transform.Receipt
 import Discovery
-import Composition
+import Transform.Composition
 import Experiment
-import Meter
+import Transform.Meter
 import Surface.Read
+
+open Transform
 
 namespace Lab
 open Reflect Lean
@@ -21,11 +23,13 @@ private def emitExpr : Discovery.Expr → Reflect.Term
   | .add a b => .prim (.lit (.nat 0)) (.cons (emitExpr a) (.cons (emitExpr b) (.lit (.arr []))))
   | .sub a b => .prim (.lit (.nat 1)) (.cons (emitExpr a) (.cons (emitExpr b) (.lit (.arr []))))
 
-def parseGuest : Except String Reflect.Term := do
+def parseGuestFrom (source : String) : Except String Reflect.Term := do
   let some (debit, credit) := Discovery.selected | throw "no fitting expression pair"
   let pair := Reflect.Term.cons (emitExpr debit) (.cons (emitExpr credit) (.lit (.arr [])))
   let infer := Reflect.Term.lam (.lam (.lam pair))
-  return .app (← Surface.read guestText.toUTF8) infer
+  return .app (← Surface.read source.toUTF8) infer
+
+def parseGuest := parseGuestFrom guestText
 
 def call (term : Reflect.Term) (arg : Data) (fuel : Nat) : Except String (Data × Nat) := do
   match metered fuel (load (Reflect.compile (.app term (.lit arg)))) with
@@ -66,8 +70,9 @@ def optimize (ops : List Op) (samples : List Nat) (fuel : Nat := 5000000) :
   let input := reify (program ops)
   let (.arr [proposal, .nat bound, .nat lo, .nat hi], overhead) ← call guest input fuel
     | throw "guest protocol error"
-  let some result := certify ops proposal
+  let some result := checkReceipt input (.arr [proposal, .nat bound, .nat lo, .nat hi])
     | throw "rejected untrusted code"
+  unless certify ops proposal == some result do throw "independent equivalence check failed"
   -- A semantically correct but long program does not earn a minimality claim.
   unless result == compress ops do throw "proposal differs from the shortest normal form"
   unless bound == withdrawals ops && lo == execute ops 0 && hi == execute ops bound do

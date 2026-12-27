@@ -1,5 +1,7 @@
 import Runner
-import History
+import Transform.History
+
+open Transform
 
 /- Reversible specialization. A run has one source and one fixed consumer.
    References name earlier nodes. Hypothetical outputs never enter the

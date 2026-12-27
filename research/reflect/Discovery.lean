@@ -1,4 +1,6 @@
-import Normal
+import Transform.Normal
+
+open Transform
 
 namespace Lab
 namespace Discovery

@@ -1,5 +1,7 @@
-import History
+import Transform.History
 import Lean.Data.Json
+
+open Transform
 
 /- An empty register machine. Candidates see two numbers, not their semantic
    names. Scoring uses signed replay, never a target register or table. -/

@@ -1,6 +1,7 @@
 import Routine
 
 namespace Lab.Caller
+open Transform (metered)
 open Lean Reflect
 
 /- Erase values and precedence, keeping the cursor movement of the pinned
@@ -36,7 +37,7 @@ def events (f : Nat → Nat) : Cursor → List Nat → List (Nat × Nat)
     if asks s.phase c then (c,f c) :: events f (advance s c (f c)) cs
     else events f (advance s c 0) cs
 
-def calls (s : Cursor) (xs : List Nat) := (events Routine.digit s xs).map Prod.fst
+def calls (s : Cursor) (xs : List Nat) := (events Transform.Digit.digit s xs).map Prod.fst
 
 def extra (c : Nat) := if 48 ≤ c ∧ c ≤ 58 then 1 else 0
 
@@ -54,7 +55,7 @@ theorem calls_subset (xs : List Nat) (s : Cursor) :
 /-- Exact boundary for preserving the sequence of (argument, answer)
     pairs in this parser model. The final text can mask a changed answer. -/
 theorem events_iff (xs : List Nat) (s : Cursor) :
-    events Routine.digit s xs = events extra s xs ↔ 58 ∉ calls s xs := by
+    events Transform.Digit.digit s xs = events extra s xs ↔ 58 ∉ calls s xs := by
   unfold calls
   induction xs generalizing s with
   | nil => simp [events]
@@ -62,9 +63,9 @@ theorem events_iff (xs : List Nat) (s : Cursor) :
     simp only [events]
     split
     · by_cases h : c = 58
-      · subst c; simp [Routine.digit, extra]
-      · have eq : extra c = Routine.digit c := by
-          unfold extra Routine.digit
+      · subst c; simp [Transform.Digit.digit, extra]
+      · have eq : extra c = Transform.Digit.digit c := by
+          unfold extra Transform.Digit.digit
           split <;> split <;> omega
         rw [eq]
         simp [ih, Ne.symm h]
@@ -81,11 +82,11 @@ theorem arithmetic_safe (xs : List Nat) (h : xs ⊆ alphabet) :
     It also covers a colon in a suffix left unexamined. -/
 theorem call_boundary (xs : List Nat) (h : 58 ∉ calls {} xs)
     (c : Nat) (hc : c ∈ calls {} xs) (o : Outcome) :
-    Direct [] (.app Routine.original (.lit (.nat c))) o ↔
-      Direct [] (.app Routine.allowsColon (.lit (.nat c))) o := by
+    Direct [] (.app Transform.Digit.original (.lit (.nat c))) o ↔
+      Direct [] (.app Transform.Digit.allowsColon (.lit (.nat c))) o := by
   have hn : c ≠ 58 := fun eq => h (eq ▸ hc)
-  have a := Routine.source_digit c
-  have b := Routine.except_colon c hn
+  have a := Transform.Digit.source_digit c
+  have b := Transform.Digit.except_colon c hn
   exact ⟨fun ha => direct_deterministic a ha ▸ b,
          fun hb => direct_deterministic b hb ▸ a⟩
 
@@ -164,12 +165,12 @@ def probe (q : String) : Except String Json := do
   let base ← parse original
   let variant ← parse (body 59)
   let safe ← parse (body 58)
-  unless Data.same (reify base) (reify Routine.original) &&
-      Data.same (reify variant) (reify Routine.allowsColon) &&
-      Data.same (reify safe) (reify Routine.lowerFirst) &&
-      Routine.certify base safe && !Routine.certify base variant do
+  unless Data.same (reify base) (reify Transform.Digit.original) &&
+      Data.same (reify variant) (reify Transform.Digit.allowsColon) &&
+      Data.same (reify safe) (reify Transform.Digit.lowerFirst) &&
+      Transform.Digit.certify base safe && !Transform.Digit.certify base variant do
     throw "classified source trees or acceptance changed"
-  let es := events Routine.digit {} xs
+  let es := events Transform.Digit.digit {} xs
   let proposed := events extra {} xs
   let a ← evaluate (source original) 58 es
   let b ← evaluate (source (body 59)) 59 proposed
@@ -184,7 +185,7 @@ def probe (q : String) : Except String Json := do
     ("events",toJson es), ("proposalEvents",toJson proposed),
     ("proposalCalls",toJson b.arguments), ("colonReached",toJson reaches),
     ("sameResult",toJson (a.text == b.text)), ("arithmeticAlphabet",toJson (xs.all alphabet.contains)),
-    ("globalAccepted",toJson (Routine.certify base variant))]
+    ("globalAccepted",toJson (Transform.Digit.certify base variant))]
 
 -- Change only the model predictions. A syntax, budget or other execution
 -- failure is not evidence that the checker caught the false prediction.
@@ -203,8 +204,8 @@ private def challenge (q : String) (wrong : List (Nat × Nat)) : Except String J
       ("proposalFuelPerRun",toJson result.fuel)]
 
 def report : Except String Json := do
-  let (.nat a, costA) ← call Routine.original (.nat 58) 100000 | throw "source at 58"
-  let (.nat b, costB) ← call Routine.allowsColon (.nat 58) 100000 | throw "proposal at 58"
+  let (.nat a, costA) ← call Transform.Digit.original (.nat 58) 100000 | throw "source at 58"
+  let (.nat b, costB) ← call Transform.Digit.allowsColon (.nat 58) 100000 | throw "proposal at 58"
   unless a == 0 && b == 1 do throw "lost the global counterexample"
   let cases ← ["10/2+9", "2 * (3 + 4) * 5 - 100 / (7 - 2)", "1:2", "0*1:2", "1 :2",
     "1+:", "(1):2", "1x:2", "1+(:)", "((1+2)*3)", "", "0*1:"].mapM probe

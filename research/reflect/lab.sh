@@ -3,13 +3,19 @@
 # a binary from mutable sibling build products. Keep stdout for the protocol.
 set -euo pipefail
 lab=$(cd "$(dirname "$0")" && pwd)
-pin=3122521938cc8c953b0915eb0a52740af8a836f3
+pin=a637407fcb952b4687aa7c2eaaa257d03fd533d3
+baseline=3122521938cc8c953b0915eb0a52740af8a836f3
 src=${HOMOICONIC:-"$lab/../../../homoiconic"}
 case "${1:-}" in
   ""|-h|--help)
     cat <<'HELP'
 Reflect laboratory · from research/reflect
   ./lab.sh discover
+  ./lab.sh diagnose
+  ./lab.sh successor
+  ./lab.sh successor | ./lab.sh reuse +7 -5 -9 +1
+  ./lab.sh improve +7 -5 -9 +1
+  ./lab.sh stress +7 -5 -9 +1
   ./lab.sh optimize +7 -5 -9 +1
   ./lab.sh run 12 +7 -5 -9 +1
   ./lab.sh compare +7 -5 -9 +1 -- -7 +1
@@ -29,6 +35,7 @@ Reflect laboratory · from research/reflect
   ./lab.sh synthesize 2 3 -4 +4 -5
   ./lab.sh caller '0*1:'
   ./lab.sh wave
+  ./lab.sh self-test
   ./lab.sh trial < trial.json
   ./lab.sh proofs
   ./lab.sh test
@@ -56,14 +63,15 @@ if [[ "$rebuild" == 1 || ! -x "$dest/lab" || ! -s "$dest/proofs" ]]; then
   trap 'rm -rf "$scratch"' EXIT
   git -C "$src" archive "$pin" kernel examples/calc.hom | tar -xf - -C "$scratch"
   cp -f "$lab"/*.lean "$lab"/*.hom "$scratch/kernel/"
-  cp -f "$scratch/examples/calc.hom" "$scratch/kernel/routine-source.hom"
+  # Preserve the original comparison and its cost evidence after the example changed.
+  git -C "$src" show "$baseline:examples/calc.hom" > "$scratch/kernel/routine-source.hom"
   (
     cd "$scratch/kernel"
     cat >> lakefile.toml <<'TOML'
 
 [[lean_lib]]
 name = "InquiryLab"
-roots = ["Balance", "Bridge", "Normal", "Certify", "Questions", "Experiment", "Meter", "Composition", "Discovery", "Runner", "Revision", "History", "Retention", "Review", "Shortage", "Routine", "Caller", "Lineage", "Synthesis"]
+roots = ["Questions", "Experiment", "Discovery", "Runner", "Revision", "Retention", "Review", "Shortage", "Routine", "Caller", "Lineage", "Synthesis", "Diagnostic"]
 
 [[lean_exe]]
 name = "reflectLab"
@@ -87,5 +95,6 @@ case "${1:-}" in
   test) python3 -I "$lab/check.py" "$dest/lab" ;;
   integrate) python3 -I "$lab/integrate.py" "$dest/lab" ;;
   wave) python3 -I "$lab/wave.py" "$dest/lab" ;;
+  self-test) python3 -I "$lab/self_test.py" "$dest/lab" ;;
   *) "$dest/lab" "$@" ;;
 esac

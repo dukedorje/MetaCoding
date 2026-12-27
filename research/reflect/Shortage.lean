@@ -1,6 +1,8 @@
 import Runner
-import History
+import Transform.History
 import Reflect.Space
+
+open Transform
 
 namespace Lab
 open Reflect Lean

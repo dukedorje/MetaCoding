@@ -1,0 +1,46 @@
+; A closed application of this driver to an engine is a synthesizer.
+; [code] runs the engine. [myQuote, interpreterQuote, measurements]
+; inspects the engine in my own quote and proposes a new application.
+def sites term interpreter =
+  case term
+    [tag, ...parts] ->
+      case equal tag 2
+        0 ->
+          case equal term interpreter
+            0 -> children parts interpreter
+            _ -> 1
+        _ -> 0
+    _ -> 0
+
+def children parts interpreter =
+  case parts
+    [] -> 0
+    [x, ...xs] -> add (sites x interpreter) (children xs interpreter)
+
+; Stable minimum. Each pair contains training fuel and an engine quote.
+def select best rest =
+  case rest
+    [] -> best
+    [p, ...ps] ->
+      case p
+        [n, code] ->
+          case best
+            [cost, old] ->
+              case less n cost
+                0 -> select best ps
+                _ -> select p ps
+
+fn engine -> fn request ->
+  case request
+    [code] -> engine code
+    [myQuote, interpreter, measurements] ->
+      case myQuote
+        [_, driver, current] ->
+          let count = sites current interpreter
+          case measurements
+            [base, ...others] ->
+              let best = case count
+                0 -> base
+                _ -> select base others
+              case best
+                [price, better] -> [count, price, [0, driver, better]]

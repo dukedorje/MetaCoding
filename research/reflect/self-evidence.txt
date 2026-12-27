@@ -1,0 +1,7 @@
+training {'original': 16770, 'probe': 6978, 'fused': 3897} interpreter subterms 1 -> 0
+search, propose, replay, inspect again 27645 104341 3897 95834 total 231717 payback 19
+outside selection 23 exact receipts, wins 23 fuel 406163 90202
+single deposit 2^512 {'fused': 2971, 'original': 2932, 'probe': 2518, 'reuse': 2449}
+single deposit 2^4096 {'fused': 20947, 'original': 17324, 'probe': 16910, 'reuse': 16841}
+64 pairs {'fused': 16083, 'original': 80988, 'probe': 33215, 'reuse': 16723}
+PASS exact output, cold selection, reuse, quote rejection and fuel reversals

@@ -1,5 +1,7 @@
-import History
+import Transform.History
 import Runner
+
+open Transform
 
 namespace Lab
 open Lean

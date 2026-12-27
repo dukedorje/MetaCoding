@@ -1,0 +1,34 @@
+; Input is the exact reified balance grammar checked by the caller.
+; For each prefix, B is total withdrawals. Starting at B covers every
+; withdrawal in that prefix, so f(B) equals total deposits. Carry all
+; three arguments to infer together, working from the variable out.
+def second xs =
+  case xs
+    [_, x, ..._] -> x
+
+def scan body =
+  case body
+    0 -> [0, 0, 0]
+    [_, op, args] ->
+      case args
+        [_, prev, amount] ->
+          case scan prev
+            [high, lower, upper] ->
+              case second amount
+                [n] ->
+                  case second op
+                    0 -> [high, add lower n, add upper n]
+                    _ -> [add high n, sub lower n, upper]
+
+def emit opcode body n =
+  case n
+    0 -> body
+    _ -> [6, [2, opcode], [4, body, [2, [n]]]]
+
+fn infer -> fn code ->
+  case scan (second code)
+    [high, lower, upper] ->
+      case infer high lower upper
+        [debit, credit] ->
+          let replacement = [1, emit 0 (emit 1 0 debit) credit]
+          [replacement, high, lower, upper]

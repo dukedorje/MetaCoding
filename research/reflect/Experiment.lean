@@ -1,6 +1,8 @@
-import Balance
+import Transform.Balance
 import Questions
 import Lean.Data.Json
+
+open Transform
 
 /- A question costs one observation. Predicting from a hypothesis is separate
    work. This module has no access to a hidden implementation. -/

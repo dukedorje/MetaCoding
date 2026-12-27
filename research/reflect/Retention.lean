@@ -1,7 +1,7 @@
-import History
+import Transform.History
 import Lean.Data.Json
 
-namespace Lab.History
+namespace Transform.History
 
 -- The human supplies a prefix comparison, potential records, and lookup.
 -- Which comparison outcomes warrant storing a position?
@@ -112,4 +112,4 @@ def report : Json := Json.mkObj [
   ("trials", toJson (rules.map fun r => Json.mkObj [
     ("rule",toJson r), ("retained",toJson (retained r)), ("fits",toJson (fit r))]))]
 
-end Lab.History
+end Transform.History

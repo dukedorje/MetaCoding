@@ -1,5 +1,7 @@
 import Experiment
 
+open Transform
+
 /- A deduction depends on the family and observations that implied it.
    Never feed deductions back as observations. Recompute the surviving
    models from the raw evidence after a challenge. -/

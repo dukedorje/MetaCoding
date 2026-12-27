@@ -1,0 +1,48 @@
+; Input is the exact reified balance grammar checked by the caller.
+; Read total withdrawals, then evaluate just the two unary operations
+; directly at each probe. The variable is encoded by the number zero.
+def second xs =
+  case xs
+    [_, x, ..._] -> x
+
+def bound body =
+  case body
+    0 -> 0
+    [_, op, args] ->
+      case args
+        [_, prev, amount] ->
+          let rest = bound prev
+          case second op
+            0 -> rest
+            _ -> case second amount
+              [n] -> add n rest
+
+def probe body x =
+  case body
+    0 -> x
+    [_, op, args] ->
+      case args
+        [_, prev, amount] ->
+          let balance = probe prev x
+          case second amount
+            [n] ->
+              case second op
+                0 -> add balance n
+                _ -> sub balance n
+
+def emit opcode body n =
+  case n
+    0 -> body
+    _ -> [6, [2, opcode], [4, body, [2, [n]]]]
+
+fn infer -> fn code ->
+  let body = second code
+  let high = bound body
+  let lower = probe body 0
+  let upper = case high
+    0 -> lower
+    _ -> probe body high
+  case infer high lower upper
+    [debit, credit] ->
+      let replacement = [1, emit 0 (emit 1 0 debit) credit]
+      [replacement, high, lower, upper]
