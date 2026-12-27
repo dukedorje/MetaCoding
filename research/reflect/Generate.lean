@@ -285,7 +285,19 @@ def probe (ops : List Op) : Except String Json := do
   let j := j.setObjVal! "replacement" (toJson (spelling (compress ops)))
   return j.setObjVal! "receipt" (codeJson c.receipt)
 
-end Lab.Generate
+def winningEngine (_ : Unit := ()) : Except String Reflect.Term :=
+  trained.get.map (·.winner.engine)
 
-def Lab.Generate.winningEngine (_ : Unit := ()) : Except String Reflect.Term :=
-  Lab.Generate.trained.get.map (·.winner.engine)
+-- A post-selection comparison. Perturb only the sharing decision and
+-- never feed the challenge price into selection. Preserve failed costs.
+def alternative (ops : List Op) : Except String Json := do
+  let r ← trained.get
+  let other := {r.winner.rule with share := !r.winner.rule.share}
+  let candidate ← generate r.source other
+  let t ← train r.driver r.source.infer candidate [ops]
+  match t.last with
+  | .error err => return Json.mkObj [("error",toJson err),("fuel",toJson t.fuel)]
+  | .ok d => return Json.mkObj [("rule",toJson other.label), ("fuel",toJson t.fuel),
+      ("receipt",codeJson d)]
+
+end Lab.Generate

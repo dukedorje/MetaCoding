@@ -1,3 +1,4 @@
+import Winner
 import Boundary
 import Generate
 import Inspector
@@ -63,23 +64,29 @@ private def readCode : Nat → Json → Except String Reflect.Data
   | n+1, .arr xs => return .arr (← xs.toList.mapM (readCode n))
   | _+1, x => return .nat (← x.getNat?)
 
+private def batch (measure : List Op → Except String Json) (stdin : String) : Except String Json := do
+    let cases ← (← Json.parse stdin).getArr?
+    if cases.size > 128 then throw "maximum 128 cases"
+    return Json.arr (← cases.mapM fun item => do
+      let ops ← opsOf (← fromJson? item)
+      match measure ops with
+      | .ok r => pure r
+      | .error e => pure (Json.mkObj [("error",toJson e),("source",item)]))
+
 private def dispatch (args : List String) (stdin : String) : Except String Json := do
   match args with
   | ["discover"] => return toJson discoveryReport
   | ["controls"] => Diagnostic.controls
   | ["diagnose"] => Diagnostic.diagnose false
   | ["inspect", d] => Inspector.report (← natArg d)
+  | ["inspect-successor"] => Inspector.successor ()
   | ["generate"] => Generate.report
+  | ["verify-winner"] => Winner.verify ()
+  | "run-winner" :: ops => Winner.reuse (← readCode 512 (← Json.parse stdin)) (← opsOf ops)
   | ["generated-code"] => Generate.generateCode
   | "generated" :: ops => Generate.probe (← opsOf ops)
-  | ["generated-batch"] => do
-    let cases ← (← Json.parse stdin).getArr?
-    if cases.size > 128 then throw "maximum 128 cases"
-    return Json.arr (← cases.mapM fun item => do
-      let ops ← opsOf (← fromJson? item)
-      match Generate.probe ops with
-      | .ok r => pure r
-      | .error e => pure (Json.mkObj [("error",toJson e),("source",item)]))
+  | ["generated-batch"] => batch Generate.probe stdin
+  | ["alternative-batch"] => batch Generate.alternative stdin
   | "boundary" :: x :: ops => return Boundary.report (← opsOf ops) (← natArg x)
   | ["payload", n] => Inspector.payload (← natArg n)
   | ["successor"] => Diagnostic.diagnose true
@@ -166,7 +173,7 @@ def main (args : List String) : IO UInt32 := do
   if args == ["benchmark"] then
     IO.println (← benchmark).compress
     return 0
-  let input ← if ["ask", "trial", "challenge", "revise", "certify", "trace", "reuse", "generated-batch"].contains (args.headD "") then
+  let input ← if ["ask", "trial", "challenge", "revise", "certify", "trace", "reuse", "generated-batch","alternative-batch","run-winner"].contains (args.headD "") then
     (← IO.getStdin).readToEnd else pure ""
   match dispatch args input with
   | .ok result => IO.println result.compress; return 0

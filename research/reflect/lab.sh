@@ -3,7 +3,7 @@
 # a binary from mutable sibling build products. Keep stdout for the protocol.
 set -euo pipefail
 lab=$(cd "$(dirname "$0")" && pwd)
-pin=a637407fcb952b4687aa7c2eaaa257d03fd533d3
+pin=c171434bf2ed37c0f57e52fdfff35c5d123d3557
 baseline=3122521938cc8c953b0915eb0a52740af8a836f3
 src=${HOMOICONIC:-"$lab/../../../homoiconic"}
 case "${1:-}" in
@@ -12,6 +12,19 @@ case "${1:-}" in
 Reflect laboratory · from research/reflect
   ./lab.sh discover
   ./lab.sh diagnose
+  ./lab.sh inspect 0
+  ./lab.sh inspect 1
+  ./lab.sh inspect-successor
+  ./lab.sh alternative-batch < cases.json
+  ./lab.sh inspection-time
+  ./lab.sh payload 4096
+  ./lab.sh generate
+  ./lab.sh generated +7 -5 -9 +1
+  ./lab.sh generated-batch < cases.json
+  ./lab.sh verify-winner
+  ./lab.sh generated-code | ./lab.sh run-winner +7 -5 -9 +1
+  ./lab.sh boundary 1 -1 -1
+  ./lab.sh transfer
   ./lab.sh controls
   ./lab.sh successor
   ./lab.sh successor | ./lab.sh reuse +7 -5 -9 +1
@@ -65,8 +78,9 @@ dest="$base/$key"
 if [[ "$rebuild" == 1 || ! -x "$dest/lab" || ! -s "$dest/proofs" ]]; then
   scratch=$(mktemp -d)
   trap 'rm -rf "$scratch"' EXIT
-  git -C "$src" archive "$pin" kernel examples/calc.hom | tar -xf - -C "$scratch"
+  git -C "$src" archive "$pin" kernel examples/calc.hom examples/condense-fused.hom | tar -xf - -C "$scratch"
   cp -f "$lab"/*.lean "$lab"/*.hom "$scratch/kernel/"
+  cp -f "$scratch/examples/condense-fused.hom" "$scratch/kernel/"
   # Preserve the original comparison and its cost evidence after the example changed.
   git -C "$src" show "$baseline:examples/calc.hom" > "$scratch/kernel/routine-source.hom"
   (
@@ -75,7 +89,7 @@ if [[ "$rebuild" == 1 || ! -x "$dest/lab" || ! -s "$dest/proofs" ]]; then
 
 [[lean_lib]]
 name = "InquiryLab"
-roots = ["Questions", "Experiment", "Discovery", "Runner", "Revision", "Retention", "Review", "Shortage", "Routine", "Caller", "Lineage", "Synthesis", "Diagnostic", "Inspector", "Generate", "Boundary"]
+roots = ["Questions", "Experiment", "Discovery", "Runner", "Revision", "Retention", "Review", "Shortage", "Routine", "Caller", "Lineage", "Synthesis", "Diagnostic", "Inspector", "Generate", "Boundary", "Winner"]
 
 [[lean_exe]]
 name = "reflectLab"
@@ -100,5 +114,6 @@ case "${1:-}" in
   integrate) python3 -I "$lab/integrate.py" "$dest/lab" ;;
   wave) python3 -I "$lab/wave.py" "$dest/lab" ;;
   self-test) python3 -I "$lab/self_test.py" "$dest/lab" ;;
+  transfer) python3 -I "$lab/transfer.py" "$dest/lab" ;;
   *) "$dest/lab" "$@" ;;
 esac

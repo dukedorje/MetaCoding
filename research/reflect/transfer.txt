@@ -1,0 +1,33 @@
+Winner deposit(keep,add,add) withdrawal(add,sub,keep) direct 8f9f34ade4f96af18b7cb082f0c127130e85716d051fb2c7621728e95cc394f9
+Candidates 1458 passed 2 failed fuel 1393499 search fuel 1400342 search + references + replay 1435441 controls 86
+Training {'fused': 3917, 'original': 16790, 'probe': 6998, 'reuse': 4005, 'selected': 3389}
+Per family: n, original/probe/fused/reuse/selected fuel, then W/T/L vs each baseline
+household-ledger 4 178039 85269 43030 43055 37222 4/0/0 4/0/0 4/0/0 4/0/0
+one-sided 5 175052 104028 86175 71010 80199 3/0/2 3/0/2 5/0/0 3/0/2
+minimum-renewal 4 256352 107215 53249 54615 43673 4/0/0 4/0/0 4/0/0 4/0/0
+carry-and-cancel 4 202898 171793 122747 118515 120851 4/0/0 4/0/0 4/0/0 1/0/3
+identities 4 53299 22630 14492 14068 11876 4/0/0 4/0/0 4/0/0 4/0/0
+escalation 3 585646 478538 299176 267948 292312 3/0/0 3/0/0 3/0/0 2/0/1
+anti-proxy 5 1113890 1030113 526096 493558 520768 5/0/0 5/0/0 5/0/0 3/0/2
+Excluded overlap (zero based) [('identities', 0)]
+Outside selection 29 2565176 1999586 1144965 1062769 1106901 27/0/2 27/0/2 29/0/0 21/0/8
+vs original highest ratio ('one-sided', 4) 18701 / 15546 search payback in repeated challenge batches 1
+vs probe highest ratio ('one-sided', 2) 21914 / 13733 search payback in repeated challenge batches 2
+vs fused highest ratio ('one-sided', 4) 18701 / 18725 search payback in repeated challenge batches 37
+vs reuse highest ratio ('anti-proxy', 1) 78712 / 45946 search payback in repeated challenge batches never
+Declining rather than saturating: changed answers on 15 of 29 histories at sampled openings
+Retrospective runner-up 1025751 fuel, 12 strict wins
+Single deposit exponents (original, selected) [(497, 2876, 2876), (498, 2880, 2881)]
+Depth 0 original/walk/warm-key totals [315744, 126684, 11964]
+original 104376 44144 5002
+probe 115316 45865 3597
+fused 96052 36675 3365
+Depth 1 original/walk/warm-key totals [12009442, 5886098, 95428]
+original 3625185 1778433 32848
+probe 4559732 2241860 31747
+fused 3824525 1865805 30833
+Cost setup 27705 changed engine/reference memo 47357 47075 poison refused
+Synthetic sites and prices [('literal', 0, 8835, 5033, 3706), ('double', 2, 14295, 8614, 5416), ('nested', 1, 14323, 10349, 3708), ('case', 3, 20184, 12436, 8844), ('calculator', 0, 227419, 90788, 4355)]
+Warm cache reversals (literal items, walk, memo) [[(372, 2369, 2369), (373, 2371, 2370)], [(3035, 5033, 5032), (3036, 5033, 5033)]]
+First refusal witness (history, opening, compressed, original, compressed answer) (['-1', '-1'], 1, ['-2'], 0, 1)
+PASS transfer, inspector and boundary controls

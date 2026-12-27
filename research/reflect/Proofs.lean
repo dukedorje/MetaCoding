@@ -1,3 +1,4 @@
+import Winner
 import Inspector
 import Boundary
 import Runner
@@ -74,3 +75,8 @@ import Synthesis
 #print axioms Lab.Inspector.valid_saved
 #print axioms Lab.Boundary.transfers_iff
 #print axioms Lab.Boundary.unbounded_error
+#print axioms Lab.Winner.direct_updates
+#print axioms Lab.Winner.synth
+#print axioms Lab.Winner.priced
+#print axioms Lab.Winner.same_engine
+#print axioms Transform.Fused.priced

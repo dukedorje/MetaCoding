@@ -40,6 +40,11 @@ theorem valid_saved (t : Trial) (n : Nat) (h : n = sites t.engine) :
   simp only [save, unreify_reify, Option.some.injEq] at eq
   exact eq ▸ h
 
+def validatedEntry (t : Trial) (n : Nat) :
+    Except String {e : Entry // entryValid e} := do
+  if h : n = sites t.engine then return ⟨save t n,valid_saved t n h⟩
+  else throw "cannot cache an unverified count"
+
 structure Work where
   base : Trial
   others : List Trial
@@ -82,8 +87,8 @@ private def inspect (v : Visitors) (w : Work) (depth : Nat)
   let (a,ca) ← evaluate (← prepare v w "original" none) depth
   let (name,n) ← checkedReply v w a
   let (b,cb) ← evaluate (← prepare v w "walk" none) depth
-  let _ ← checkedReply v w b
-  let saved := save w.base n
+  let (_,m) ← checkedReply v w b
+  let saved := (← validatedEntry w.base m).val
   let (c,cc) ← evaluate (← prepare v w "memo" (some (entry.getD saved))) depth
   let _ ← checkedReply v w c
   unless Data.same a b && Data.same a c do throw "different complete diagnostic"
@@ -153,12 +158,27 @@ def benchmark (rounds : Nat) : IO Json := do
       let t2 ← IO.monoNanosNow
       let (_,n) ← IO.ofExcept (checkedReply v w result)
       let t3 ← IO.monoNanosNow
-      if name == "walk" then saved := some (save a n)
+      if name == "walk" then saved := some (← IO.ofExcept (validatedEntry a n)).val
       let t4 ← IO.monoNanosNow
       if i > 0 then
         rows := rows.push (Json.mkObj [("name",toJson name),("fuel",toJson cost),
           ("assemblyNs",toJson (t1-t0)), ("compileRunNs",toJson (t2-t1)),
           ("validationNs",toJson (t3-t2)), ("cacheWriteNs",toJson (t4-t3))])
   return Json.arr rows
+
+-- Use only the measured cold winner on the original diagnostic. Keep
+-- the returned driver unchanged and pass it through the existing gate.
+def successor (_ : Unit := ()) : Except String Json := do
+  let v ← visitors
+  let (_,base :: others) ← plans | throw "no candidate engines"
+  let (reply,_) ← evaluate (← prepare v ⟨base,others⟩ "walk" none) 0
+  let (term,winner,_) ← validate v.original base others reply
+  let total ← training.foldlM (fun sum ops => do
+    let src := reify (program ops)
+    let (r,cost) ← call term (.arr [src]) 5000000
+    unless (checkReceipt src r).isSome do throw "successor replay failed"
+    return sum + cost) 0
+  unless total == winner.price do throw "replay cost mismatch"
+  return codeJson (reify term)
 
 end Lab.Inspector
