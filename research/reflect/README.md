@@ -22,8 +22,13 @@ us anything about which algorithm to choose.
 
 **[Can a synthesizer improve its own engine?](self-diagnosis.md)**
 A Reflect program carries a quotation of its template, inspects it and
-emits an executable successor. The [upstream checker](https://github.com/WorldTreeNetwork/homoiconic/blob/a637407fcb952b4687aa7c2eaaa257d03fd533d3/docs/TRANSFORMS.md)
+emits an executable successor. The [upstream checker](https://github.com/WorldTreeNetwork/homoiconic/blob/c171434bf2ed37c0f57e52fdfff35c5d123d3557/docs/TRANSFORMS.md)
 validates each result independently.
+
+**[Which part of an improvement generalizes?](transfer.md)** A generated
+engine matches a Lean proof for every supported input. Its cost advantage
+reverses on new workloads. A plausible change in the meaning of a
+withdrawal exposes a second, mathematically exact boundary.
 
 ## Try it
 
@@ -129,7 +134,7 @@ and a general advantage from AI guidance remain open questions.
 
 1. **Supply the vocabulary.** We chose fixed additions and saturating
    subtractions, the two-parameter family, and the idea of observing zero
-   and a high input. [Normal.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/a637407fcb952b4687aa7c2eaaa257d03fd533d3/kernel/Transform/Normal.lean) proves that every chain
+   and a high input. [Normal.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/c171434bf2ed37c0f57e52fdfff35c5d123d3557/kernel/Transform/Normal.lean) proves that every chain
    belongs to that family. Given a positive debit bound `B` and unrestricted
    credit, a pair of inputs separates the entire family exactly when one
    is zero and the other is at least `B`. No single input suffices.
@@ -145,7 +150,7 @@ and a general advantage from AI guidance remain open questions.
    receives that lambda and the source as data. It walks the syntax to
    sum all withdrawals, interprets the source at zero and that bound
    (once if they coincide), applies the formula and builds replacement code.
-4. **Check the proposal independently.** [Certify.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/a637407fcb952b4687aa7c2eaaa257d03fd533d3/kernel/Transform/Certify.lean)
+4. **Check the proposal independently.** [Certify.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/c171434bf2ed37c0f57e52fdfff35c5d123d3557/kernel/Transform/Certify.lean)
    decodes the exact Reflect data, checks its shape and re-encoding, and
    compares both programs at zero and a bound covering **both** chains.
    Checking only the source bound would accept `-2` for `-1`. Lean proves
@@ -153,7 +158,7 @@ and a general advantage from AI guidance remain open questions.
    `optimize` additionally checks the reported answers and requires the
    shortest normal form. It has zero, one or two operations. `certify`
    also accepts longer equivalents.
-5. **State what survives.** [Bridge.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/a637407fcb952b4687aa7c2eaaa257d03fd533d3/kernel/Transform/Bridge.lean) and `certify_sound`
+5. **State what survives.** [Bridge.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/c171434bf2ed37c0f57e52fdfff35c5d123d3557/kernel/Transform/Bridge.lean) and `certify_sound`
    give the same final outcome at every interpreter depth. `certify_priced`
    gives equal readback with sufficient fuel for each input and depth.
    They leave open timing, intermediate states, equal resource exhaustion
@@ -164,7 +169,7 @@ and a general advantage from AI guidance remain open questions.
 ## A second use of the same knowledge
 
 The [warehouse example](../../docs/discussions/two-searches.md) permits
-negative inventory. [Composition.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/a637407fcb952b4687aa7c2eaaa257d03fd533d3/kernel/Transform/Composition.lean) proves its signed
+negative inventory. [Composition.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/c171434bf2ed37c0f57e52fdfff35c5d123d3557/kernel/Transform/Composition.lean) proves its signed
 ledger summary is exactly `(total = c − d, lowest prefix = −d)`. Adjacent
 blocks combine associatively in order. A signed ledger starting at `x`
 avoids shortages exactly when `x ≥ d`. Only then does its closing balance
@@ -185,11 +190,12 @@ choice of representation.
 ./lab.sh integrate | diff -u integration.txt -
 ./lab.sh wave | diff -u wave.txt -
 ./lab.sh self-test | diff -u self-evidence.txt -
+./lab.sh transfer | diff -u transfer.txt -
 ```
 
 [lab.sh](lab.sh) archives the kernel, its optional Transform
-library and the updated calculator at
-`a637407fcb952b4687aa7c2eaaa257d03fd533d3`. The original calculator
+library, fused guest and updated calculator at
+`c171434bf2ed37c0f57e52fdfff35c5d123d3557`. The original calculator
 measurements use the earlier `examples/calc.hom` from
 `3122521938cc8c953b0915eb0a52740af8a836f3`. Both commits must be
 available locally. The lab builds in a temporary directory.
@@ -200,7 +206,7 @@ uses an independent signed ledger, recomputes the questions and replays
 the pilot through `trial`. It checks all 85 chains of length zero through
 three over `±1, ±2`, six additional programs and rejection cases.
 
-[Meter.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/a637407fcb952b4687aa7c2eaaa257d03fd533d3/kernel/Transform/Meter.lean) connects the fuel readings to Reflect's priced
+[Meter.lean](https://github.com/WorldTreeNetwork/homoiconic/blob/c171434bf2ed37c0f57e52fdfff35c5d123d3557/kernel/Transform/Meter.lean) connects the fuel readings to Reflect's priced
 machine. On inputs 0, 1, 3, 7, 12 and 100 the opening example costs 303
 fuel before and 152 after. The guest itself costs 3,290. It takes 22
 repetitions of that six-input workload to cover the guest alone if the

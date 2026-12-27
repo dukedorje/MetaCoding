@@ -130,6 +130,17 @@ def engines():
     assert overlap == [("identities",0)]
     print("Excluded overlap (zero based)", overlap)
     totals = family("Outside selection", [r for _,r in fresh])
+    # Stricter, retrospective overlap screen suggested by the reader.
+    # This still cannot establish that the workload is representative.
+    seen = {ledger(xs) for xs in result["training"]}
+    def familiar(xs):
+        d,c = ledger(xs)
+        if (d,c) in seen or (d <= 4 and c <= 4):
+            return True
+        return any(seed and xs[:len(seed)] == seed for seed in result["training"])
+    print("Related by summary, discovery grid or nonempty prefix",
+          [k for k,r in fresh if familiar(r["source"])])
+    family("Stricter screen", [r for _,r in fresh if not familiar(r["source"])])
     for i, name in enumerate(BASES):
         key,r = max(fresh,key=lambda p: Fraction(p[1]["selected"],p[1][name]))
         saved = totals[i]-totals[-1]

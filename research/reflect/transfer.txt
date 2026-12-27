@@ -11,6 +11,8 @@ escalation 3 585646 478538 299176 267948 292312 3/0/0 3/0/0 3/0/0 2/0/1
 anti-proxy 5 1113890 1030113 526096 493558 520768 5/0/0 5/0/0 5/0/0 3/0/2
 Excluded overlap (zero based) [('identities', 0)]
 Outside selection 29 2565176 1999586 1144965 1062769 1106901 27/0/2 27/0/2 29/0/0 21/0/8
+Related by summary, discovery grid or nonempty prefix [('carry-and-cancel', 1), ('identities', 1), ('identities', 3), ('identities', 4), ('anti-proxy', 0), ('anti-proxy', 4)]
+Stricter screen 23 1773787 1281580 726994 650118 694258 21/0/2 21/0/2 23/0/0 17/0/6
 vs original highest ratio ('one-sided', 4) 18701 / 15546 search payback in repeated challenge batches 1
 vs probe highest ratio ('one-sided', 2) 21914 / 13733 search payback in repeated challenge batches 2
 vs fused highest ratio ('one-sided', 4) 18701 / 18725 search payback in repeated challenge batches 37

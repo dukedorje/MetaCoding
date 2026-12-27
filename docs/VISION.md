@@ -89,9 +89,15 @@ the workload and the checking rule outside the parts a candidate may
 replace. Compare the cost of diagnosing and changing the program with
 the work saved by using it. Preserve the cases where the winner lost.
 
-Our next question is whether the synthesizer can discover its own
-cheaper inspection strategy. A faster procedure that changes the winner
-or quietly discards evidence would reopen the question of intention.
+The [next experiment](../research/reflect/transfer.md) found a cheaper
+inspection strategy and a generated engine with a checked proof. Its
+training victory did not carry over to total cost on new workloads.
+A different meaning of “withdraw” broke the rewrite itself.
+
+For the next search, ask which differences the intended caller can
+observe, then try to find a caller or workload that breaks the claim.
+Keep those counterexamples. Test a revised strategy on fresh families
+before treating it as a general improvement.
 
 ## What should outlive the program?
 

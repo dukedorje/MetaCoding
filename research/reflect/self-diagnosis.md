@@ -86,7 +86,7 @@ chain, `+7 -5 -9 +1`, `-3 +8` and eight repetitions of `-1 +1`.
 | --- | --- | ---: |
 | [Original](condense.hom) | General interpretation of quoted code | 16,790 |
 | [Probe](condense-probe.hom) | Interpret just the two operations in this fragment | 6,998 |
-| [Fused](condense-fused.hom) | One traversal for the bound and both answers | 3,917 |
+| [Fused](https://github.com/WorldTreeNetwork/homoiconic/blob/c171434bf2ed37c0f57e52fdfff35c5d123d3557/examples/condense-fused.hom) | One traversal for the bound and both answers | 3,917 |
 
 The key observation is that a starting balance covering all withdrawals
 makes every withdrawal affordable. The final balance at that input is
@@ -135,9 +135,10 @@ a search procedure.
   replacement and both probe answers. `checked` connects it to
   `certify_sound` and `certify_priced` for every natural input at every
   interpreter depth, with sufficient fuel.
-- This proves a result **when accepted**. No theorem yet guarantees the
-  three guest implementations always terminate or produce that result.
-  Failure stops the experiment. There is no unchecked fallback.
+- This experiment checked a result **when accepted**. The
+  [next study](transfer.md) proves the bare fused guest and the
+  direct generated engine for arbitrary chains. The wrapper and other
+  implementations still require separate checks.
 - The Lean proofs concern the modeled arithmetic machine and its data.
   The native compiler, surface reader and JSON transport remain trusted.
   Use small local inputs. The reified-data interface is not a network

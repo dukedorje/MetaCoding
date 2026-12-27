@@ -29,7 +29,11 @@ algorithms that every first-shortage query would treat as equivalent.
 The [self-diagnostic synthesizer](../../research/reflect/self-diagnosis.md)
 now reads its own template, compares measured implementations and emits
 a reusable successor. A separate library in homoiconic checks the exact
-result. The next target is the cost of inspection itself.
+result. The [transfer study](../../research/reflect/transfer.md) probes that
+cost, derives an executable engine and tests a different interpretation
+of the same operation. When using the results for future work, keep the
+seven challenge families as regressions. Use new families for fresh
+evaluation.
 
 | If you want to understand… | Read… |
 | --- | --- |
