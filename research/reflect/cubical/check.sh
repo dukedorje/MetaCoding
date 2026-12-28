@@ -26,7 +26,8 @@ grep -E 'src/Lib.antt: [1-9][0-9]* declaration\(s\) admitted, 0 rejected, 0 with
 # Wrong comparator agreement at the exact pair where the encoding collapses.
 cat >>src/Lib.antt <<'EOF'
 
-pub false-agreement : equalO none (some zero) ≡ equalN (lose none) (lose (some zero))
+pub false-agreement : factors sample question (ℕ, (lose, ℕ_discrete)) ≡ (one, one)
+unfolding discrete ℕ_discrete std.Option.Dec-some
 false-agreement = refl
 EOF
 rc=0

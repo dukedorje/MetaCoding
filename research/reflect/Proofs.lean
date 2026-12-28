@@ -108,3 +108,4 @@ import Synthesis
 #print axioms Lab.EntropyExamples.rival_questions
 #print axioms Lab.EntropyExamples.rare_loss
 #print axioms Lab.EntropyExamples.loss_on_one_row
+#print axioms Lab.Information.shortfall

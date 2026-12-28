@@ -151,15 +151,8 @@ theorem conditional_surprisal {L : Type} [Add L] [Zero L] (logRatio : Nat → Na
   log_product logRatio one mul xs _ _
     (fun x hx => ⟨positive xs f x hx,positive xs (joint f q) x hx⟩)
 
-/-- A future query q is recoverable given the old observer f and stored
-    extra detail r. Then H(q|f) ≤ H(r|f), with equality precisely when
-    the future answer also determines the detail given f. -/
-theorem budget (recover : Determines xs (joint f r) q) :
-    mass xs (joint f r) ≤ mass xs (joint f q) ∧
-    (mass xs (joint f r) = mass xs (joint f q) ↔ Determines xs (joint f q) r) := by
-  have h := residual_law xs (joint f q) r
-  have saved := (residual_law xs (joint f r) q).2.mpr recover
-  have swap : mass xs (joint (joint f q) r) = mass xs (joint (joint f r) q) := by
+private theorem exchange :
+    mass xs (joint (joint f q) r) = mass xs (joint (joint f r) q) := by
     unfold mass
     congr 1
     apply List.map_congr_left
@@ -168,8 +161,27 @@ theorem budget (recover : Determines xs (joint f r) q) :
     apply List.filter_congr
     intro y _
     simp [joint]; grind
+
+/-- H(q|f) ≤ H(r|f) + H(q|f,r). After cancelling common positive
+    factors, the right side is log₂(mass(f)/mass((f,r),q))/n.
+    Any detail in r irrelevant to q makes this bound strict. -/
+theorem shortfall :
+    mass xs (joint (joint f r) q) ≤ mass xs (joint f q) ∧
+    (mass xs (joint (joint f r) q) = mass xs (joint f q) ↔
+      Determines xs (joint f q) r) := by
+  rw [← exchange]
+  exact residual_law xs (joint f q) r
+
+/-- A future query q is recoverable given the old observer f and stored
+    extra detail r. Then H(q|f) ≤ H(r|f), with equality precisely when
+    the future answer also determines the detail given f. -/
+theorem budget (recover : Determines xs (joint f r) q) :
+    mass xs (joint f r) ≤ mass xs (joint f q) ∧
+    (mass xs (joint f r) = mass xs (joint f q) ↔ Determines xs (joint f q) r) := by
+  have h := shortfall xs f q r
+  have saved := (residual_law xs (joint f r) q).2.mpr recover
   simp only [residual] at h saved
-  rw [swap, saved] at h
+  rw [saved] at h
   exact h
 
 theorem pair_entropy (x y : Ω) :
@@ -178,8 +190,8 @@ theorem pair_entropy (x y : Ω) :
   · simp [entropy,mass,cell,h]
   · simp [entropy,mass,cell,h,Ne.symm h]
 
-/-- Quantifying over fair pairs suffices to recover the partition on
-    the entire input type, including examples absent from training. -/
+/-- The hypothesis ranges over every pair in the entire input type.
+    Agreement on just the pairs in a training sample is insufficient. -/
 theorem pair_iff :
     (∀ x y, entropy [x,y] f = entropy [x,y] q) ↔
     (∀ x y, f x = f y ↔ q x = q y) := by
@@ -234,7 +246,8 @@ theorem residual_recode (g : A → C) (undo : C → A) (inv : Function.LeftInver
 
 /-- If T chooses one representative per f-class, zero conditional
     entropy under every fair pair characterizes actual rewrite safety.
-    These extra hypotheses matter. Mere recoverability is weaker. -/
+    Without the canonicalizer hypotheses, recovering an answer from
+    a label need not mean that rereading the transformed input works. -/
 theorem canonical_iff (t : Ω → Ω) (preserve : ∀ x, f (t x) = f x)
     (canonical : ∀ x y, f x = f y → t x = t y) :
     (∀ x, q (t x) = q x) ↔

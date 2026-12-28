@@ -9,6 +9,15 @@ private def measure (n : Nat) (v : Nat × Nat) : Json :=
   Json.mkObj [("ratio",toJson v), ("exactZero", toJson (v.1 == v.2)),
     ("bits",toJson ((v.1.toFloat.log2 - v.2.toFloat.log2) / n.toFloat))]
 
+-- Duplicate rows change probabilities, but do not challenge a summary
+-- with a different history. Count unordered pairs after deduplication.
+private def coverage {A : Type} [DecidableEq A]
+    (distinct : List (List Op)) (f : List Op → A) : Json :=
+  let twice := (distinct.map fun x => (cell distinct f x).length - 1).sum
+  Json.mkObj [("distinctInputs", toJson distinct.length),
+    ("collidingPairs", toJson (twice/2)),
+    ("noDistinctCollision", toJson (twice == 0))]
+
 private def test {A B : Type} [DecidableEq A] [DecidableEq B]
     (xs : List (List Op)) (f : List Op → A) (q : List Op → B) : Json := Id.run do
   let loss := residual xs f q
@@ -38,8 +47,12 @@ def report (xs : List (List Op)) (opening : Nat) : Except String Json := do
   let next := fun p => History.first p (opening+1)
   let forecast := fun p => History.first (p ++ [.sub 1]) opening
   let n := xs.length
+  let distinct := xs.eraseDups
   return Json.mkObj [
     ("rows",toJson n), ("opening",toJson opening),
+    ("coverage",Json.mkObj [
+      ("givenSummary",coverage distinct summarize),
+      ("givenSummaryAndFirst",coverage distinct (joint summarize now))]),
     ("rewriteWitness",Json.mkObj [
       ("final",compare xs (fun p => execute p opening)),
       ("decline",compare xs (fun p => Boundary.decline p opening)),

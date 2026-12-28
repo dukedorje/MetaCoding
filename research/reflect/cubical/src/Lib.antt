@@ -1,14 +1,18 @@
--- A view is a label type, a label for each row and a comparison.
--- For Shannon's empirical counts, use 1 for equal and 0 for different.
+-- A view is a label type, a label for each row and decidable equality.
+-- Its comparison counts 1 for equal and 0 for different.
 from std.Equiv use Iso, iso_to_equiv, ◌≃◌
 from std.List use List, [], ◌∷◌
 from std.Nat use ℕ, one, zero, suc, ◌+◌, ◌*◌
 from std.Option use Option, none, some
-from std.Path use ap, refl, ◌≡◌
+from std.Path use ap, refl, fun_ext, PathP, to_path_p, ◌≡◌
+from std.Logic use Dec-prop, ite
+from std.HLevel use Discrete, hedberg
+from std.Nat use ℕ_discrete
+from std.Option use discrete
 from std.Univalence use ua
 
 abbrev pub View : Type 0 → Type 1
-View W = (A : Type 0) × ((W → A) × (A → A → ℕ))
+View W = (A : Type 0) × ((W → A) × Discrete A)
 
 abbrev pub count : {W : Type 0} → (W → ℕ) → List W → ℕ
 count p [] = zero
@@ -19,31 +23,32 @@ product p [] = one
 product p (x ∷ xs) = p x * product p xs
 
 abbrev pub same : {W : Type 0} → View W → W → W → ℕ
-same v x y = v.1.1 (v.1.0 x) (v.1.0 y)
+same v x y = ite (v.1.1 (v.1.0 x) (v.1.0 y)) one zero
 
 -- The two factors encode 2^(N H(question | view)).
-abbrev pub factors : {W : Type 0} → List W → (W → W → ℕ) → View W → ℕ × ℕ
+abbrev pub factors : {W : Type 0} → List W → View W → View W → ℕ × ℕ
 factors xs q v =
   (product (λ x. count (same v x) xs) xs,
-   product (λ x. count (λ y. same v x y * q x y) xs) xs)
+   product (λ x. count (λ y. same v x y * same q x y) xs) xs)
 
--- A type equivalence alone says nothing about a freely chosen
--- comparison. The last hypothesis requires it to commute.
+-- A decision procedure for equality is unique up to a path.
+pub unique : {A : Type 0} (d e : Discrete A) → d ≡ e
+unique d e = fun_ext (λ x. fun_ext (λ y. Dec-prop (hedberg d x y) (d x y) (e x y)))
+
+pub carry : {A B : Type 0} (e : A ≃ B) (a : Discrete A) (b : Discrete B) →
+   PathP (λ i. Discrete (ua e i)) a b
+carry e a b = to_path_p (λ i. Discrete (ua e i)) (unique _ b)
+
 pub recoding : {W A B : Type 0} (e : A ≃ B) (f : W → A)
-    (a : A → A → ℕ) (b : B → B → ℕ) →
-    ((x y : A) → a x y ≡ b (e.0 x) (e.0 y)) →
+    (a : Discrete A) (b : Discrete B) →
     ◌≡◌ {A = View W} (A, (f, a)) (B, ((λ x. e.0 (f x)), b))
-recoding e f a b h = λ i.
-  (ua e i, ((λ x. vin i (f x) (e.0 (f x))),
-    (λ x y. hcom 1 0 (b (vproj i x e) (vproj i y e))
-      [ i = 0 ↦ j. h x y j | i = 1 ↦ _. b x y ])))
+recoding e f a b = λ i.
+  (ua e i, ((λ x. vin i (f x) (e.0 (f x))), carry e a b i))
 
 pub invariant : {W A B : Type 0} (e : A ≃ B) (f : W → A)
-    (a : A → A → ℕ) (b : B → B → ℕ) →
-    ((x y : A) → a x y ≡ b (e.0 x) (e.0 y)) →
-    (xs : List W) (q : W → W → ℕ) →
+    (a : Discrete A) (b : Discrete B) (xs : List W) (q : View W) →
     factors xs q (A, (f, a)) ≡ factors xs q (B, ((λ x. e.0 (f x)), b))
-invariant e f a b h xs q = ap (factors xs q) (recoding e f a b h)
+invariant e f a b xs q = ap (factors xs q) (recoding e f a b)
 
 -- A shortage location may be absent. Shift actual zero-based positions
 -- up by one, reserving zero for absence.
@@ -66,37 +71,24 @@ forth (suc n) = refl
 abbrev pub codes : Iso (Option ℕ) ℕ
 codes = record { fun = encode; inv = decode; linv = back; rinv = forth }
 
-abbrev pub equalN : ℕ → ℕ → ℕ
-equalN zero zero = one
-equalN zero (suc y) = zero
-equalN (suc x) zero = zero
-equalN (suc x) (suc y) = equalN x y
+abbrev pub question : View (Option ℕ)
+question = (Option ℕ, ((λ x. x), discrete ℕ_discrete))
 
-abbrev pub equalO : Option ℕ → Option ℕ → ℕ
-equalO none none = one
-equalO none (some y) = zero
-equalO (some x) none = zero
-equalO (some x) (some y) = equalN x y
-
-pub agrees : (x y : Option ℕ) → equalO x y ≡ equalN (encode x) (encode y)
-agrees none none = refl
-agrees none (some y) = refl
-agrees (some x) none = refl
-agrees (some x) (some y) = refl
-
-pub shortage : {W : Type 0} (f : W → Option ℕ) (xs : List W) (q : W → W → ℕ) →
-    factors xs q (Option ℕ, (f, equalO)) ≡ factors xs q (ℕ, ((λ x. encode (f x)), equalN))
-shortage f xs q = invariant (iso_to_equiv codes) f equalO equalN agrees xs q
+pub shortage : {W : Type 0} (f : W → Option ℕ) (xs : List W) (q : View W) →
+    factors xs q (Option ℕ, (f, discrete ℕ_discrete)) ≡ factors xs q (ℕ, ((λ x. encode (f x)), ℕ_discrete))
+shortage f xs q = invariant (iso_to_equiv codes) f (discrete ℕ_discrete) ℕ_discrete xs q
 
 abbrev pub sample : List (Option ℕ)
 sample = [ none, some zero ]
 
-pub safe : factors sample equalO (ℕ, (encode, equalN)) ≡ (one, one)
+pub safe : factors sample question (ℕ, (encode, ℕ_discrete)) ≡ (one, one)
+unfolding discrete ℕ_discrete std.Option.Dec-some
 safe = refl
 
 abbrev pub lose : Option ℕ → ℕ
 lose none = zero
 lose (some n) = n
 
-pub lost : factors sample equalO (ℕ, (lose, equalN)) ≡ (suc (suc (suc one)), one)
+pub lost : factors sample question (ℕ, (lose, ℕ_discrete)) ≡ (suc (suc (suc one)), one)
+unfolding discrete ℕ_discrete std.Option.Dec-some
 lost = refl
