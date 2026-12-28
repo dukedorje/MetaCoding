@@ -1,0 +1,6 @@
+base 4 rows, raw/conditioned shared bits 0.311278 0.5 unresolved answer bits 0 matched pairs 0 conflict None
+challenge 12 rows, raw/conditioned shared bits 0.146535 0.325011 unresolved answer bits 0.809125 matched pairs 20 conflict ['A@20:0:a', 'A@12:0:a']
+physical 12 rows, raw/conditioned shared bits 0.146535 0.325011 unresolved answer bits 0.459148 matched pairs 6 conflict ['A@15:0:a', 'A@15:0:z']
+clock 12 rows, raw/conditioned shared bits 0.146535 0.325011 unresolved answer bits 0 matched pairs 0 conflict None
+Skip same-value update, final state A -> C
+PASS context, interaction, skew, hidden answer, 36 seeded samples, maximum size and 7 refusals

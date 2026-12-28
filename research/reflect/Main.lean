@@ -1,3 +1,4 @@
+import Overlap
 import EntropyReport
 import Winner
 import Boundary
@@ -77,6 +78,7 @@ private def batch (measure : List Op → Except String Json) (stdin : String) : 
 private def dispatch (args : List String) (stdin : String) : Except String Json := do
   match args with
   | ["discover"] => return toJson discoveryReport
+  | ["overlap"] => Overlap.report (← fromJson? (← Json.parse stdin))
   | ["entropy", opening] => do
     let inputs ← (← Json.parse stdin).getArr?
     if inputs.size > 128 then throw "use 1..128 histories"
@@ -179,7 +181,7 @@ def main (args : List String) : IO UInt32 := do
   if args == ["benchmark"] then
     IO.println (← benchmark).compress
     return 0
-  let input ← if ["ask", "trial", "challenge", "revise", "certify", "trace", "reuse", "generated-batch","alternative-batch","run-winner","entropy"].contains (args.headD "") then
+  let input ← if ["ask", "trial", "challenge", "revise", "certify", "trace", "reuse", "generated-batch","alternative-batch","run-winner","entropy","overlap"].contains (args.headD "") then
     (← IO.getStdin).readToEnd else pure ""
   match dispatch args input with
   | .ok result => IO.println result.compress; return 0

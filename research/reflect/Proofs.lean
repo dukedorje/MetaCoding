@@ -1,3 +1,4 @@
+import Overlap
 import EntropyExamples
 import Winner
 import Inspector
@@ -111,3 +112,10 @@ import Synthesis
 #print axioms Lab.Information.shortfall
 #print axioms Lab.Information.closed_iff
 #print axioms Lab.EntropyExamples.closed_compression
+#print axioms Lab.Overlap.symmetry
+#print axioms Lab.Overlap.redundant
+#print axioms Lab.Overlap.drop_iff
+#print axioms Lab.Overlap.key_closes
+#print axioms Lab.Overlap.copy_control
+#print axioms Lab.Overlap.interaction_control
+#print axioms Lab.Overlap.common_iff

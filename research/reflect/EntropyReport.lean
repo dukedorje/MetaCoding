@@ -9,7 +9,7 @@ private def logBits (x : Nat) : Float :=
   let shift := x.log2 - 52
   (x >>> shift).toFloat.log2 + shift.toFloat
 
-private def measure (n : Nat) (v : Nat × Nat) : Json :=
+def measure (n : Nat) (v : Nat × Nat) : Json :=
   Json.mkObj [("ratio",toJson v), ("exactZero", toJson (v.1 == v.2)),
     ("bits",toJson ((logBits v.1 - logBits v.2) / n.toFloat))]
 
