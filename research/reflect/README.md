@@ -30,6 +30,12 @@ engine matches a Lean proof for every supported input. Its cost advantage
 reverses on new workloads. A plausible change in the meaning of a
 withdrawal exposes a second, mathematically exact boundary.
 
+**[What information did the transformation forget?](information.md)**
+Lean checks finite information identities and a test for preserving
+a question on a given sample. AnTT transports the count factors across
+equivalent label types. [Try the four histories](../../docs/library/balance.md)
+or run `./lab.sh entropy 0 < histories.json` from this directory.
+
 ## Try it
 
 You need Bash, Git, elan, Lean 4.35.0 and a local clone of
@@ -191,6 +197,7 @@ choice of representation.
 ./lab.sh wave | diff -u wave.txt -
 ./lab.sh self-test | diff -u self-evidence.txt -
 ./lab.sh transfer | diff -u transfer.txt -
+./lab.sh entropy-test | diff -u entropy.txt -
 ```
 
 [lab.sh](lab.sh) archives the kernel, its optional Transform

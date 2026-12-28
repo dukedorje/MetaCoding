@@ -109,3 +109,5 @@ import Synthesis
 #print axioms Lab.EntropyExamples.rare_loss
 #print axioms Lab.EntropyExamples.loss_on_one_row
 #print axioms Lab.Information.shortfall
+#print axioms Lab.Information.closed_iff
+#print axioms Lab.EntropyExamples.closed_compression

@@ -118,6 +118,15 @@ theorem compression_criterion {A : Type} [DecidableEq A] (q : List Op → A) :
 def splitA (x : Nat) := if x < 6 then 0 else x
 def splitB (x : Nat) := x / 5
 
+theorem closed_compression {A : Type} [DecidableEq A] (xs : List (List Op))
+    (q : List Op → A) :
+    (∀ p ∈ xs, q (compress p) = q p) ↔
+    let l := residual (xs ++ xs.map compress) summarize q
+    l.2 = l.1 :=
+  closed_iff xs summarize q compress
+    (fun p => (summarize_eq_iff _ _).mpr (compress_correct p))
+    (fun a b h => by simp [compress,h])
+
 theorem rival_questions :
     let ms := List.range 12
     Inquiry.worst ms (fun m _ => splitA m) 0 = 6 ∧

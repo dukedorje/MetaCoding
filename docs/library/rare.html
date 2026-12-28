@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One rare withdrawal</title>
+<style>
+:root{color-scheme:light dark;font:15px/1.45 var(--font-sans,system-ui);color:var(--foreground,light-dark(#162b36,#f8f5ef))}
+body{margin:0 auto;max-width:800px}
+header{font-weight:620;font-size:17px;letter-spacing:-.02em}
+p{margin:6px 0}
+label,button,output{font:inherit}
+.controls,.figs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.controls{margin-top:14px}
+input{accent-color:var(--chart-1,#478ec3)}
+input[type=range]{width:100%;margin:9px 0 0;cursor:pointer}
+.ticks{display:flex;justify-content:space-between;margin:0 5px;font-size:12px}
+.ticks span{width:24px;text-align:center}
+.ticks span:first-child{margin-left:-11px}.ticks span:last-child{margin-right:-11px}
+.ticks .active{font-weight:bold;text-decoration:underline;text-underline-offset:3px}
+figure{margin:14px 0 0;min-width:0}
+figure:first-child{--ink:var(--chart-2,light-dark(#087765,#53c6ac))}
+figure:last-child{--ink:var(--chart-1,light-dark(#b24e23,#f4a661))}
+figcaption{font-weight:500;font-size:14px}
+output{font-variant-numeric:tabular-nums;font-size:24px;color:var(--ink);font-weight:650}
+svg{display:block;width:100%;height:119px;overflow:visible}
+footer{border-top:1px solid var(--border,#8886);padding-top:8px;margin-top:10px;font-size:14px;min-height:3em}
+@media(max-width:470px){.controls{font-size:13px;gap:4px}.figs{gap:16px}figcaption{font-size:13px;min-height:3em}output{font-size:19px}}
+</style></head>
+<body>
+<header>One exceptional history in <span id="n"></span></header>
+<p>Move the slider to change the number of histories, N. They all have the same summary. Only one gives a wrong balance after compression.</p>
+<div class="controls">
+<label><input type="radio" name="cost" value="grow" checked> Error grows as N²</label>
+<label><input type="radio" name="cost" value="fixed"> Error fixed at 4 units</label>
+</div>
+<input type="range" min="1" max="7" step="1" value="5" id="rows" aria-label="Number of histories">
+<div class="ticks" id="ticks"></div>
+<div class="figs">
+<figure><figcaption>Uncertainty given the summary</figcaption><output id="bits"></output><svg id="left" role="img" aria-label="Conditional entropy falls as the exception gets rarer"></svg></figure>
+<figure><figcaption>Mean absolute balance error</figcaption><output id="loss"></output><svg id="right" role="img" aria-label="Mean error in balance units"></svg></figure>
+</div>
+<footer id="note" aria-live="polite"></footer>
+<script>
+const $=id=>document.getElementById(id), sizes=[2,4,8,16,32,64,128];
+const prob=n=>1/n;
+function entropy(n){let p=prob(n);return -p*Math.log2(p)-(1-p)*Math.log2(1-p)}
+function plot(svg,values,index){
+ let w=svg.clientWidth||220, max=Math.max(...values);
+ let pts=values.map((v,i)=>[6+(w-12)*i/6,95-87*v/max]);
+ let X=pts[index][0];
+ svg.innerHTML='<path stroke="currentColor" opacity=".2" d="M6 95 H'+(w-6)+' M'+X+' 4 V95" fill="none"/>'+
+ '<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--ink)" stroke-linejoin="round" stroke-width="2.5"/>'+
+ pts.map(([x],j)=>w<240&&j%2?"":'<text x="'+x+'" y="112" fill="currentColor" opacity=".82" font-size="11" text-anchor="'+(j===6?'end':j===0?'start':'middle')+'">'+sizes[j]+'</text>').join('')+
+ pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(index===i?5.5:2.5)+'" fill="var(--ink)"><title>N = '+sizes[i]+', '+values[i].toFixed(4)+'</title></circle>').join('')
+}
+function paint(){
+ const i=+$('rows').value-1,n=sizes[i],grow=document.querySelector('input:checked').value==='grow';
+ const errors=sizes.map(k=>grow?k:4/k), k=grow?n*n:4;
+ $('rows').setAttribute('aria-valuetext',n+' histories');
+ $('n').textContent=n;
+ $('ticks').innerHTML=sizes.map((x,j)=>'<span class="'+(j===i?'active':'')+'">'+x+'</span>').join('');
+ $('bits').textContent=entropy(n).toFixed(4)+' bits';
+ $('loss').textContent=errors[i]+' units';
+ plot($('left'),sizes.map(entropy),i);plot($('right'),errors,i);
+ $('note').textContent='Start with 1. Deposit '+k+', then decline a withdrawal of '+(k+2)+'. The balance is '+(k+1)+'. The compressed program declines a withdrawal of 2 and leaves 1. The error averaged over all '+n+' histories is '+errors[i]+'.'
+}
+document.addEventListener('input',paint);window.addEventListener('resize',paint);paint()
+</script></body></html>

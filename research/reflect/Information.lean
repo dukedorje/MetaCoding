@@ -164,7 +164,7 @@ private theorem exchange :
 
 /-- H(q|f) ≤ H(r|f) + H(q|f,r). After cancelling common positive
     factors, the right side is log₂(mass(f)/mass((f,r),q))/n.
-    Any detail in r irrelevant to q makes this bound strict. -/
+    The bound is strict exactly when (f,q) does not determine r on xs. -/
 theorem shortfall :
     mass xs (joint (joint f r) q) ≤ mass xs (joint f q) ∧
     (mass xs (joint (joint f r) q) = mass xs (joint f q) ↔
@@ -261,6 +261,28 @@ theorem canonical_iff (t : Ω → Ω) (preserve : ∀ x, f (t x) = f x)
   · intro allPairs x
     exact (residual_law [t x,x] f q).2.mp (allPairs (t x) x).symm
       (t x) (by simp) x (by simp) (preserve x)
+
+-- Include the canonical output of each sampled input. This prevents
+-- a label observed just once from passing an unsafe replacement.
+theorem closed_iff (t : Ω → Ω) (preserve : ∀ x, f (t x) = f x)
+    (canonical : ∀ x y, f x = f y → t x = t y) :
+    (∀ x ∈ xs, q (t x) = q x) ↔
+    let l := residual (xs ++ xs.map t) f q
+    l.2 = l.1 := by
+  dsimp only
+  rw [(residual_law _ f q).2]
+  constructor
+  · intro safe
+    have lifted (x : Ω) (h : x ∈ xs ++ xs.map t) : q (t x) = q x := by
+      rcases List.mem_append.mp h with hx | hx
+      · exact safe _ hx
+      obtain ⟨y,_,rfl⟩ := List.mem_map.mp hx
+      rw [canonical (t y) y (preserve y)]
+    intro a ha b hb eq
+    rw [← lifted a ha, ← lifted b hb, canonical a b eq]
+  · intro same x hx
+    exact same (t x) (List.mem_append.mpr (.inr (List.mem_map.mpr ⟨x,hx,rfl⟩)))
+      x (List.mem_append.mpr (.inl hx)) (preserve x)
 
 omit [DecidableEq A] [DecidableEq B] in
 theorem relabel_agrees (same : ∀ x y, f x = f y ↔ q x = q y) (x : Ω) :

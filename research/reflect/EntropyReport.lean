@@ -3,11 +3,15 @@ import EntropyExamples
 namespace Lab.EntropyReport
 open Lean Transform Information EntropyExamples
 
--- With n ≤ 128, all factors are bounded by 128^128 = 2^896.
--- The boolean is exact even if display precision is insufficient.
+-- Closure can double the sample to 256 rows. Use the leading 53 bits
+-- of each positive factor so converting to Float cannot overflow.
+private def logBits (x : Nat) : Float :=
+  let shift := x.log2 - 52
+  (x >>> shift).toFloat.log2 + shift.toFloat
+
 private def measure (n : Nat) (v : Nat × Nat) : Json :=
   Json.mkObj [("ratio",toJson v), ("exactZero", toJson (v.1 == v.2)),
-    ("bits",toJson ((v.1.toFloat.log2 - v.2.toFloat.log2) / n.toFloat))]
+    ("bits",toJson ((logBits v.1 - logBits v.2) / n.toFloat))]
 
 -- Duplicate rows change probabilities, but do not challenge a summary
 -- with a different history. Count unordered pairs after deduplication.
@@ -48,6 +52,7 @@ def report (xs : List (List Op)) (opening : Nat) : Except String Json := do
   let forecast := fun p => History.first (p ++ [.sub 1]) opening
   let n := xs.length
   let distinct := xs.eraseDups
+  let closed := xs ++ xs.map compress
   return Json.mkObj [
     ("rows",toJson n), ("opening",toJson opening),
     ("coverage",Json.mkObj [
@@ -58,6 +63,11 @@ def report (xs : List (List Op)) (opening : Nat) : Except String Json := do
       ("decline",compare xs (fun p => Boundary.decline p opening)),
       ("first",compare xs now), ("nextOpening",compare xs next),
       ("afterWithdrawal",compare xs forecast)]),
+    ("rewriteClosed", Json.mkObj [
+      ("final",test closed summarize (fun ops => execute ops opening)),
+      ("decline",test closed summarize (fun ops => Boundary.decline ops opening)),
+      ("first",test closed summarize now), ("nextOpening",test closed summarize next),
+      ("afterWithdrawal",test closed summarize forecast)]),
     ("entropy",Json.mkObj [
       ("syntax", measure n (entropy xs id)),
       ("summary", measure n (entropy xs summarize)),

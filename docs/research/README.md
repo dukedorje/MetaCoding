@@ -14,6 +14,12 @@ someone else can challenge its assumptions. This applies to the method too.
 
 ## A way to enter the inquiry
 
+Start with a [Living Library route](../library/balance.md). Four histories
+have the same final behavior. One bit answers the question asked today.
+Keeping the wrong bit leaves tomorrow's question entirely open.
+The [proofs and experimental controls](../../research/reflect/information.md)
+connect Shannon entropy, representation equivalence and generalization.
+
 Our current experiment is the [Reflect lab](../../research/reflect/README.md).
 One question settled seven more in a blind trial. A different case exposed
 how a wrong assumption can spread just as quickly. The [integration

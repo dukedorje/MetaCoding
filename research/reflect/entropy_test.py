@@ -77,6 +77,14 @@ def check(rows, x):
                 assert known[i] == known[j] and values[i] != values[j]
     for key in ["final","decline","first","nextOpening","afterWithdrawal"]:
         w = d["rewriteWitness"][key]
+        closed = d["rewriteClosed"][key]
+        k = [v["summary"] for v in a+b]
+        y = [v[key] for v in a+b]
+        verify_metric(closed,k,y)
+        assert closed["exactZero"] == (w is None)
+        if w is not None:
+            u,v = closed["conflict"]
+            assert k[u] == k[v] and y[u] != y[v]
         i = next((i for i in range(len(a)) if a[i][key] != b[i][key]), None)
         if i is None:
             assert w is None
@@ -98,6 +106,7 @@ def main():
     assert r["givenSummaryAndFirst"]["nextOpening"]["bits"] == 1
     one = check([["-1","-1"]],1)
     print("One row. Conditional bits", one["givenSummary"]["decline"]["bits"],
+          "closed bits",one["rewriteClosed"]["decline"]["bits"],
           "rewrite witness", one["rewriteWitness"]["decline"])
     two = check([["-1","-1"],["-2"]],1)
     assert two["givenSummary"]["decline"]["bits"] == 1

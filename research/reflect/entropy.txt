@@ -1,6 +1,6 @@
 Equal-weight histories. Syntax, summary, first shortage at 0 and 1, both
 [2, 0, 1, 1, 2]
-One row. Conditional bits 0 rewrite witness {'after': 1, 'before': 0, 'replacement': ['-2'], 'row': 0}
+One row. Conditional bits 0 closed bits 1 rewrite witness {'after': 1, 'before': 0, 'replacement': ['-2'], 'row': 0}
 Adding the replacement to the sample exposes one bit
 Rows, bits lost under decline, mean absolute rewrite error
 2 1 2

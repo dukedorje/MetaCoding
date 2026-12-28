@@ -52,6 +52,18 @@ worth imagining. Whether this deserves an independent institution, a
 relationship with existing ones, or many collections in the care of
 different communities is an open question. No partnership is implied.
 
+## A route and its logbook
+
+One name we are trying for a library entry is **route**. A route has
+a destination. The people who first made the journey had a reason to
+go there. Another traveler may use different means or turn back at an
+obstacle the first never encountered.
+
+Try [How much history can a balance forget?](../library/balance.md).
+Its [logbook](../library/balance-journal.md) keeps the changing questions
+and failed attempts alongside the account a reader can use today.
+We can let the name and shape evolve as the library grows.
+
 ## A first shelf
 
 Imagine an entry called **When may I change the order of work?** It might
