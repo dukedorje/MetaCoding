@@ -25,6 +25,10 @@ own engine](research/reflect/self-diagnosis.md) and emits a successor.
 [Read the vision](docs/VISION.md) · [Try an example](docs/discussions/try-it.md) ·
 [Explore the Living Library](docs/discussions/living-library.md) · [Install](#install)
 
+The [code analysis spellbook](docs/research/spellbook.md) shows how
+to challenge a proposed abstraction with paired traces. Try it on
+[a write that appears to do nothing](docs/library/register.md).
+
 ## How it works
 
 Five complementary lanes feed one embedded graph store:

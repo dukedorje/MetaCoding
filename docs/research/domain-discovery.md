@@ -14,6 +14,12 @@ which theorem would be useful. This is where we want to bring
 
 ## Three accounts of a domain
 
+When two parts of a system seem to be describing the same event, try
+the [paired observation practice](spellbook.md). Find a pair of traces
+that look identical to one caller but demand different decisions from
+another. Bring that pair to the conversation. Sharing data alone cannot
+tell us which responsibilities ought to live together.
+
 The *existing* domain is implicit in the software, data, workarounds and
 practice we inherit. The *intended* domain is what people want to be able
 to do, including deliberate changes. The *model* is our attempt to explain

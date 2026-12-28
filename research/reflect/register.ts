@@ -1,5 +1,5 @@
 // Collect aligned traces from the production register under controlled inputs.
-// Modes vary either the workload or the observation, never the implementation.
+// Witness mode simulates a caller bypassing set. The register itself is unmodified.
 import { LwwRegister } from "../../src/kernel/lww.ts";
 import { hlcToString, type Hlc } from "../../src/kernel/hlc.ts";
 
@@ -23,16 +23,18 @@ if (mode === "witness") {
     ordinary: trial("A", stamp(20)), skipped: trial("A", stamp(20), true),
   }));
 } else {
-  if (!["base", "challenge", "physical", "clock"].includes(mode))
-    throw new Error("Expected base, challenge, physical, clock or witness");
+  if (!["base", "challenge", "physical", "clock", "clock-check"].includes(mode))
+    throw new Error("Expected base, challenge, physical, clock, clock-check or witness");
   const clocks = [stamp(5), stamp(20)];
   if (mode !== "base")
     clocks.push(stamp(12), stamp(15), stamp(15, 0, "z"), stamp(15, 1));
+  // An additional stale delivery must leave the same incumbent as stamp(5).
+  if (mode === "clock-check") clocks.push(stamp(7));
   const rows = ["A","B"].flatMap(value => clocks.map(clock => {
     const t = trial(value, clock);
     let right = t.accepted ? "accepted" : "ignored";
     if (mode === "physical") right = String(t.accepted ? clock.physical : 10);
-    if (mode === "clock") right = t.winner;
+    if (mode === "clock" || mode === "clock-check") right = t.winner;
     return {
       id: value + "@" + hlcToString(clock),
       context: value === "A" ? "repeat" : "different",

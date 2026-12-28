@@ -7,6 +7,8 @@ search for reusable computational knowledge.
 
 ## Start here
 
+- [Code analysis spellbook](research/spellbook.md) — compare paired observations, find missing distinctions and challenge a proposed abstraction on real code.
+
 - [Campaign results](research/results.md) — the closed Elenchus studies, the offline conductor and the portable replay. Research record, separate from the product tools.
 - [Vision](VISION.md) — what we hope to change for a developer and their collaborators.
 - [Research program](research/README.md) — the questions, the evidence and how agents can work in parallel.

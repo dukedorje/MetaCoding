@@ -370,3 +370,9 @@ The [vision](docs/VISION.md) explains Elenchus. The
 [research guide](docs/research/README.md) links the proving grounds,
 domain discovery, the Living Library and the Beads campaign. These are
 research questions. Use the living specs for shipped behavior.
+
+When investigating a possible domain boundary, redundant data or a
+leaky abstraction, consider the [code analysis spellbook](docs/research/spellbook.md).
+Name the caller and its decision, compare aligned observations in
+context and seek a distinguishing pair or continuation. Treat sample
+scores as leads for investigation. Preserve the raw evidence.

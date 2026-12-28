@@ -90,6 +90,25 @@ theorem common_iff {D : Type} (xs : List Ω) (c : Ω → C)
     exact ⟨fun x hx y hy e => h x hx y hy (congrArg Prod.fst e),
       fun x hx y hy e => h x hx y hy (congrArg Prod.fst e)⟩
 
+-- Conditional independence in counts. Include crossed cells of count
+-- zero. A product of two positive margins cannot equal a zero cell.
+def crossed (xs : List Ω) (c : Ω → C) (a : Ω → A) (b : Ω → B) (x y : Ω) :=
+  xs.filter fun z => decide (c z = c x ∧ a z = a x ∧ b z = b y)
+
+theorem factorization_closes (xs : List Ω) (c : Ω → C) (a : Ω → A) (b : Ω → B)
+    (h : ∀ x ∈ xs, ∀ y ∈ xs, c x = c y →
+      (cell xs (joint c a) x).length * (cell xs (joint c b) y).length =
+        (cell xs c x).length * (crossed xs c a b x y).length) :
+    closes xs c a b := by
+  intro x hx y hy same
+  have p := Nat.mul_pos (positive xs (joint c a) x hx) (positive xs (joint c b) y hy)
+  rw [h x hx y hy same] at p
+  have ne : crossed xs c a b x y ≠ [] := by
+    intro e
+    simp [e] at p
+  obtain ⟨z,hz⟩ := List.exists_mem_of_ne_nil _ ne
+  exact ⟨z,by simpa [crossed] using hz⟩
+
 -- A common context can explain ALL of the measured association.
 theorem copy_control :
     shared [false,true] (fun _ => ()) id id = (4,1) ∧
@@ -131,7 +150,10 @@ private def gap {S : Type} [DecidableEq S]
       if view x = view y then
         matched := matched+1
         if target x != target y && witness.isNone then witness := some (x.id,y.id)
-  return (m.setObjVal! "matchingPairs" (toJson matched)).setObjVal! "conflict" (toJson witness)
+  let status := if matched == 0 then "no-matched-pairs"
+    else if witness.isSome then "conflict" else "agrees-on-matches"
+  return Json.mkObj [("matchingPairs",toJson matched),("conflict",toJson witness),
+    ("status",toJson status)] |>.mergeObj m
 
 private def joinTest (xs : List Row) : Json := Id.run do
   let triples := (xs.map key).eraseDups

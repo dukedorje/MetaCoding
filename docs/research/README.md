@@ -14,6 +14,11 @@ someone else can challenge its assumptions. This applies to the method too.
 
 ## A way to enter the inquiry
 
+The [code analysis spellbook](spellbook.md) turns the research into
+practices to try in an unfamiliar repository. [Route 02](../library/register.md)
+uses the register in MetaCoding itself to show how to find information
+that a caller needs after a seemingly redundant write.
+
 Start with a [Living Library route](../library/balance.md). Four histories
 have the same final behavior. One bit answers the question asked today.
 Keeping the wrong bit leaves tomorrow's question entirely open.

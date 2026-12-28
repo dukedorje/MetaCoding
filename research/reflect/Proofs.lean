@@ -119,3 +119,4 @@ import Synthesis
 #print axioms Lab.Overlap.copy_control
 #print axioms Lab.Overlap.interaction_control
 #print axioms Lab.Overlap.common_iff
+#print axioms Lab.Overlap.factorization_closes

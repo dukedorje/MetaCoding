@@ -1,6 +1,7 @@
-base 4 rows, raw/conditioned shared bits 0.311278 0.5 unresolved answer bits 0 matched pairs 0 conflict None
-challenge 12 rows, raw/conditioned shared bits 0.146535 0.325011 unresolved answer bits 0.809125 matched pairs 20 conflict ['A@20:0:a', 'A@12:0:a']
-physical 12 rows, raw/conditioned shared bits 0.146535 0.325011 unresolved answer bits 0.459148 matched pairs 6 conflict ['A@15:0:a', 'A@15:0:z']
-clock 12 rows, raw/conditioned shared bits 0.146535 0.325011 unresolved answer bits 0 matched pairs 0 conflict None
+base 4 rows, raw/conditioned shared bits 0.311278 0.5 unresolved answer bits 0 matched pairs 0 conflict None triples observed/joined 4 6
+challenge 12 rows, raw/conditioned shared bits 0.146535 0.325011 unresolved answer bits 0.809125 matched pairs 20 conflict ['A@20:0:a', 'A@12:0:a'] triples observed/joined 4 6
+physical 12 rows, raw/conditioned shared bits 0.146535 0.325011 unresolved answer bits 0.459148 matched pairs 6 conflict ['A@15:0:a', 'A@15:0:z'] triples observed/joined 8 12
+clock 12 rows, raw/conditioned shared bits 0.146535 0.325011 unresolved answer bits 0 matched pairs 0 conflict None triples observed/joined 12 18
+clock-check 14 rows, raw/conditioned shared bits 0.226 0.43156 unresolved answer bits 0 matched pairs 2 conflict None triples observed/joined 12 18
 Skip same-value update, final state A -> C
 PASS context, interaction, skew, hidden answer, 36 seeded samples, maximum size and 7 refusals

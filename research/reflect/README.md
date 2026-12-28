@@ -38,6 +38,11 @@ or run `./lab.sh entropy 0 < histories.json` from this directory.
 
 ## Try it
 
+For traces from other software, the [code analysis spellbook](../../docs/research/spellbook.md)
+describes the `overlap` command. After setup, run
+`bun register.ts base | ./lab.sh overlap` from this directory to
+analyze [a real register](../../docs/library/register.md).
+
 You need Bash, Git, elan, Lean 4.35.0 and a local clone of
 `homoiconic` at `../homoiconic` or pointed to by `HOMOICONIC`.
 Start in the MetaCoding repository.
@@ -198,6 +203,7 @@ choice of representation.
 ./lab.sh self-test | diff -u self-evidence.txt -
 ./lab.sh transfer | diff -u transfer.txt -
 ./lab.sh entropy-test | diff -u entropy.txt -
+./lab.sh overlap-test | diff -u overlap.txt -
 ```
 
 [lab.sh](lab.sh) archives the kernel, its optional Transform

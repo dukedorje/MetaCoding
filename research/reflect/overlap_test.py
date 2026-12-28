@@ -69,6 +69,8 @@ def verify(rows):
         pairs = [(x,y) for x,y in combinations(rows,2) if project(x,retained)==project(y,retained)]
         assert m["matchingPairs"] == len(pairs)
         assert (m["conflict"] is None) == m["exactZero"]
+        assert m["status"] == ("no-matched-pairs" if not pairs else
+                               "conflict" if m["conflict"] else "agrees-on-matches")
         if m["conflict"]:
             x,y = [by_id[i] for i in m["conflict"]]
             assert (x,y) in pairs and project(x,target) != project(y,target)
@@ -86,6 +88,8 @@ def verify(rows):
     assert j["extraRightLabels"] == len(actual)-len(counts("ca"))
     assert result["contexts"] == len(counts("c"))
     assert (j["missingExample"] is None) == (actual == joined)
+    if result["sharedGivenContext"]["exactZero"]:
+        assert actual == joined
     if actual != joined:
         missing = j["missingExample"]
         x,y = [by_id[i] for i in missing["from"]]
@@ -101,13 +105,16 @@ def grid(points):
 
 
 def main():
-    for mode in ["base","challenge","physical","clock"]:
+    for mode in ["base","challenge","physical","clock","clock-check"]:
         rows = capture(mode)
         d = verify(rows)
         full = d["answerGivenAll"]
         print(mode, len(rows), "rows, raw/conditioned shared bits", d["shared"]["bits"],
               d["sharedGivenContext"]["bits"], "unresolved answer bits", full["bits"],
-              "matched pairs", full["matchingPairs"], "conflict", full["conflict"])
+              "matched pairs", full["matchingPairs"], "conflict", full["conflict"],
+              "triples observed/joined",d["joinOnContext"]["observedTriples"],
+              d["joinOnContext"]["joinedTriples"])
+        assert d["joinOnContext"]["missingExample"]
         if mode == "base":
             assert d["rightContribution"]["bits"] == 0.5 and full["exactZero"]
             assert d["joinOnContext"]["joinedTriples"] == 6
@@ -115,8 +122,12 @@ def main():
             assert full["conflict"] == ["A@20:0:a","A@12:0:a"]
         elif mode == "physical":
             assert full["conflict"] == ["A@15:0:a","A@15:0:z"]
-        else:
+        elif mode == "clock":
             assert full["exactZero"] and full["matchingPairs"] == 0
+        else:
+            assert full["status"] == "agrees-on-matches" and full["matchingPairs"] == 2
+            by_id = verify([dict(r,right=r["id"]) for r in rows])
+            assert by_id["answerGivenAll"]["status"] == "no-matched-pairs"
     w = capture("witness")
     assert w["ordinary"]["visible"] == w["skipped"]["visible"] == "A"
     assert w["ordinary"]["final"] == "A" and w["skipped"]["final"] == "C"

@@ -64,6 +64,11 @@ Its [logbook](../library/balance-journal.md) keeps the changing questions
 and failed attempts alongside the account a reader can use today.
 We can let the name and shape evolve as the library grows.
 
+[Route 02](../library/register.md) tries the form on MetaCoding's
+own code. It follows a write that appears to do nothing until an
+older message arrives. The [logbook](../library/register-journal.md)
+records why an apparently perfect score deserved another test.
+
 ## A first shelf
 
 Imagine an entry called **When may I change the order of work?** It might
