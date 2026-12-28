@@ -11,6 +11,8 @@ case "${1:-}" in
     cat <<'HELP'
 Reflect laboratory · from research/reflect
   ./lab.sh discover
+  ./lab.sh entropy 0 < histories.json
+  ./lab.sh entropy-test
   ./lab.sh diagnose
   ./lab.sh inspect 0
   ./lab.sh inspect 1
@@ -89,7 +91,7 @@ if [[ "$rebuild" == 1 || ! -x "$dest/lab" || ! -s "$dest/proofs" ]]; then
 
 [[lean_lib]]
 name = "InquiryLab"
-roots = ["Questions", "Experiment", "Discovery", "Runner", "Revision", "Retention", "Review", "Shortage", "Routine", "Caller", "Lineage", "Synthesis", "Diagnostic", "Inspector", "Generate", "Boundary", "Winner"]
+roots = ["Questions", "Experiment", "Discovery", "Runner", "Revision", "Retention", "Review", "Shortage", "Routine", "Caller", "Lineage", "Synthesis", "Diagnostic", "Inspector", "Generate", "Boundary", "Winner", "Information", "EntropyExamples", "EntropyReport"]
 
 [[lean_exe]]
 name = "reflectLab"
@@ -115,5 +117,6 @@ case "${1:-}" in
   wave) python3 -I "$lab/wave.py" "$dest/lab" ;;
   self-test) python3 -I "$lab/self_test.py" "$dest/lab" ;;
   transfer) python3 -I "$lab/transfer.py" "$dest/lab" ;;
+  entropy-test) python3 -I "$lab/entropy_test.py" "$dest/lab" ;;
   *) "$dest/lab" "$@" ;;
 esac

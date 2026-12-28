@@ -1,3 +1,4 @@
+import EntropyExamples
 import Winner
 import Inspector
 import Boundary
@@ -80,3 +81,30 @@ import Synthesis
 #print axioms Lab.Winner.priced
 #print axioms Lab.Winner.same_engine
 #print axioms Transform.Fused.priced
+#print axioms Lab.Information.mass_pos
+#print axioms Lab.Information.residual_law
+#print axioms Lab.Information.deterministic
+#print axioms Lab.Information.recode
+#print axioms Lab.Information.chain
+#print axioms Lab.Information.split_loss
+#print axioms Lab.Information.conditional_surprisal
+#print axioms Lab.Information.budget
+#print axioms Lab.Information.pair_entropy
+#print axioms Lab.Information.pair_iff
+#print axioms Lab.Information.all_samples_iff
+#print axioms Lab.Information.round_trip
+#print axioms Lab.Information.relabel_agrees
+#print axioms Lab.Information.recoverable_iff
+#print axioms Lab.Information.residual_recode
+#print axioms Lab.Information.canonical_iff
+#print axioms Lab.EntropyExamples.meaning_entropy
+#print axioms Lab.EntropyExamples.canonical_preserves
+#print axioms Lab.EntropyExamples.no_loss
+#print axioms Lab.EntropyExamples.transfer
+#print axioms Lab.EntropyExamples.full_loss
+#print axioms Lab.EntropyExamples.wrong_bit
+#print axioms Lab.EntropyExamples.wrong_decoder
+#print axioms Lab.EntropyExamples.compression_criterion
+#print axioms Lab.EntropyExamples.rival_questions
+#print axioms Lab.EntropyExamples.rare_loss
+#print axioms Lab.EntropyExamples.loss_on_one_row
