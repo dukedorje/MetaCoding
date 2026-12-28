@@ -239,7 +239,8 @@ echo '[["-1","-1"]]' | ./lab.sh entropy 1
 
 The JSON input contains 1–128 histories with up to 128 signed operation
 strings each. Repetition weights a history. The current and next openings
-are x and x+1. `afterWithdrawal` appends one withdrawal of one unit.
+are x and x+1. `afterWithdrawal` reports the first shortage position on the signed
+ledger after appending a withdrawal of one unit.
 `conflict` gives zero-based indices into the original rows. `coverage`
 counts unordered pairs of distinct input histories with matching
 representations. `rewriteWitness` separately reports the first direct

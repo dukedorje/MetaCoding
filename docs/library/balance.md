@@ -65,7 +65,7 @@ question at opening zero perfectly. It buys them nothing at opening one.
 Each possibility still has two equally likely continuations.
 
 Nobody can choose the right bit for that reader without knowing what
-they will ask. If either opening must be supported, both bits are needed
+they will ask. If both openings must be supported, both bits are needed
 on this workload. The [record-low method](../../research/reflect/integration.md)
 supports all openings and explains what must be kept for future transactions.
 
@@ -79,7 +79,7 @@ one unit untouched.
 
 The original proof still holds for the original rule. The new rule
 requires a separate decision. When the opening covers the deepest
-deficit, the two rules agree. Below that threshold, arbitrarily many
+deficit, the two rules agree. If a natural opening lies below it, arbitrarily many
 distinct answers under the new rule can hide behind a single old
 summary. The [information study](../../research/reflect/information.md)
 gives a construction and a proof.
