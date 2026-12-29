@@ -1,0 +1,258 @@
+-- The stock history of Lean's Transform.Balance and Transform.Normal as an
+-- instance of Quotient. Numbers are native, so `omega` reads them.
+from Prim.Native.Nat use ℕ, zero, suc, ◌+◌, ◌-◌
+from native.Decide use ℕ_discrete, dec_le
+from observer-entropy use View, factors
+from observer-entropy.Quotient use
+    Canon, MonoidLaws, Q-discrete, Respects, carry, class_laws, class_monoid, classes, compress, lifts_iff,
+    summary_monoid
+from std.Bool use Bool, false, true
+from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
+from std.HLevel use Discrete, hedberg
+from std.Option use Option, discrete, none, some
+from std.Quot use mk, ◌/◌
+from std.Quot.Lemmas use Kernel, representative
+from std.Logic use ite
+from std.Sip use RawMonoid
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub data Op : Type 0 where
+  add : ℕ → Op
+  sub : ℕ → Op
+
+pub record Summary : Type 0 where
+  pub debit : ℕ
+  pub credit : ℕ
+
+abbrev pub Ops : Type 0
+Ops = List Op
+
+Op-discrete : Discrete Op
+Op-discrete = hlevel ℕ_discrete
+
+pub Ops-set : IsSet Ops
+Ops-set = hlevel Op-discrete
+
+abbrev pub empty : Summary
+empty = record { debit = 0; credit = 0 }
+
+abbrev pub advance : Summary → Op → Summary
+advance s (add n) = record { debit = s.debit; credit = s.credit + n }
+advance s (sub n) = record { debit = s.debit + (n - s.credit); credit = s.credit - n }
+
+abbrev pub resume : Summary → Ops → Summary
+resume s [] = s
+resume s (op ∷ ops) = resume (advance s op) ops
+
+abbrev pub summarize : Ops → Summary
+summarize = resume empty
+
+abbrev pub withdraw : ℕ → Ops
+withdraw zero = []
+withdraw (suc n) = sub (suc n) ∷ []
+
+abbrev pub deposit : ℕ → Ops
+deposit zero = []
+deposit (suc n) = add (suc n) ∷ []
+
+abbrev pub program : Summary → Ops
+program s = withdraw s.debit ++ deposit s.credit
+
+pub summary_path : {a b : Summary} → a.debit ≡ b.debit → a.credit ≡ b.credit → a ≡ b
+summary_path p q = λ i. record { debit = p i; credit = q i }
+
+abbrev pub Summary-discrete : Discrete Summary
+Summary-discrete = hlevel ℕ_discrete
+
+pub summarize-program : (s : Summary) → summarize (program s) ≡ s
+summarize-program record { debit = zero; credit = zero } = refl
+summarize-program record { debit = zero; credit = suc c } = summary_path omega omega
+summarize-program record { debit = suc d; credit = zero } = summary_path omega omega
+summarize-program record { debit = suc d; credit = suc c } = summary_path omega omega
+
+unfoldable pub stock : Canon summarize
+stock = record { decide = Summary-discrete; program = program; sec = summarize-program }
+
+-- A question that respects the summary: the final balance.
+abbrev pub execute : Ops → ℕ → ℕ
+execute [] x = x
+execute (add n ∷ ops) x = execute ops (x + n)
+execute (sub n ∷ ops) x = execute ops (x - n)
+
+abbrev pub apply : Summary → ℕ → ℕ
+apply s x = x - s.debit + s.credit
+
+resume_correct : (ops : Ops) (s : Summary) (x : ℕ) →
+    execute ops (apply s x) ≡ apply (resume s ops) x
+resume_correct [] s x = refl
+resume_correct (add n ∷ ops) s x =
+    ap (execute ops) omega ∙ resume_correct ops (advance s (add n)) x
+resume_correct (sub n ∷ ops) s x =
+    ap (execute ops) omega ∙ resume_correct ops (advance s (sub n)) x
+
+pub summarize_correct : (ops : Ops) (x : ℕ) → execute ops x ≡ apply (summarize ops) x
+summarize_correct ops x = ap (execute ops) omega ∙ resume_correct ops empty x
+
+pub balance_respects : (x : ℕ) → Respects summarize (λ ops. execute ops x)
+balance_respects x a b p =
+    summarize_correct a x ∙ ap (λ s. apply s x) p ∙ sym (summarize_correct b x)
+
+-- Conversely, equal balances at every opening force equal summaries. Three
+-- openings suffice: zero and the two debits.
+pub balances_decide : (a b : Ops) →
+    ((x : ℕ) → execute a x ≡ execute b x) → summarize a ≡ summarize b
+balances_decide a b h =
+    separate (summarize a) (summarize b)
+      λ x. sym (summarize_correct a x) ∙ h x ∙ summarize_correct b x
+  where
+    separate : (s t : Summary) → ((x : ℕ) → apply s x ≡ apply t x) → s ≡ t
+    separate s t e =
+        let e0 : apply s 0 ≡ apply t 0 = e 0 in
+          let es : apply s s.debit ≡ apply t s.debit = e s.debit in
+            let et : apply s t.debit ≡ apply t t.debit = e t.debit in summary_path omega omega
+
+-- The balance descends to the quotient and computes there.
+pub balance_lifts : (x : ℕ) →
+    (r : Ops / Kernel summarize → ℕ) × ((ops : Ops) → r (mk ops) ≡ execute ops x)
+balance_lifts x =
+    (lifts_iff summarize stock (λ ops. execute ops x) (hedberg ℕ_discrete)).0 (balance_respects x)
+
+-- A question that does not: the step of the first shortage. Balances stay
+-- natural because the replay stops there. Steps count from one.
+abbrev pub replay : Ops → ℕ → ℕ → Option ℕ
+replay [] x i = none
+replay (add n ∷ ops) x i = replay ops (x + n) (i + 1)
+replay (sub n ∷ ops) x i = ite (dec_le n x) (replay ops (x - n) (i + 1)) (some (i + 1))
+
+abbrev pub first : ℕ → Ops → Option ℕ
+first x ops = replay ops x 0
+
+-- Lean's `timing_lost`: one summary, a shortage at step one or step two.
+abbrev pub early : Ops
+early = sub 4 ∷ add 4 ∷ add 0 ∷ []
+
+abbrev pub late : Ops
+late = add 0 ∷ sub 4 ∷ add 4 ∷ []
+
+pub timing_escapes : ¬ (Respects summarize (first 3))
+unfolding dec_le
+timing_escapes r = wrong (r early late refl)
+  where
+    wrong : ◌≡◌ {A = Option ℕ} (some 1) (some 2) → ⊥
+    wrong p = grind
+
+pub timing_unliftable :
+    ¬ ((r : Ops / Kernel summarize → Option ℕ) × ((ops : Ops) → r (mk ops) ≡ first 3 ops))
+timing_unliftable l =
+    timing_escapes ((lifts_iff summarize stock (first 3) (hedberg (discrete ℕ_discrete))).1 l)
+
+-- Lean's four histories: every bit places a withdrawal on one of two steps.
+abbrev pub encode : List Bool → Ops
+encode [] = []
+encode (true ∷ bs) = add 0 ∷ sub 1 ∷ encode bs
+encode (false ∷ bs) = sub 1 ∷ add 0 ∷ encode bs
+
+abbrev pub four : List Ops
+four =
+    map encode ((false ∷ false ∷ []) ∷ (false ∷ true ∷ []) ∷ (true ∷ false ∷ []) ∷ (true ∷ true ∷ []) ∷ [])
+
+abbrev pub timing : ℕ → View Ops
+timing x = (Option ℕ, (first x, discrete ℕ_discrete))
+
+abbrev pub balance : ℕ → View Ops
+balance x = (ℕ, ((λ ops. execute ops x), ℕ_discrete))
+
+abbrev pub meaning : View Ops
+meaning = classes summarize stock (λ ops. ops)
+
+-- 256/16 is one lost bit over four rows, as in Lean's `wrong_bit`.
+pub timing_loss : factors four (timing 0) meaning ≡ (256, 16)
+unfolding Q-discrete stock ℕ_discrete dec_le discrete std.Option.Dec-some std.Quot.Lemmas.discrete
+timing_loss = refl
+
+pub balance_safe : factors four (balance 1) meaning ≡ (256, 256)
+unfolding Q-discrete stock ℕ_discrete std.Quot.Lemmas.discrete
+balance_safe = refl
+
+-- One history after another: the first credit pays the second debit.
+abbrev pub then_do : Summary → Summary → Summary
+then_do a b = record {
+  debit = a.debit + (b.debit - a.credit);
+  credit = a.credit - b.debit + b.credit;
+}
+
+then_advance : (a b : Summary) (op : Op) → advance (then_do a b) op ≡ then_do a (advance b op)
+then_advance a b (add n) = summary_path omega omega
+then_advance a b (sub n) = summary_path omega omega
+
+then_resume : (ops : Ops) (a b : Summary) → resume (then_do a b) ops ≡ then_do a (resume b ops)
+then_resume [] a b = refl
+then_resume (op ∷ ops) a b =
+    ap (λ s. resume s ops) (then_advance a b op) ∙ then_resume ops a (advance b op)
+
+resume_append : (xs ys : Ops) (s : Summary) → resume s (xs ++ ys) ≡ resume (resume s xs) ys
+resume_append [] ys s = refl
+resume_append (op ∷ xs) ys s = resume_append xs ys (advance s op)
+
+pub summarize_append : (xs ys : Ops) → summarize (xs ++ ys) ≡ then_do (summarize xs) (summarize ys)
+summarize_append xs ys =
+    resume_append xs ys empty
+    ∙ ap (λ s. resume s ys) (summary_path omega omega)
+    ∙ then_resume ys (summarize xs) empty
+
+-- List append gives the laws. `then_do` receives them.
+pub summary_laws : MonoidLaws (summary_monoid summarize stock ◌++◌ [] then_do summarize_append)
+summary_laws =
+    (carry summarize stock ◌++◌ [] then_do summarize_append MonoidLaws).0
+      (class_laws summarize stock ◌++◌ [] then_do summarize_append append_assoc (λ a. refl) append-nil)
+
+-- A fourth law, added afterwards and proved on the other side: every
+-- history has another that undoes its effect up to a repetition.
+abbrev pub Regular : RawMonoid {0} → Type 0
+Regular M = (a : M.0) → (b : M.0) × (M.1.◌·◌ (M.1.◌·◌ a b) a ≡ a)
+
+unfoldable pub summary_regular : Regular (summary_monoid summarize stock ◌++◌ [] then_do summarize_append)
+summary_regular a = (record { debit = a.credit; credit = a.debit }, summary_path omega omega)
+
+unfoldable pub class_regular : Regular (class_monoid summarize stock ◌++◌ [] then_do summarize_append)
+unfolding carry summary_regular
+class_regular = (carry summarize stock ◌++◌ [] then_do summarize_append Regular).1 summary_regular
+
+-- The carried law, read off at `then_do` itself.
+pub then_do_assoc : (a b d : Summary) → then_do (then_do a b) d ≡ then_do a (then_do b d)
+then_do_assoc = summary_laws.assoc
+
+-- The carried witness computes: the history that undoes `[sub 4, add 6]`.
+pub undo_computes :
+    representative Ops-set (compress summarize stock) (class_regular (mk (sub 4 ∷ add 6 ∷ []))).0
+      ≡ sub 6 ∷ add 4 ∷ []
+unfolding class_regular representative compress stock
+undo_computes = refl
+
+-- CONTROL 1: the same laws with neither quotient nor transport. `omega` reads
+-- `then_do` itself, so for this instance the carry saves nothing.
+pub direct_laws : MonoidLaws (summary_monoid summarize stock ◌++◌ [] then_do summarize_append)
+direct_laws = record {
+  is_set = hedberg Summary-discrete;
+  assoc = λ a b d. summary_path omega omega;
+  idl = λ a. summary_path omega omega;
+  idr = λ a. summary_path omega omega;
+}
+
+-- CONTROL 2: a law of append reaches the summaries through representatives
+-- alone, again with neither quotient nor univalence.
+onto : (P : Summary → Type 0) → ((p : Ops) → P (summarize p)) → (s : Summary) → P s
+onto P h s = subst P (summarize-program s) (h (program s))
+
+onto_assoc : (a b d : Summary) → then_do (then_do a b) d ≡ then_do a (then_do b d)
+onto_assoc =
+    onto (λ a. (b d : Summary) → then_do (then_do a b) d ≡ then_do a (then_do b d)) λ x.
+      onto (λ b. (d : Summary) → then_do (then_do (summarize x) b) d ≡ then_do (summarize x) (then_do b d))
+        λ y.
+          onto (λ d. then_do (then_do (summarize x) (summarize y)) d
+              ≡ then_do (summarize x) (then_do (summarize y) d)) λ z.
+          ap (λ s. then_do s (summarize z)) (sym (summarize_append x y))
+          ∙ sym (summarize_append (x ++ y) z)
+          ∙ ap summarize (append_assoc x y z)
+          ∙ summarize_append x (y ++ z)
+          ∙ ap (then_do (summarize x)) (summarize_append y z)

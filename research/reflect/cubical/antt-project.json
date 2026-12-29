@@ -2,6 +2,8 @@
   "name": "observer-entropy",
   "src": "src",
   "mounts": {
-    "std": "vendor-lib"
-  }
+    "std": "vendor-lib",
+    "native": "vendor-lib/native"
+  },
+  "native-extensions": ["nat"]
 }

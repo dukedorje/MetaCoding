@@ -45,3 +45,25 @@ pub false-agreement : factors sample question (ℕ, (lose, ℕ_discrete)) ≡ (o
 unfolding discrete ℕ_discrete std.Option.Dec-some
 false-agreement = refl
 EOF
+
+# Two histories with one summary and shortages at different steps. A timing
+# question must not pass as one that respects, or lifts from, the summary.
+reject History.antt false-timing <<'EOF'
+
+pub false-timing : first 3 early ≡ first 3 late
+unfolding dec_le
+false-timing = refl
+EOF
+reject History.antt false-respect <<'EOF'
+
+pub false-respect : Respects summarize (first 3)
+unfolding dec_le
+false-respect a b p = refl
+EOF
+# The quotient cannot be read as keeping the bit that `timing_loss` loses.
+reject History.antt false-budget <<'EOF'
+
+pub false-budget : factors four (timing 0) meaning ≡ (256, 256)
+unfolding Q-discrete stock ℕ_discrete dec_le discrete std.Option.Dec-some std.Quot.Lemmas.discrete
+false-budget = refl
+EOF
