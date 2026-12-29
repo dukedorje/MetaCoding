@@ -161,6 +161,10 @@ control asks the checker to accept the same factors for this broken
 encoding. It refuses. The Lean and AnTT checks are independent. There
 is no trusted translation between their kernels here.
 
+A quotient of histories by "same summary" extends this beyond bijections.
+We built it and removed it, because it restated the Lean theorems above
+at higher cost. See the [lab notes](cubical/notes.md).
+
 ## 3. How much detail must survive a change of intention?
 
 **`chain`, `split_loss`, `shortfall` and `budget`.** The chain rule

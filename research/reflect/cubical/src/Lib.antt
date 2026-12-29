@@ -1,7 +1,5 @@
 -- A view is a label type, a label for each row and decidable equality.
 -- Its comparison counts 1 for equal and 0 for different.
-pub mod History
-pub mod Quotient
 from std.Equiv use Iso, iso_to_equiv, ◌≃◌
 from std.List use List, [], ◌∷◌
 from std.Nat use ℕ, one, zero, suc, ◌+◌, ◌*◌
