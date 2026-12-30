@@ -5,12 +5,75 @@ a practice if it helps someone ask a better question or discover a case
 they would have missed. The worked examples use local experiments.
 No score here approves a refactor.
 
+## Words
+
+The practices share a small vocabulary. Each word names one specific
+thing and comes with a picture to hold while working.
+
+| Word | Meaning | Picture |
+| --- | --- | --- |
+| machine | One piece of state, its start, the steps a caller invokes and the reads a caller takes | A device with buttons and dials |
+| mapping | A rule taking each state of one machine to a state of another | A map between two territories |
+| homomorphic | The mapping sends start to start, commutes with every step and keeps every read | Step then map equals map then step |
+| invertible | A second mapping undoes the first, in both directions | Nothing lost, nothing invented |
+| isomorphic | Homomorphic and invertible | The same machine with different labels |
+| projection | Homomorphic, reaches every state of the target and merges some states of the source | A shadow |
+| embedding | Homomorphic, never merges and leaves part of the target unreached | A part set inside a larger whole |
+| structure | Named steps and the laws they obey, with the states left open | A frame that different machines fit |
+| instance | A machine together with the proof that it fits a structure | The word Lean already uses |
+
+A projection behaves like a shadow in three ways. Move the object and
+the shadow moves with it. Two different objects can cast the same
+shadow. Nobody can rebuild the object from the shadow. The richer
+machine is the **source** and the simpler one is its **shadow**. What
+the shadow does not show is the **hidden state**. Two source states with
+one shadow are a **merged pair**.
+
+Laws are named by the freedom they give a caller.
+
+| Law | Statement | Freedom |
+| --- | --- | --- |
+| regroupable | Combining `a` with `b` and then `c` equals combining `a` with the combination of `b` and `c` | Split the work into chunks and combine the chunks |
+| reorderable | Combining `a` with `b` equals combining `b` with `a` | Accept deliveries out of order |
+| repeat-safe | Doing it twice equals doing it once | Retry without harm |
+| has an empty | Some value changes nothing when combined on either side | Start from nothing |
+
+## First, carve out the machine
+
+Both mapping practices below start here. For one named caller, write
+five lists.
+
+- **State.** What is remembered between calls.
+- **Start.** The state before any call.
+- **Steps.** The calls that change the state.
+- **Reads.** What the caller can learn from the state.
+- **Left out.** Payload, errors, timing, effects and anything else you
+  chose not to model.
+
+A machine is smaller than an algorithm. In the
+[rank fold](../spikes/compare-lean/finding.md), `stream` and `batch` are
+two ways of driving one machine over a history. That they agree is a law
+of the machine, with no mapping involved.
+
+Then write the **anchor**. It records the source location, the commit
+and the traces on which your five lists and the running code agreed. A
+machine written from memory is a model of the code. Two of our own
+spikes say so about themselves. The
+[four-phase proof](../spikes/proof-boundary/finding.md) reads no
+separate source program, and the
+[search-to-proof certificate](../spikes/search-to-proof/finding.md)
+covers the emitted expression and not the TypeScript function.
+
 ## Find the distinction a shared abstraction hides
 
 **Use this when** two fields look redundant, two modules always change
 together, or an abstraction seems to leak. Name a caller, an action and
 the decision that might change. Ask whether forgetting a distinction
 could change that decision, including after one more event.
+
+A view that drops a distinction is a candidate projection. The
+`conflict` in step 3 is a merged pair that matters to the caller, and
+the continuation in step 5 shows the hidden state.
 
 In [Route 02](../library/register.md), the screen still says A. The
 synchronizer has accepted a new write. The next event exposes what the
@@ -161,7 +224,7 @@ Record the destination, the route and where it stops working in the
 [Living Library](../discussions/living-library.md). In the logbook,
 include which cases influenced the model and which were fresh tests.
 
-## What is checked
+### What is checked
 
 [Overlap.lean](../../research/reflect/Overlap.lean) uses the existing
 [exact finite entropy factors](../../research/reflect/information.md).
@@ -189,3 +252,174 @@ including a shared cause, interacting flags, skewed frequencies and
 missing evidence. Run `./lab.sh overlap-test | diff -u overlap.txt -` in
 `research/reflect`. The TypeScript kernel and the interpretation of a
 particular event are outside the Lean proof.
+
+## Find a mapping that lets a proof move
+
+**Use this when** one implementation has a proof, a test suite or a
+long record of correct use, and another does the same job in a different
+representation. The aim is to reuse the first one's results on the
+second. The worked example is the
+[four-phase scheduler and its bit pair](../spikes/proof-boundary/finding.md).
+
+### 1. Name the proof and price the move
+
+Say which result you want on the other side and who needs it there.
+Count the lines of the direct proof. A mapping is a fixed cost that pays
+when many results cross it. In the
+[cubical lab](../../research/reflect/cubical/notes.md), carrying three
+laws across took 28 generic lines plus the homomorphism, and proving
+them directly took 7. If one result is all you need, prove it directly.
+
+### 2. Collect candidate mappings
+
+Carve out both machines. Then run both on the same input histories and
+pair the states they reach.
+
+| What the pairs show | What it means |
+| --- | --- |
+| Each state on either side has one partner | A candidate for an isomorphic mapping |
+| One state of A pairs with several states of B | B holds something A lacks. Look for a projection from B to A. |
+| Some states of B are never reached from A's histories | Look for an embedding of A in B |
+
+Compare counts before searching. Count the reachable states, the lengths
+of the cycles each step makes, and which steps undo or repeat
+themselves. A mismatch rules out an isomorphic mapping without any
+search. The [code graph](../design/mcp-surface.md) can suggest which two
+machines to compare. Similar wiring is a lead and
+[was never enough to decide](ctkr-retrospective.md).
+
+### 3. Check that the mapping is homomorphic
+
+There are three obligations. Write each by name.
+
+- The start maps to the start.
+- For every step, stepping and then mapping equals mapping and then
+  stepping. In the example this is `tick_comm` and `reset_comm`.
+- Every read gives the same answer on both sides. In the example this
+  is `due_comm`.
+
+Test all three on recorded and generated histories first. Prove only
+what survives.
+
+### 4. Check whether it is invertible
+
+Check both round trips, `round_to` and `round_from` in the example.
+If only one holds, the mapping is a projection or an embedding. Say
+which, and go on with the weaker claim.
+
+### 5. Try to break it
+
+| Attack | What to do | In our examples |
+| --- | --- | --- |
+| Mutant | Change one detail of the mapping. It must fail. | Swapping the bit weights fails at phase 0, `wrong_translation_fails` |
+| Count the survivors | Ask how many mappings pass. If several do, the steps do not say which state is which. Add the step or read that does. | `tick` is one cycle of four, so a mapping that commutes with it is fixed by where phase 0 lands. That leaves four. Requiring `reset` to land on the bit machine's reset state leaves one. This is a counting argument and no lemma checks it. |
+| Merged pair | Look for two states with the same reads now and different reads after more steps | Phases 1 and 2 agree on `due` now and after one tick, and differ after two, `due_separates_after_two` |
+| Reading of the domain | Ask the owners which rule they mean | Two withdrawal programs agree under "take what remains" and differ under "decline", in the [transfer study](../../research/reflect/transfer.md) |
+| What was left out | Reread the fifth list of each machine | A [rank-only reading can agree while the chosen payload does not](../spikes/discover-operations/finding.md) |
+
+### 6. Name the edge and say what crosses it
+
+| Edge | What crosses |
+| --- | --- |
+| Same function, no mapping | Callers can swap one for the other |
+| Isomorphic | Every result stated in terms of start, steps and reads, in both directions |
+| Projection | Laws that hold for every state of the source hold on the shadow. A fact about the shadow's reads holds for the source. Nothing about the hidden state can be said on the shadow. |
+| Embedding | Laws that hold for every state of the whole hold on the part |
+| Agrees on tests | Evidence. No proof moves. |
+
+For a projection, replacing a source state by one representative of its
+shadow keeps an answer exactly when that answer never differs across a
+merged pair. That is `safe_iff` in
+[Information.lean](../../research/reflect/Information.lean).
+
+Our two checkers move results differently across an isomorphic edge. In
+Lean each result crosses by its own short argument. In AnTT the mapping
+can be used as an equality, so any statement about the machine crosses
+with no further work. The
+[rank fold in AnTT](../spikes/compare-antt/finding.md) carries a bundle
+of laws that way. This applies to isomorphic edges only. Forcing a
+projection into that form was tried in the cubical lab and did not pay.
+
+### 7. Check that the proof reaches the code that runs
+
+A proved equality between two functions does not change which one a
+caller executes. In the
+[Lean rank fold](../spikes/compare-lean/finding.md), `caller` was
+redirected in the generated C and `callerPlain` still ran the old body.
+Check the anchor of both machines as well. If you wrote both sides
+yourself as the specification, no real source has been checked yet.
+
+### 8. Record the edge
+
+Keep the mapping, the three obligations, the mutant that failed, the
+number of survivors, the merged pair and its continuation for a
+projection, what was left out, both costs and the commit. Keep a refuted
+mapping too, with its witness. Until the atlas exists these go in a
+spike finding. The planned format is in
+[`openspec/changes/add-atlas`](../../openspec/changes/add-atlas/proposal.md).
+
+## Find the structure a machine fits
+
+**Use this when** two programs do different jobs in a similar way, or
+when a caller chunks, reorders or retries work and you want to know
+whether the machine allows it. No mapping between the two programs is
+needed. Each one is compared with the structure.
+
+### 1. Pick the step that combines
+
+Find the step that takes two values of the state and gives one, or
+that folds one new item into the state. For a fold over a history, also
+write the function that summarizes a whole history.
+
+### 2. Probe each freedom
+
+Test regroupable, reorderable, repeat-safe and has-an-empty on generated
+inputs. Include the empty input, repeated items and the largest value
+the code handles. The [law exploration](../spikes/explore-laws/finding.md)
+did this for `max`, `min` and "keep the left one" on ranks 0 to 3. It
+reported `max` as all four and did not call "keep the left one"
+reorderable. A probe gives a conjecture, and the next two steps test it.
+
+### 3. Look for the input that takes a freedom away
+
+| Freedom | A case that removes it |
+| --- | --- |
+| Has an empty | The empty must differ from every real value. Folding `max` from 0 gives the empty history and the history `[0]` the same result, `collapse_confuses` in the [Lean rank fold](../spikes/compare-lean/finding.md) |
+| Reorderable | A delivery of four and a shipment of four cancel in the total. Starting from three, the shipment first runs short. See [the warehouse keeper](../discussions/living-library.md#the-warehouse-keeper) |
+| Regroupable | Averaging two at a time. Averaging 1 with 3 and then with 8 gives 5. Averaging 1 with the average of 3 and 8 gives 3.25. None of our experiments covers this case yet. |
+| Repeat-safe | Any step that counts or appends |
+| The fit of a summary | Two withdrawals of one against one withdrawal of two. Under the "decline" rule in the [transfer study](../../research/reflect/transfer.md) the combined summary no longer gives the stepwise result. |
+
+### 4. Check what the caller relies on
+
+List the freedoms the caller uses. A caller that retries needs
+repeat-safe. A caller that reads from several queues needs reorderable.
+A caller that splits a batch needs regroupable. A freedom the caller
+uses and the machine lacks is a defect to report. A freedom the machine
+has and no caller uses buys nothing yet. Check
+[which calls actually occur](../../research/reflect/caller.md) before
+trusting a premise about the inputs.
+
+### 5. Prove once on the structure, then prove the fit
+
+A result proved from the laws alone belongs to every instance. In the
+Lean rank fold, `stream_batch` follows from `join_assoc` and
+`join_none_right` through `foldl_join`. A second machine that is
+regroupable with an empty gets the same result once its two laws are
+proved. For a summary of histories the fit is one statement, that
+summarizing two joined histories equals combining their summaries. In
+the Reflect kernel that is `summarize_append`.
+
+### 6. Record the fit
+
+Keep the structure, the proof of each law, the case that removed each
+missing freedom, the caller's needs from step 4 and the commit.
+
+### What is checked
+
+The two practices above are done by hand today. No tool searches for a
+mapping or probes a law on your code. Every lemma named in them is
+checked in its own spike with a pinned checker. Run
+`sh docs/spikes/proof-boundary/repro-command.sh` for the scheduler. The
+counting argument in step 5 of the mapping practice and the table of
+what crosses each edge are stated here without a machine check.
