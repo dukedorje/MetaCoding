@@ -38,9 +38,9 @@ unchanged `Lib.antt` and not kept, because each is already a Lean theorem.
 
 | Rebuilt statement | Lean theorem |
 |---|---|
-| Two views that merge the same pairs of rows have equal factors, for every sample and question | `all_samples_iff`, one direction |
+| Two views that merge the same pairs of rows have equal factors, for every sample and question | `all_samples_iff`, one direction; now `residual_same` |
 | A recoding with a one-sided inverse keeps the factors | `residual_recode` |
-| With a representative for each summary, rewriting to it is safe for a question exactly when the question respects the summary | `canonical_iff`, `compression_criterion` |
+| With a representative for each summary, rewriting to it is safe for a question exactly when the question respects the summary | `canonical_iff`, `compression_criterion`; now `safe_iff` |
 | A property of every summarized history is a property of every summary | follows from `Meaning.to_from` |
 
 - **The quotient is a packaging of "respects".** A function out of the quotient
@@ -61,6 +61,17 @@ unchanged `Lib.antt` and not kept, because each is already a Lean theorem.
     already has as `summarize_append`.
   - The claim is about classes. A caller that holds a raw history is outside
     it.
+
+### What it changed in Lean
+
+The rebuild showed two statements our Lean proofs were using without naming.
+Both are now theorems in [`Information.lean`](../Information.lean).
+
+- `residual_same`: the factors depend on a view only through the pairs it
+  merges. Its proof is one `simp`. `residual_recode` became a one-line
+  corollary and no longer depends on `Classical.choice`.
+- `safe_iff`: the counting-free core of `canonical_iff`. It uses no axioms.
+  `canonical_iff` went from nine proof lines to three.
 
 ### When to try again
 

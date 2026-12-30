@@ -96,7 +96,9 @@ import Synthesis
 #print axioms Lab.Information.round_trip
 #print axioms Lab.Information.relabel_agrees
 #print axioms Lab.Information.recoverable_iff
+#print axioms Lab.Information.residual_same
 #print axioms Lab.Information.residual_recode
+#print axioms Lab.Information.safe_iff
 #print axioms Lab.Information.canonical_iff
 #print axioms Lab.EntropyExamples.meaning_entropy
 #print axioms Lab.EntropyExamples.canonical_preserves

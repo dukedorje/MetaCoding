@@ -71,11 +71,13 @@ each reachable label using any representative. This works for every
 finite workload. Universal quantification is essential. No number of
 repeats of an uninformative sample establishes that premise.
 
-**`canonical_iff`.** Suppose T preserves S and chooses one output for
-each S-class. Then `Q(T(x)) = Q(x)` for all x if and only if the
-conditional entropy vanishes on every fair pair. Necessity follows
-because T maps indistinguishable inputs to the same output. For
-sufficiency, apply the criterion to x and T(x). [`compression_criterion`](EntropyExamples.lean)
+**`safe_iff`, `canonical_iff`.** Suppose T preserves S and chooses one
+output for each S-class. Then `Q(T(x)) = Q(x)` for all x if and only if
+equal S implies equal Q. That is `safe_iff`. It involves no counting
+and uses no axioms. Necessity follows because T maps indistinguishable
+inputs to the same output. For sufficiency, compare x with T(x).
+`canonical_iff` adds `recoverable_iff` to restate the condition as
+vanishing conditional entropy on every fair pair. [`compression_criterion`](EntropyExamples.lean)
 instantiates this for Reflect's balance compression.
 
 For arbitrary rewrites, lossless encoding alone does not establish the
@@ -116,6 +118,11 @@ entropy on every fair pair exactly when they induce the same partition.
 Equivalently their entropy agrees on every nonempty finite sample.
 On a pair an observation has either zero bits or one, so knowing
 *which pairs* have one bit recovers the entire distinction relation.
+
+**`residual_same`.** The same holds with a question attached. Two
+observations that merge the same pairs of inputs leave the same residual
+for every question on every sample. Neither label type need be fully
+used. `residual_recode` is the special case of a reversible relabeling.
 
 Map each reachable label of the first observer to the second observer's
 label on any input giving the first label. The partition criterion makes

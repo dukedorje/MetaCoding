@@ -235,14 +235,27 @@ theorem recoverable_iff :
     exact ((residual_law ys f q).2.mpr fun x _ y _ => h x y).symm
 
 
+/-- Both factors depend on a view only through the pairs of inputs it
+    merges. Neither label type need be covered by its view. -/
+theorem residual_same {A' : Type} [DecidableEq A'] (f' : Ω → A')
+    (same : ∀ x y, f x = f y ↔ f' x = f' y) :
+    residual xs f q = residual xs f' q := by
+  simp [residual,mass,cell,joint,same]
+
 /-- Re-encoding a view preserves the residual for every question. -/
 theorem residual_recode (g : A → C) (undo : C → A) (inv : Function.LeftInverse undo g) :
-    residual xs (g ∘ f) q = residual xs f q := by
-  have a := recode xs f g undo inv
-  have b := recode xs (joint f q) (fun p => (g p.1,p.2)) (fun p => (undo p.1,p.2))
-    (by intro p; simp [inv p.1])
-  simp only [entropy,Prod.mk.injEq,true_and] at a b
-  exact Prod.ext a b
+    residual xs (g ∘ f) q = residual xs f q :=
+  residual_same xs (g ∘ f) q f (fun _ _ => ⟨fun h => inv.injective h, congrArg g⟩)
+
+omit [DecidableEq A] [DecidableEq B] in
+/-- The part of `canonical_iff` that needs no counting. If T chooses one
+    representative per f-class, replacing an input by its representative
+    keeps an answer exactly when equal labels force equal answers. -/
+theorem safe_iff (t : Ω → Ω) (preserve : ∀ x, f (t x) = f x)
+    (canonical : ∀ x y, f x = f y → t x = t y) :
+    (∀ x, q (t x) = q x) ↔ ∀ x y, f x = f y → q x = q y :=
+  ⟨fun safe x y h => by rw [← safe x, ← safe y, canonical x y h],
+   fun r x => r (t x) x (preserve x)⟩
 
 /-- If T chooses one representative per f-class, zero conditional
     entropy under every fair pair characterizes actual rewrite safety.
@@ -251,16 +264,10 @@ theorem residual_recode (g : A → C) (undo : C → A) (inv : Function.LeftInver
 theorem canonical_iff (t : Ω → Ω) (preserve : ∀ x, f (t x) = f x)
     (canonical : ∀ x y, f x = f y → t x = t y) :
     (∀ x, q (t x) = q x) ↔
-    ∀ x y, (residual [x,y] f q).1 = (residual [x,y] f q).2 := by
-  constructor
-  · intro safe x y
-    apply Eq.symm
-    apply (residual_law [x,y] f q).2.mpr
-    intro i _ j _ h
-    rw [← safe i, ← safe j, canonical i j h]
-  · intro allPairs x
-    exact (residual_law [t x,x] f q).2.mp (allPairs (t x) x).symm
-      (t x) (by simp) x (by simp) (preserve x)
+    ∀ x y, (residual [x,y] f q).1 = (residual [x,y] f q).2 :=
+  (safe_iff f q t preserve canonical).trans
+    ⟨fun r x y => (recoverable_iff f q).mpr r [x,y],
+     fun h x y => (residual_law [x,y] f q).2.mp (h x y).symm x (by simp) y (by simp)⟩
 
 -- Include the canonical output of each sampled input. This prevents
 -- a label observed just once from passing an unsafe replacement.

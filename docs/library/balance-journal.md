@@ -52,6 +52,27 @@ already did much of the job. The revised proof carries decidable equality
 along an equivalence of label types. The result applies to any discrete
 question on the same rows. The two proof systems remain independent.
 
+## 29 December 2026 · A detour that returned a simpler proof
+
+A summary and a history are different kinds of thing. Many histories
+share one summary, so the cubical proof for relabelings did not apply.
+We tried the standard repair. Treat all histories with one summary as
+a single object, show that these objects correspond exactly to the
+summaries, and carry results across.
+
+It worked, and the checker accepted it. Then we rebuilt the same results
+without the new objects and needed about 25 lines. Every statement we
+cared about said one thing: **two ways of describing the inputs agree
+whenever they merge the same pairs.** The Lean proofs had been using
+that fact without stating it.
+
+We removed the construction and kept what it showed us. Lean now states
+the fact directly (`residual_same`), and the rule for a safe rewrite
+has a version with no counting in it (`safe_iff`). One older proof
+became shorter and lost its dependence on the axiom of choice. The
+[lab notes](../../research/reflect/cubical/notes.md) record the attempt,
+its cost and when it would be worth trying again.
+
 ## What we would ask next
 
 If the extra detail we keep is expensive, which questions are worth
