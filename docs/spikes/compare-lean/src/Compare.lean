@@ -147,3 +147,73 @@ attribute [csimp] reference_csimp_proof
 #print axioms sent_separates
 #print axioms reference_pointwise
 #print axioms reference_csimp_proof
+
+/-
+Added for the atlas (openspec change add-atlas). Named starts, reads and
+the sentinel join, so each obligation of the mapping has a declaration.
+-/
+def startRank : Option Nat := none
+
+def startSent : Nat := 0
+
+theorem start_sent : toSent startRank = startSent := rfl
+
+/-- The caller reads the rank fold's state as it is. -/
+def readRank (o : Option Nat) : Option Nat := o
+
+theorem read_sent (o : Option Nat) : readRank o = fromSent (toSent o) := by
+  rw [readRank, from_to]
+
+def joinSent (a b : Nat) : Nat := Nat.max a b
+
+theorem join_sent (o p : Option Nat) :
+    toSent (join o p) = joinSent (toSent o) (toSent p) := by
+  rw [joinSent, max_toSent]
+
+/-
+The raw machine keeps the greatest rank and starts at 0. It is what
+`collapse` folds. `toRaw` drops the `+ 1` of `toSent`.
+-/
+def toRaw : Option Nat → Nat
+  | none => 0
+  | some n => n
+
+def startRaw : Nat := 0
+
+def stepRaw (acc rank : Nat) : Nat := Nat.max acc rank
+
+def joinRaw (a b : Nat) : Nat := Nat.max a b
+
+def readRaw (n : Nat) : Nat := n
+
+theorem start_raw : toRaw startRank = startRaw := rfl
+
+theorem join_raw (o p : Option Nat) :
+    toRaw (join o p) = joinRaw (toRaw o) (toRaw p) := by
+  cases o <;> cases p <;> simp only [toRaw, join, joinRaw, Nat.zero_max, Nat.max_zero]
+
+theorem step_raw (o : Option Nat) (n : Nat) :
+    toRaw (observe o n) = stepRaw (toRaw o) n := by
+  rw [observe, join_raw, stepRaw, joinRaw, toRaw]
+
+theorem read_raw (o : Option Nat) : readRaw (toRaw o) = toRaw (readRank o) := rfl
+
+/-- Every raw state is reached. -/
+theorem raw_covers (n : Nat) : toRaw (some n) = n := rfl
+
+/-- Empty and rank 0 share a raw state. -/
+theorem raw_merges : toRaw none = toRaw (some 0) := rfl
+
+/-- They are different states of the rank fold. -/
+theorem raw_merged_distinct : (none : Option Nat) ≠ some 0 := by
+  intro h
+  cases h
+
+/-- `toRaw` is not a mapping onto the sentinel machine: the round trip fails. -/
+theorem raw_not_sent : fromSent (toRaw (some 0)) ≠ some 0 := by
+  intro h
+  cases h
+
+/-- `toSent` is not a mapping onto the raw machine: it does not keep the step. -/
+theorem sent_not_raw : toSent (observe none 0) ≠ stepRaw (toSent none) 0 := by
+  decide

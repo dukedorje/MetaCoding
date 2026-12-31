@@ -110,3 +110,12 @@ The earlier one-tick witness compares phase codes. A due-only reader
 cannot see those numbers. The additional Lean theorem
 `due_separates_after_two` checks that phases 1 and 2 still agree on
 `due` after one tick, then disagree after two. This is a model result.
+
+## Later change
+
+2026-12-31. Three declarations were appended to each of `src/Phase.lean`
+and `src/Lib.antt` for the atlas: a named start on each side and the
+lemma that the mapping sends one to the other. Nothing above was
+edited. The counts above describe the run of 2026-12-26. AnTT now
+admits 38 declarations in `src/Lib.antt`, and `repro-command.sh` still
+passes.

@@ -72,3 +72,12 @@ No timing was measured. This does not say the sentinel fold is faster.
 - The model forgets payload, collisions, and effects. It is not a claim about the MetaCoding kernel.
 - The replay prints the path to a fresh temporary directory containing the generated C. It stops on compiler errors before inspecting the output.
 - Toolchain was already installed (`leanprover--lean4---v4.35.0`). This run did not install a toolchain. An earlier bare `lean --version` in the session let elan fetch 4.37.1 as the default; the spike command always passed `+leanprover/lean4:v4.35.0`.
+
+## Later change
+
+2026-12-31. Declarations were appended to `src/Compare.lean` for the
+atlas: named starts and reads, the sentinel join, and a raw machine
+that keeps the greatest rank from 0 with the mapping `toRaw` onto it.
+`toRaw` merges empty with rank 0, which is the confusion
+`collapse_confuses` shows. Nothing above was edited, and
+`repro-command.sh` still passes.

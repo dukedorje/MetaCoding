@@ -168,3 +168,14 @@ tick-path = ua-glue_op₂ phase-equiv tick2-hom
 -- Endpoint of the carried operation at 00. The proof is tick-hom p0, not a new bit proof.
 pub tick-at-zero : tickB (false, false) ≡ (false, true)
 tick-at-zero = sym (tick-hom p0)
+
+-- Added for the atlas (openspec change add-atlas). The spike had no named
+-- start and never stated that the mapping sends start to start.
+abbrev pub startP : Phase
+startP = p0
+
+abbrev pub startB : Bool × Bool
+startB = (false, false)
+
+pub start-hom : toBits startP ≡ startB
+start-hom = refl

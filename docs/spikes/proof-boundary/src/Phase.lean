@@ -128,3 +128,11 @@ theorem due_separates_after_two :
     due (tick .p1) = due (tick .p2) ∧
     due (tick (tick .p1)) ≠ due (tick (tick .p2)) := by decide
 #print axioms due_separates_after_two
+
+-- Added for the atlas (openspec change add-atlas). The spike had no named
+-- start and never stated that the mapping sends start to start.
+def start : Phase := .p0
+
+def startB : Bool × Bool := (false, false)
+
+theorem start_comm : toBits start = startB := rfl
