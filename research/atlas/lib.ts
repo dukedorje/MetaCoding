@@ -65,6 +65,8 @@ export interface World {
   sources: Sources;
   /** Content of every file an entry refers to, keyed by repo-relative path. */
   files: Record<string, string>;
+  /** Files that exist and are not UTF-8 text. The atlas reads text only, so these cannot be cited or recorded. */
+  notText?: string[];
   /** The files of each project named in `sources.projects`. */
   projectFiles: Record<string, string[]>;
   replay: Record<string, ReplayRecord>;
@@ -84,11 +86,12 @@ const MODIFIERS = ["unsafe", "partial", "private", "protected", "noncomputable"]
 const has = (o: unknown, k: unknown): boolean => isObj(o) && typeof k === "string" && Object.hasOwn(o, k);
 
 /** Replaces comments with spaces, keeping every line break, so nothing inside one can be cited. */
-function blankComments(content: string, open: string, close: string): string {
+function blankComments(content: string, open: string, close: string, dashesInNames = false): string {
   let out = "";
   let depth = 0;
   for (let i = 0; i < content.length; ) {
-    if (depth === 0 && content.startsWith("--", i)) {
+    // In AnTT `a--b` is a name, so two dashes start a comment only after a space or at the start of a line.
+    if (depth === 0 && content.startsWith("--", i) && (!dashesInNames || i === 0 || /\s/.test(content[i - 1]!))) {
       // A line comment. A block opener inside it opens nothing.
       const stop = content.indexOf("\n", i);
       const to = stop < 0 ? content.length : stop;
@@ -129,7 +132,7 @@ export function findDecl(
 ): { start: number; end: number } | null {
   let at = -1;
   if (checker === "antt") {
-    const lines = blankComments(content, "{-", "-}").split("\n");
+    const lines = blankComments(content, "{-", "-}", true).split("\n");
     const re = new RegExp(`^(?:abbrev\\s+)?(?:pub\\s+)?(?:data\\s+)?${esc(name)}\\s+:`);
     at = lines.findIndex((l) => re.test(l));
   } else {
@@ -145,8 +148,10 @@ export function findDecl(
       else if (/^\s*end\b/.test(l)) scope.pop();
       else {
         const d = l.match(decl);
-        // A modifier may sit on the line above: `unsafe` then `def cheat`.
-        const above = i > 0 ? lines[i - 1]!.trim().split(/\s+/) : [];
+        // A modifier may sit on an earlier line: `unsafe`, perhaps a comment, then `def cheat`.
+        let j = i - 1;
+        while (j >= 0 && lines[j]!.trim() === "") j--;
+        const above = j >= 0 ? lines[j]!.trim().split(/\s+/) : [];
         const refused = above.some((w) => ["unsafe", "partial", "private"].includes(w)) && above.every((w) => MODIFIERS.includes(w));
         if (d && !refused && [...scope.filter((x): x is string => x !== null), d[1]!].join(".") === name) at = i;
       }
@@ -159,10 +164,19 @@ export function findDecl(
   return { start: at + 1, end: end + 1 };
 }
 
+/**
+ * A path inside the repository, written one way only: no `..`, no `.`, no
+ * doubled or leading slash. Two citations of one file are then the same
+ * text, which the mutant rules rely on. `#` is refused because a file and a
+ * name are joined with it to name an outcome.
+ */
+export const plainPath = (p: unknown): p is string =>
+  typeof p === "string" && !/[#\\]/.test(p) && p.split("/").every((seg) => seg !== "" && seg !== "." && seg !== "..");
+
 export const isCite = (v: unknown): v is Cite =>
-  isObj(v) && typeof v.file === "string" && typeof v.name === "string" && Object.keys(v).length === 2;
+  isObj(v) && plainPath(v.file) && typeof v.name === "string" && /^\S+$/.test(v.name) && Object.keys(v).length === 2;
 export const isProjectWitness = (v: unknown): v is ProjectWitness =>
-  isObj(v) && typeof v.project === "string" && typeof v.message === "string" && Object.keys(v).length === 2;
+  isObj(v) && plainPath(v.project) && typeof v.message === "string" && Object.keys(v).length === 2;
 
 function isObj(v: unknown): v is Record<string, any> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -180,7 +194,7 @@ export function ownCites(entry: Entry): Cite[] {
   const out = new Map<string, Cite>();
   walk(entry, (o) => {
     if (!isCite(o)) return false;
-    out.set(`${o.file}#${o.name}`, o);
+    out.set(JSON.stringify([o.file, o.name]), o);
     return true;
   });
   return [...out.values()];
@@ -300,15 +314,15 @@ export function currentBlobs(world: World, id: string): Record<string, string> {
 /** Every AnTT project the atlas knows, with its pin: the ones cited files belong to and the ones that must be rejected. */
 function anttProjects(world: World): Map<string, string> {
   const out = new Map<string, string>();
-  for (const src of Object.values(world.sources.files)) if (src.checker === "antt") out.set(src.project, src.pin);
-  for (const [dir, p] of Object.entries(world.sources.projects)) out.set(dir, p.pin);
+  for (const src of Object.values(world.sources.files)) if (isObj(src) && src.checker === "antt" && plainPath(src.project)) out.set(src.project, src.pin);
+  for (const [dir, p] of Object.entries(world.sources.projects)) if (isObj(p) && plainPath(dir)) out.set(dir, p.pin);
   return out;
 }
 
 /** The checker a file was read by. For AnTT the project is part of it, so repointing a file to another project shows. */
 export function pinOf(world: World, file: string): string {
   const s = get(world.sources.files, file);
-  if (s) return s.checker === "lean" ? `lean:${s.toolchain}` : `antt:${s.pin}:${s.project}`;
+  if (isObj(s)) return s.checker === "lean" ? `lean:${s.toolchain}` : `antt:${s.pin}:${s.project}`;
   for (const [dir, pin] of anttProjects(world))
     if ((get(world.projectFiles, dir) ?? []).includes(file)) return `antt:${pin}:${dir}`;
   return "none";
@@ -436,6 +450,8 @@ const EDGE: Record<string, Check> = {
   "agrees-on-tests": shape({ ...head, tests: shape({ command: str, record: str }, { source: str }) }, { note: str }),
 };
 const MAPPING_KINDS = ["isomorphic", "projection", "embedding"];
+/** `state` is the observer that is the whole state, `unchanged` is a step a projection ignores, `start` is what a structure step may bind to. */
+const RESERVED = ["state", "unchanged", "start"];
 const REFUTED_MAPPING = shape({ ...head, mapping: cite, refuted: REFUTED_BLOCK }, { note: str });
 const REFUTED_VIEW = shape({ ...common, kind: str, from: str, view: str, refuted: REFUTED_BLOCK }, { note: str });
 
@@ -447,8 +463,10 @@ function schemaProblems(id: string, e: Entry): string[] {
   if (e.type === "machine") {
     MACHINE(e, id, p);
     // Words the edge rules give a meaning to. A step or read with one of these names would be read as that meaning.
-    if (has(e.reads, "state")) p.push(`${id}.reads.state: state is the word for the whole state and cannot name a read`);
-    for (const w of ["unchanged", "start"]) if (has(e.steps, w)) p.push(`${id}.steps.${w}: ${w} is a reserved word and cannot name a step`);
+    for (const w of RESERVED) {
+      if (has(e.reads, w)) p.push(`${id}.reads.${w}: ${w} is a word the edge rules use and cannot name a read`);
+      if (has(e.steps, w)) p.push(`${id}.steps.${w}: ${w} is a word the edge rules use and cannot name a step`);
+    }
   }
   else if (e.type === "structure") STRUCTURE(e, id, p);
   else if (e.type === "edge") {
@@ -469,26 +487,46 @@ function schemaProblems(id: string, e: Entry): string[] {
 
 // ----------------------------------------------------------------- evidence
 
+/** A commit id. A pin is joined into the path of the checker to run, so it may be nothing else. */
+const COMMIT = /^[0-9a-f]{40}$/;
+/** An official Lean release. The toolchain is handed to elan, which would fetch any repository named. */
+const TOOLCHAIN = /^leanprover\/lean4:v\d+\.\d+\.\d+(?:-rc\d+)?$/;
+
+/** What is wrong with a `sources.json` entry, or null. Replay runs what this names. */
+export function sourceProblem(src: unknown, role: "file" | "project"): string | null {
+  if (!isObj(src)) return "is not an object";
+  if (src.checker === "lean" && role === "file") return TOOLCHAIN.test(src.toolchain) ? null : "names a toolchain that is not a Lean release";
+  if (src.checker !== "antt") return `names a checker the atlas does not know (${JSON.stringify(src.checker)})`;
+  if (!COMMIT.test(src.pin)) return "has a pin that is not a commit id";
+  if (role === "file" && !plainPath(src.project)) return "names a project that is not a path in the repository";
+  return null;
+}
+
 function names(world: World, id: string, e: Entry): string[] {
   const p: string[] = [];
+  const absent = (f: string) => ((world.notText ?? []).includes(f) ? "is not UTF-8 text" : "does not exist");
   for (const c of ownCites(e)) {
     const content = get(world.files, c.file);
     const src = get(world.sources.files, c.file);
-    if (content === undefined) p.push(`cites ${c.file}, which does not exist`);
+    if (content === undefined) p.push(`cites ${c.file}, which ${absent(c.file)}`);
     else if (!src) p.push(`cites ${c.file}, which has no checker in sources.json`);
+    else if (sourceProblem(src, "file")) p.push(`cites ${c.file}, whose entry in sources.json ${sourceProblem(src, "file")}`);
     else if (src.checker === "antt" && !c.file.startsWith(`${src.project}/`))
       p.push(`cites ${c.file}, which is not inside its project ${src.project}`);
     else if (!findDecl(content, c.name, src.checker)) p.push(`cites ${c.name}, which is not declared in ${c.file}`);
   }
   for (const w of ownProjects(e)) {
-    if (!get(world.sources.projects, w.project)) p.push(`names project ${w.project}, which has no checker in sources.json`);
+    const src = get(world.sources.projects, w.project);
+    if (!src) p.push(`names project ${w.project}, which has no checker in sources.json`);
+    else if (sourceProblem(src, "project")) p.push(`names project ${w.project}, whose entry in sources.json ${sourceProblem(src, "project")}`);
     else if (!(get(world.projectFiles, w.project) ?? []).length) p.push(`names project ${w.project}, which has no files`);
   }
   for (const c of ownCommands(e)) {
     const record = get(world.files, c.record);
-    if (record === undefined) p.push(`names the record ${c.record}, which does not exist`);
+    for (const f of [c.record, c.source]) if (f !== undefined && !plainPath(f)) p.push(`names ${f}, which is not a path in the repository`);
+    if (record === undefined) p.push(`names the record ${c.record}, which ${absent(c.record)}`);
     else if (record.trim() === "") p.push(`the record ${c.record} is empty, so it shows nothing was observed`);
-    if (c.source !== undefined && get(world.files, c.source) === undefined) p.push(`names the source ${c.source}, which does not exist`);
+    if (c.source !== undefined && get(world.files, c.source) === undefined) p.push(`names the source ${c.source}, which ${absent(c.source)}`);
     if (c.source === c.record) p.push(`the record ${c.record} is the source itself, not a record of running it`);
   }
   for (const c of isObj(e) && Array.isArray(e.as_equality) ? (e.as_equality as Cite[]) : [])
@@ -666,7 +704,7 @@ function lines(world: World, cites: unknown[]): number {
   let n = 0;
   walk(cites, (o) => {
     if (!isCite(o)) return false;
-    const key = `${o.file}#${o.name}`;
+    const key = JSON.stringify([o.file, o.name]);
     const src = get(world.sources.files, o.file);
     const content = get(world.files, o.file);
     if (!seen.has(key) && src && content !== undefined) {
@@ -800,8 +838,10 @@ export async function loadWorld(root: string, atlasDir = "research/atlas"): Prom
     replay: map(),
     loadProblems: map(),
   };
-  // Bytes are decoded without dropping a byte-order mark, so the blob computed here is git's.
-  const text = async (rel: string) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(await Bun.file(`${root}/${rel}`).arrayBuffer());
+  // Bytes are decoded without dropping a byte-order mark and without replacing a bad byte, so the
+  // text held here is the file, and the blob computed from it is git's. A file that is not UTF-8 throws.
+  const text = async (rel: string) =>
+    new TextDecoder("utf-8", { ignoreBOM: true, fatal: true }).decode(await Bun.file(`${root}/${rel}`).arrayBuffer());
   const readJson = async (rel: string): Promise<unknown> => {
     const f = Bun.file(`${root}/${rel}`);
     return (await f.exists()) ? JSON.parse(await f.text()) : undefined;
@@ -848,8 +888,14 @@ export async function loadWorld(root: string, atlasDir = "research/atlas"): Prom
     }
   }
   for (const fs of Object.values(world.projectFiles)) for (const f of fs) wanted.add(f);
+  world.notText = [];
   for (const rel of wanted) {
-    if (await Bun.file(`${root}/${rel}`).exists()) world.files[rel] = await text(rel);
+    if (!plainPath(rel) || !(await Bun.file(`${root}/${rel}`).exists())) continue;
+    try {
+      world.files[rel] = await text(rel);
+    } catch {
+      world.notText.push(rel);
+    }
   }
   return world;
 }

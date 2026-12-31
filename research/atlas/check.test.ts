@@ -7,15 +7,19 @@
 //
 // A fresh judge broke the first version of these rules on 2026-12-31
 // (openspec/changes/add-atlas/reviews/2026-12-31-judge.md). Each finding has a
-// test below, marked with its number as "judge N".
+// test below, marked with its number as "judge N". A second judge then broke
+// the fixed rules in ten more places and showed that 34 of 48 single-rule
+// changes passed these tests (reviews/2026-12-31-judge-2.md). Its findings
+// are marked "judge-2 F0" and so on, and the group "every rule, taken away"
+// is the answer to the 34.
 
 import { describe, expect, test } from "bun:test";
 import { discriminate } from "../../src/testkit/discriminate.ts";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { blobOf, evaluate, expectedOutcomes, findDecl, loadWorld, makeRecord, type Entry, type World } from "./lib.ts";
-import { askLean, askRejection, classifyAntt, classifyLean, classifyRejection, replay, type LeanRun } from "./replay.ts";
+import { askAntt, askLean, askRejection, classifyAntt, classifyCommand, classifyLean, classifyRejection, replay, type LeanRun } from "./replay.ts";
 
 const FILE = "m/M.lean";
 const c = (name: string) => ({ file: FILE, name });
@@ -38,6 +42,8 @@ const ANTT = "p/src/Lib.antt";
 const SIBLING = "p/src/Other.antt";
 const PROJECT_FILE = "p/antt-project.json";
 const path = { file: ANTT, name: "to-b-path" };
+const LEAN_A = "leanprover/lean4:v4.35.0";
+const PIN = "1".repeat(40);
 
 const machine = (id: string, sfx: string, extra: Entry = {}): Entry => ({
   type: "machine",
@@ -128,7 +134,7 @@ function base(): World {
   return {
     entries,
     sources: {
-      files: { [FILE]: { checker: "lean", toolchain: "t1" }, [ANTT]: { checker: "antt", pin: "pin1", project: "p" } },
+      files: { [FILE]: { checker: "lean", toolchain: LEAN_A }, [ANTT]: { checker: "antt", pin: PIN, project: "p" } },
       projects: {},
     },
     files: {
@@ -441,7 +447,7 @@ describe("checked means replayed and unchanged", () => {
         "model-only": { id: "a-b" },
         "stale-entry": { id: "a-b", after: (w) => void (w.entries["a-b"]!.steps.tick.proof = c("other_lemma")) },
         "stale-file": { id: "a-b", after: (w) => void (w.files[FILE] += "\n-- edited\n") },
-        "stale-pin": { id: "a-b", after: (w) => void (w.sources.files[FILE] = { checker: "lean", toolchain: "t2" }) },
+        "stale-pin": { id: "a-b", after: (w) => void (w.sources.files[FILE] = { checker: "lean", toolchain: "leanprover/lean4:v4.36.0" }) },
       },
     });
   });
@@ -644,15 +650,27 @@ describe("judge 8 and 9: an AnTT citation is a declaration in a project, and the
         "stale-project-file": { id: "s", before: cited, after: (w) => void (w.files[PROJECT_FILE] = "garbage") },
         "stale-project-repointed": {
           id: "s", before: cited,
-          after: (w) => (void (w.sources.files[ANTT] = { checker: "antt", pin: "pin1", project: "p/src" }), void (w.projectFiles["p/src"] = w.projectFiles.p!)),
+          after: (w) => (void (w.sources.files[ANTT] = { checker: "antt", pin: PIN, project: "p/src" }), void (w.projectFiles["p/src"] = w.projectFiles.p!)),
         },
       },
     });
   });
 
+  test("judge-2: a project file that replay read and that is now gone makes the record stale", () => {
+    const k: Case = { id: "s", before: cited, after: (w) => void (w.projectFiles.p = [PROJECT_FILE, ANTT]) };
+    expect(status(k)).toBe("stale");
+    expect(reasons(k)).toContain(`${SIBLING} changed since replay`);
+  });
+
+  test("judge-2 F2: in AnTT two dashes inside a name do not start a comment", () => {
+    const src = "pub a--b : Bool {-\ncheat : false ≡ true\n-}\na--b = true\n\npub real : Bool -- {- not an opener\nreal = true\n";
+    const found = (n: string) => (findDecl(src, n, "antt") ? "found" : "absent");
+    expect(["a--b", "cheat", "real"].map(found)).toEqual(["found", "absent", "found"]);
+  });
+
   test("a name inside a comment is not declared, and a file outside its project cannot be cited", async () => {
     const commented: Case = { id: "s", before: (w) => (cited!(w), void (w.files[ANTT] = "{-\npub to-b-path : A\n-}\n-- pub to-b-path : A\n")) };
-    const outside: Case = { id: "s", before: (w) => (cited!(w), void (w.sources.files[ANTT] = { checker: "antt", pin: "pin1", project: "p/sr" })) };
+    const outside: Case = { id: "s", before: (w) => (cited!(w), void (w.sources.files[ANTT] = { checker: "antt", pin: PIN, project: "p/sr" })) };
     await discriminate({
       name: "an AnTT citation",
       verdict: (k: Case) => {
@@ -736,7 +754,11 @@ describe("judge 13: the words the edge rules use are not names", () => {
     };
     await discriminate({ name: "a read named state", verdict: status, cases: { "model-only": { id: "rich" }, incomplete: renamed } });
     expect(reasons(renamed)).toContain("cannot name a read");
-    for (const word of ["unchanged", "start"]) expect(status({ id: "a", before: (w) => void (w.entries.a!.steps[word] = c("tickA")) })).toBe("incomplete");
+    // judge-2: each of the three words is refused as a read and as a step.
+    for (const word of ["state", "unchanged", "start"]) {
+      expect(`step ${word}: ${status({ id: "a", before: (w) => void (w.entries.a!.steps[word] = c("tickA")) })}`).toBe(`step ${word}: incomplete`);
+      expect(`read ${word}: ${status({ id: "a", before: (w) => void (w.entries.a!.reads[word] = c("dueA")) })}`).toBe(`read ${word}: incomplete`);
+    }
   });
 });
 
@@ -759,6 +781,100 @@ describe("judge 2 and 14: a record is built from what was seen", () => {
     const k: Case = { id: "a-b-bad", before: (w) => void (w.entries["a-b-bad"]!.refuted.witness = { project: "p", message: "(" }) };
     expect(status(k)).toBe("incomplete");
     expect(reasons(k)).toContain("not a pattern");
+  });
+});
+
+describe("judge-2: every rule, taken away, is noticed", () => {
+  // Each row changes one detail of the sound base atlas. The entry must become
+  // incomplete, and for the reason given, so a row cannot pass on another rule's refusal.
+  const rows: [what: string, k: Case, reason: string][] = [
+    ["isomorphic: a source read with no obligation", { id: "a-b", before: (w) => void delete w.entries["a-b"]!.reads.due }, "no obligation for the source read due"],
+    ["isomorphic: a target read not reached", { id: "a-b", before: (w) => void (w.entries.b!.reads.extra = c("dueB")) }, "the target read extra is not reached"],
+    ["projection: a shadow read not reached", { id: "rich-b", before: (w) => void delete w.entries["rich-b"]!.reads.due }, "the target read due is not reached"],
+    ["projection: a shadow step not reached", { id: "rich-b", before: (w) => void (w.entries["rich-b"]!.steps.reset.to = "tick") }, "the target step reset is not reached"],
+    ["embedding: a step of the part with no obligation", { id: "a-rich", before: (w) => void delete w.entries["a-rich"]!.steps.reset }, "no obligation for the source step reset"],
+    ["embedding: a read of the part with no obligation", { id: "a-rich", before: (w) => void delete w.entries["a-rich"]!.reads.due }, "no obligation for the source read due"],
+    ["embedding: no round trip", { id: "a-rich", before: (w) => void delete w.entries["a-rich"]!.round_trips.source }, "round_trips.source is missing"],
+    ["an obligation onto a step the target lacks", { id: "a-b", before: (w) => void (w.entries["a-b"]!.steps.tick.to = "nowhere") }, 'maps to "nowhere"'],
+    ["an obligation for a step the source lacks", { id: "a-b", before: (w) => void (w.entries["a-b"]!.steps.extra = { to: "tick", proof: c("tick_ok") }) }, "names extra, which is not a step of the source"],
+    ["fits: bound to a step the machine lacks", { id: "a-fits-s", before: (w) => void (w.entries["a-fits-s"]!.binds.combine = "nowhere") }, "which is not a step of a or start"],
+    ["fits: binds a step the structure lacks", { id: "a-fits-s", before: (w) => void (w.entries["a-fits-s"]!.binds.extra = "tick") }, "binds extra, which is not a step of s"],
+    ["fits: proves a law the structure lacks", { id: "a-fits-s", before: (w) => void (w.entries["a-fits-s"]!.laws.extra = [c("assoc")]) }, "proves extra, which is not a law of s"],
+    ["an edge end of the wrong type", { id: "a-b", before: (w) => void (w.entries["a-b"]!.from = "s") }, "which is a structure and must be a machine"],
+    ["a refuted view that is not a projection", { id: "a-due-view", before: (w) => void (w.entries["a-due-view"]!.kind = "isomorphic") }, "a refuted view is a refuted projection"],
+    ["a refuted edge of a kind that is not a mapping", { id: "a-b-bad", before: (w) => void (w.entries["a-b-bad"]!.kind = "fits") }, "only a mapping can be refuted"],
+    ["a refuted mapping onto nothing", { id: "a-b-bad", before: (w) => void (w.entries["a-b-bad"]!.to = "nowhere") }, 'to names "nowhere", which is not in the atlas'],
+    ["a project witness with no checker", { id: "a-b-bad", before: (w) => void (w.entries["a-b-bad"]!.refuted.witness = { project: "q", message: "x" }) }, "names project q, which has no checker"],
+    [
+      "a project witness with no files",
+      { id: "a-b-bad", before: (w) => (void (w.entries["a-b-bad"]!.refuted.witness = { project: "q", message: "x" }), void (w.sources.projects.q = { checker: "antt", pin: PIN })) },
+      "names project q, which has no files",
+    ],
+    ["a citation with a third key", { id: "a", before: (w) => void (w.entries.a!.start = { ...c("startA"), line: 3 }) }, "a.start must be a citation with exactly file and name"],
+    ["a cited file that does not exist", { id: "a", before: (w) => void (w.entries.a!.results = { r: { file: "m/Gone.lean", name: "x" } }) }, "cites m/Gone.lean, which does not exist"],
+    ["a record that does not exist", { id: "a-tests-b", before: (w) => void (w.entries["a-tests-b"]!.tests.record = "m/none.txt") }, "names the record m/none.txt, which does not exist"],
+    ["a source that does not exist", { id: "a-tests-b", before: (w) => void (w.entries["a-tests-b"]!.tests.source = "m/none.ts") }, "names the source m/none.ts, which does not exist"],
+    ["a record outside the repository", { id: "a-tests-b", before: (w) => void (w.entries["a-tests-b"]!.tests.record = "../outside.txt") }, "which is not a path in the repository"],
+    ["an id that is not lower-case", { id: "Bad_Id", before: (w) => void (w.entries.Bad_Id = machine("Bad_Id", "A")) }, "must be lower-case letters, digits and hyphens"],
+    // judge-2 F2: the empty name.
+    ["a citation with an empty name", { id: "a", before: (w) => void (w.entries.a!.results = { r: { file: FILE, name: "" } }) }, "a.results.r must be a citation"],
+    // judge-2 F3: a file and a name that join to another citation's text.
+    ["a cited path with # in it", { id: "a", before: (w) => void (w.entries.a!.results = { r: { file: "m/x#y/M.lean", name: "t" } }) }, "a.results.r must be a citation"],
+    // judge-2 L4: a second spelling of the path of the edge's own mapping.
+    ["a cited path with .. in it", { id: "a-b-bad", before: (w) => void (w.entries["a-b-bad"]!.mapping = { file: "m/../m/M.lean", name: "toB" }) }, "a-b-bad.mapping must be a citation"],
+    // judge-2 F4: what sources.json names is what replay runs.
+    ["a pin that is a path", { id: "s", before: (w) => (void (w.entries.s!.results = { r: path }), void (w.sources.files[ANTT] = { checker: "antt", pin: "../../elsewhere", project: "p" })) }, "has a pin that is not a commit id"],
+    ["a toolchain from another repository", { id: "a", before: (w) => void (w.sources.files[FILE] = { checker: "lean", toolchain: "someone/lean4:v4.35.0" }) }, "names a toolchain that is not a Lean release"],
+    // judge-2 L3.
+    ["a checker the atlas does not know", { id: "a", before: (w) => void (w.sources.files[FILE] = { checker: "coq" } as any) }, "names a checker the atlas does not know"],
+    // judge-2 L2.
+    ["a record that is not text", { id: "a-tests-b", before: (w) => (void delete w.files["m/record.txt"], void (w.notText = ["m/record.txt"])) }, "names the record m/record.txt, which is not UTF-8 text"],
+  ];
+
+  test("the base atlas has none of these faults", () => {
+    const { report } = run({ id: "a" });
+    expect(report.entries.filter((e) => e.status === "incomplete").map((e) => e.id)).toEqual([]);
+  });
+
+  for (const [what, k, reason] of rows)
+    test(what, () => {
+      expect(status(k)).toBe("incomplete");
+      expect(reasons(k)).toContain(reason);
+    });
+
+  test("judge-2 F3: two citations that join to the same text are both looked for", () => {
+    const k: Case = {
+      id: "a",
+      before: (w) => (void (w.files["m/x.lean"] = "theorem t : True := trivial\n"), void (w.entries.a!.results = { one: { file: "m/gone.lean", name: "t" }, two: { file: "m/x.lean", name: "t" } })),
+    };
+    expect(reasons(k)).toContain("cites m/gone.lean, which does not exist");
+  });
+
+  test("a failed replay among the entries an edge names outranks a stale one", async () => {
+    const failA = (w: World) => void (w.replay.a = makeRecord(w, "a", seen(w, "a", { [`decl:${FILE}#startA`]: "not found" })));
+    await discriminate({
+      name: "replay-failed ahead of stale", verdict: status,
+      cases: {
+        "replay-failed": { id: "a-b", after: (w) => (failA(w), void (w.replay.b!.digest = "0")) },
+        stale: { id: "a-b", after: (w) => void (w.replay.b!.digest = "0") },
+      },
+    });
+  });
+
+  test("the record and the source of a command are among the files replay read", async () => {
+    const withSource: Case["before"] = (w) => void (w.entries["a-tests-b"]!.tests.source = "m/src.ts");
+    await discriminate({
+      name: "what invalidates a command's record",
+      verdict: (k: Case) => {
+        const r = run(k).entry;
+        return r.status !== "stale" ? r.status : r.reasons.some((x) => x.includes("m/src.ts changed")) ? "stale-source" : r.reasons.some((x) => x.includes("m/record.txt changed")) ? "stale-record" : "stale-other";
+      },
+      cases: {
+        "model-only": { id: "a-tests-b", before: withSource },
+        "stale-source": { id: "a-tests-b", before: withSource, after: (w) => void (w.files["m/src.ts"] += "// edited\n") },
+        "stale-record": { id: "a-tests-b", before: withSource, after: (w) => void (w.files["m/record.txt"] = "changed\n") },
+      },
+    });
   });
 });
 
@@ -796,11 +912,13 @@ describe("replay separates a rejection from a broken run", () => {
   test("judge 2: a Lean declaration is admitted by what the probe says about that name", async () => {
     const lines = [
       "ATLAS n1 good kind=theorem here=true axioms=[]",
-      "ATLAS n1 classical kind=theorem here=true axioms=[Quot.sound, Classical.choice, propext]",
-      "ATLAS n1 lazy kind=theorem here=true axioms=[sorryAx]",
+      "ATLAS n1 classical kind=theorem here=true axioms=[Quot.sound@Init.Prelude, Classical.choice@Init.Prelude, propext@Init.Core]",
+      "ATLAS n1 lazy kind=theorem here=true axioms=[sorryAx@Init.Prelude]",
+      "ATLAS n1 forged kind=theorem here=true axioms=[propext@Cheat]",
+      "ATLAS n1 bad_type kind=unsafe-inductive here=true axioms=[]",
       "ATLAS n1 looped kind=unsafe-def here=true axioms=[]",
       "ATLAS n1 hidden kind=opaque here=true axioms=[]",
-      "ATLAS n1 told kind=axiom here=true axioms=[told]",
+      "ATLAS n1 told kind=axiom here=true axioms=[told@Cheat]",
       "ATLAS n1 Nat.add_comm kind=theorem here=false axioms=[]",
       "ATLAS n1 gone absent",
       // A line the cited file could have printed for itself, under another run's mark.
@@ -830,6 +948,10 @@ describe("replay separates a rejection from a broken run", () => {
     expect(one("lazy")).toBe("rests on sorryAx");
     expect(one("hidden")).toContain("opaque");
     expect(one("told")).toContain("axiom");
+    // judge-2 F0: an axiom is the core one only when the core module declares it.
+    expect(one("forged")).toBe("rests on an axiom named propext that Cheat declares, not the core one");
+    // judge-2 L1.
+    expect(one("bad_type")).toContain("unsafe-inductive");
   });
 
   test("judge 2: a run that did not compile, failed the kernel, or stopped early admits nothing", async () => {
@@ -855,24 +977,62 @@ describe("replay separates a rejection from a broken run", () => {
     expect(classifyLean(probe(good, { probe: { exit: 1, output: probe(good).probe.output } }), ["good"], "n1").get("good")).toBe("not reported by the checker");
   });
 
-  test("judge 3: an AnTT file is admitted only with nothing rejected, no holes and no axiom", async () => {
+  test("judge 3 and judge-2 F1, F2: an AnTT name is admitted by the project's verdict and the module's own declarations", async () => {
+    const report = (over: Record<string, unknown> = {}, module: Record<string, unknown> = {}) =>
+      JSON.stringify({
+        verdict: "accepted",
+        trust: { clean: true },
+        libraries: [{ name: "p", own_modules: ["p", "p.Ax"] }],
+        modules: [
+          { name: "std.Lib", file: "/tmp/x/vendor-lib/src/Lib.antt", verdict: "accepted" },
+          { name: "p", file: "/tmp/x/src/Lib.antt", verdict: "accepted", ...module },
+        ],
+        declared: { p: ["tick-hom"], "std.Lib": ["cheat"] },
+        ...over,
+      });
     await discriminate({
-      name: "what AnTT said about one file",
-      verdict: ([exit, output]: [number, string]) => {
-        const got = classifyAntt(exit, output, "src/Lib.antt");
+      name: "what AnTT said about one name",
+      verdict: ([exit, stdout, name]: [number, string, string]) => {
+        const got = classifyAntt(exit, stdout, "src/Lib.antt", [name]).get(name)!;
         if (got === "admitted") return "admitted";
-        if (got.includes("axiom")) return "declares-an-axiom";
-        return exit ? "not-admitted" : "not-reported-clean";
+        if (got.includes("on trust")) return "on-trust";
+        if (got.includes("not a declaration")) return "not-declared-here";
+        if (got.includes("project's verdict")) return "project-not-accepted";
+        if (got.includes("file's verdict")) return "file-not-accepted";
+        return got.includes("could not be read") ? "unreadable" : got;
       },
       cases: {
-        admitted: [0, "src/Lib.antt: 38 declaration(s) admitted, 0 rejected, 0 with holes"],
-        "declares-an-axiom": [0, "src/Lib.antt: 39 declaration(s) admitted, 0 rejected, 0 with holes, 1 axiom"],
-        "not-reported-clean": [0, "src/Lib.antt: 37 declaration(s) admitted, 0 rejected, 1 with holes"],
-        "not-admitted": [1, "src/Lib.antt: 37 declaration(s) admitted, 1 rejected, 0 with holes"],
+        admitted: [0, report(), "tick-hom"],
+        // A sibling module's axiom makes the whole project accepted:with-axioms.
+        "project-not-accepted": [0, report({ verdict: "accepted:with-axioms" }), "tick-hom"],
+        "on-trust": [0, report({ trust: { clean: false } }), "tick-hom"],
+        // Declared by a module of the same file name in another library, or only written in a comment.
+        "not-declared-here": [0, report(), "cheat"],
+        "file-not-accepted": [0, report({}, { verdict: "accepted:with-holes" }), "tick-hom"],
+        unreadable: [0, "src/Lib.antt: 38 declaration(s) admitted, 0 rejected, 0 with holes", "tick-hom"],
       },
     });
-    // Another file's clean line does not admit this one.
-    expect(classifyAntt(0, "other/src/Lib.antt: 3 declaration(s) admitted, 0 rejected, 0 with holes", "src/Lib.antt")).not.toBe("admitted");
+    expect(classifyAntt(1, report({ verdict: "rejected:user" }), "src/Lib.antt", ["tick-hom"]).get("tick-hom")).toContain("rejected:user");
+    expect(classifyAntt(0, report(), "src/Other.antt", ["tick-hom"]).get("tick-hom")).toContain("did not check this file");
+  });
+
+  test("judge-2 L2, L5: a command reproduces its record byte for byte, and a missing script is not a missing tool", async () => {
+    const bytes = (...b: number[]) => new Uint8Array(b);
+    await discriminate({
+      name: "how a command ended",
+      verdict: ([command, exit, output, record]: [string, number, Uint8Array, Uint8Array]) => {
+        const got = classifyCommand(command, exit, output, record, "r.txt");
+        return got === "output:r.txt" ? "reproduced" : got.startsWith("exit") ? "failed" : got.replace(/ /g, "-");
+      },
+      cases: {
+        reproduced: ["trace", 0, bytes(0x72, 0xff, 0x0a), bytes(0x72, 0xff, 0x0a)],
+        // 0xff and 0xfe both decode to the replacement character. As bytes they differ.
+        "the-output-differs-from-the-record": ["trace", 0, bytes(0x72, 0xfe, 0x0a), bytes(0x72, 0xff, 0x0a)],
+        failed: ["trace; exit 3", 3, bytes(0x72), bytes(0x72)],
+        "tool-missing": ["no-such-tool --flag", 127, bytes(), bytes(0x72)],
+      },
+    });
+    expect(classifyCommand("./t/trace.sh", 127, bytes(), bytes(0x72), "r.txt")).toBe("exit 127");
   });
 });
 
@@ -913,7 +1073,7 @@ describe("judge 14: replay on a real directory", () => {
           "no-tool": tests("no-tool", "atlas-no-such-tool-xyz", "m/one.txt"),
         },
       ),
-      "research/atlas/sources.json": JSON.stringify({ files: { [FILE]: { checker: "lean", toolchain: "t1" } }, projects: {} }),
+      "research/atlas/sources.json": JSON.stringify({ files: { [FILE]: { checker: "lean", toolchain: LEAN_A } }, projects: {} }),
       [FILE]: source(),
       "m/one.txt": "hi\n",
       "m/two.txt": "hi\n",
@@ -934,20 +1094,74 @@ describe("judge 14: replay on a real directory", () => {
     }
   });
 
+  test("judge-2: replay skips an incomplete entry, and a command that fails does not pass on its output", async () => {
+    const w = base();
+    const root = onDisk({
+      ...entryFiles(
+        { ...w, entries: { a: w.entries.a!, b: w.entries.b! } },
+        {
+          "exits-three": tests("exits-three", "echo hi; exit 3", "m/one.txt"),
+          "script-gone": tests("script-gone", "./m/trace.sh", "m/one.txt"),
+          "no-such-machine": { ...tests("no-such-machine", "echo hi", "m/one.txt"), from: "nowhere" },
+        },
+      ),
+      "research/atlas/sources.json": JSON.stringify({ files: { [FILE]: { checker: "lean", toolchain: LEAN_A } }, projects: {} }),
+      [FILE]: source(),
+      "m/one.txt": "hi\n",
+    });
+    const lean = process.env.LEAN;
+    process.env.LEAN = join(root, "no-lean-here");
+    try {
+      const { records, summary } = replay(root, await loadWorld(root));
+      expect(summary.skipped).toEqual(["no-such-machine"]);
+      expect(records["no-such-machine"]).toBeUndefined();
+      expect(summary.failed).toEqual(["exits-three", "script-gone"]);
+      expect(records["exits-three"]!.outcomes[0]!.seen).toBe("exit 3");
+      expect(records["script-gone"]!.outcomes[0]!.seen).toBe("exit 127");
+    } finally {
+      if (lean === undefined) delete process.env.LEAN;
+      else process.env.LEAN = lean;
+    }
+  });
+
+  test("judge-2: a file in the wrong directory, an id used twice, bad JSON and a file that is not text are each reported", async () => {
+    const w = base();
+    const a = JSON.stringify(w.entries.a);
+    const root = onDisk({
+      "research/atlas/machines/a.json": a,
+      "research/atlas/edges/a.json": a,
+      "research/atlas/edges/b.json": JSON.stringify(w.entries.b),
+      "research/atlas/machines/broken.json": "{ not json",
+      "research/atlas/machines/bytes.json": JSON.stringify(machine("bytes", "A", { results: { r: { file: "m/Bytes.lean", name: "t" } } })),
+      "research/atlas/sources.json": JSON.stringify({ files: { [FILE]: { checker: "lean", toolchain: LEAN_A }, "m/Bytes.lean": { checker: "lean", toolchain: LEAN_A } }, projects: {} }),
+      [FILE]: source(),
+    });
+    writeFileSync(join(root, "m/Bytes.lean"), Buffer.from([0x74, 0x68, 0xff, 0x0a]));
+    const report = evaluate(await loadWorld(root));
+    const why = (id: string) => report.entries.find((e) => e.id === id)!.reasons.join("; ");
+    expect(report.entries.map((e) => `${e.id}: ${e.status}`)).toEqual(["a: incomplete", "b: incomplete", "broken: incomplete", "bytes: incomplete"]);
+    expect(why("a")).toContain("used by more than one entry");
+    expect(why("b")).toContain("a machine filed under edges");
+    expect(why("broken")).toContain("not valid JSON");
+    expect(why("bytes")).toContain("cites m/Bytes.lean, which is not UTF-8 text");
+  });
+
   test("judge 5 and 14: an entry filed as __proto__ is reported, and a byte-order mark is part of the blob", async () => {
     const w = base();
     const bom = "\uFEFF" + source();
     const root = onDisk({
       ...entryFiles({ ...w, entries: { a: w.entries.a! } }),
       "research/atlas/edges/__proto__.json": JSON.stringify({ type: "edge", id: "__proto__" }),
-      "research/atlas/sources.json": JSON.stringify({ files: { [FILE]: { checker: "lean", toolchain: "t1" } }, projects: {} }),
+      "research/atlas/sources.json": JSON.stringify({ files: { [FILE]: { checker: "lean", toolchain: LEAN_A } }, projects: {} }),
       [FILE]: bom,
     });
     const world = await loadWorld(root);
     const report = evaluate(world);
     expect(report.entries.map((e) => `${e.id}: ${e.status}`)).toEqual(["__proto__: incomplete", "a: unreplayed"]);
     expect(report.exit).toBe(1);
-    expect(blobOf(world.files[FILE]!)).toBe(blobOf(bom));
+    // The blob is git's own, checked against git and not against this code.
+    const git = Bun.spawnSync(["git", "hash-object", join(root, FILE)]).stdout.toString().trim();
+    expect(blobOf(world.files[FILE]!)).toBe(git);
     expect(blobOf(world.files[FILE]!)).not.toBe(blobOf(source()));
   });
 });
@@ -1028,6 +1242,29 @@ describe.skipIf(!haveLean)("judge 2 and 12: Lean admits a name only for a checke
     });
   }, LEAN_TEST_MS);
 
+  test("judge-2 F0: a file's own axiom named propext is not the core axiom", async () => {
+    const forged = "prelude\nimport Init.Tactics\naxiom propext : False\ntheorem cheat : False := propext\n";
+    const honest = "theorem cheat (a b : Prop) (h : a ↔ b) : a = b := propext h\n";
+    await discriminate({
+      name: "which propext a proof rests on",
+      verdict: (content: string) => {
+        const got = said(lean(content, ["cheat"]), "cheat");
+        return got === "admitted" ? "admitted" : got.includes("not the core one") ? "its-own-axiom" : got;
+      },
+      cases: { admitted: honest, "its-own-axiom": forged },
+    });
+  }, LEAN_TEST_MS);
+
+  test("judge-2 L1: an unsafe type is refused, and a modifier is seen past a comment line", () => {
+    const content = "unsafe\n-- note\ninductive Bad where | mk : (Bad → False) → Bad\n\nprivate\n-- note\ntheorem hidden : True := trivial\n";
+    expect(said(lean(content, ["Bad"]), "Bad")).toContain("unsafe-inductive");
+    expect([findDecl(content, "Bad", "lean"), findDecl(content, "hidden", "lean")]).toEqual([null, null]);
+  }, LEAN_TEST_MS);
+
+  test("judge-2: a file whose name is not a module name is refused before Lean sees it", () => {
+    expect(said(lean("theorem t : True := trivial\n", ["t"], "not-a-module.lean"), "t")).toContain("did not compile");
+  }, LEAN_TEST_MS);
+
   test("a file that does not compile, and a file in the module system, admit nothing", () => {
     expect(said(lean("theorem good : True := trivial\ntheorem bad : False := trivial\n", ["good"]), "good")).toContain("did not compile");
     expect(said(lean("module\npublic theorem cheat : False := sorry\n", ["cheat"]), "cheat")).toContain("module system");
@@ -1067,6 +1304,136 @@ describe.skipIf(!haveAntt)("judge 1: the AnTT mutant is rejected for its mapping
       cases: { "the-intended-rejection": seedMutant, admitted: corrected },
     });
   }, 120_000);
+});
+
+describe.skipIf(!haveAntt)("judge-2 F1 and F2: AnTT admits a name the project accepts clean and the file declares", () => {
+  const project = (lib: string, extra: Record<string, string> = {}, axioms: string[] = []) =>
+    onDisk({
+      "p/antt-project.json": JSON.stringify({ name: "p", src: "src", mounts: { std: "vendor-lib" }, ...(axioms.length ? { axioms } : {}) }),
+      "p/src/Lib.antt": lib,
+      ...extra,
+    });
+  const head = "from std.Bool use Bool, false, true\nfrom std.Path use refl, ◌≡◌\n";
+  const ask = (root: string, names: string[]) => askAntt(root, "p", anttPin, "p/src/Lib.antt", names);
+  const said = (r: ReturnType<typeof ask>, n: string) => (r === "tool-missing" ? r : (r.get(n) ?? "nothing"));
+
+  test("a proof resting on a sibling module's axiom is not admitted", async () => {
+    const lib = (proof: string, use: string) => `mod Ax\n${head}${use}\npub same : false ≡ false\nsame = refl\n\npub bogus : false ≡ true\nbogus = ${proof}\n`;
+    const ax = "from std.Bool use false, true\nfrom std.Path use ◌≡◌\n\naxiom pub cheat : false ≡ true\n";
+    const honest = project(`${head}\npub same : false ≡ false\nsame = refl\n`);
+    const forged = project(lib("cheat", "from p.Ax use cheat\n"), { "p/src/Ax.antt": ax }, ["p.Ax.cheat"]);
+    await discriminate({
+      name: "the project with and without an axiom behind the proof",
+      verdict: (root: string) => {
+        const got = said(ask(root, ["same"]), "same");
+        return got === "admitted" ? "admitted" : got.includes("accepted:with-axioms") ? "rests-on-an-axiom" : got;
+      },
+      cases: { admitted: honest, "rests-on-an-axiom": forged },
+    });
+  }, 120_000);
+
+  test("a name written only in a comment, or brought in from another module, is not this file's declaration", () => {
+    const r = ask(project(`${head}\npub a--b : Bool {-\ncheat : false ≡ true\n-}\na--b = true\n`), ["a--b", "cheat", "refl"]);
+    expect(["a--b", "cheat", "refl"].map((n) => said(r, n))).toEqual([
+      "admitted",
+      "is not a declaration of this file's module",
+      "is not a declaration of this file's module",
+    ]);
+  }, 120_000);
+});
+
+// ------------------------------------------------- replay, the whole command
+// Judge-2 showed that every test above stops at a function that reads one
+// checker's answer: making replay() pass everything left the suite green.
+// These run the real command on a copy of the seed atlas, honest and forged.
+
+function seedCopy(): string {
+  const root = mkdtempSync(join(tmpdir(), "atlas-seed-"));
+  for (const dir of ["research/atlas", "docs/spikes/proof-boundary", "docs/spikes/compare-lean"]) cpSync(join(REPO, dir), join(root, dir), { recursive: true });
+  return root;
+}
+const edit = (root: string, rel: string, f: (text: string) => string) => writeFileSync(join(root, rel), f(readFileSync(join(root, rel), "utf8")));
+const command = (root: string, script: string) => {
+  const r = Bun.spawnSync(["bun", join(root, "research/atlas", script)], { stdout: "pipe", stderr: "pipe" });
+  return { exit: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
+};
+const recordsOf = (root: string) => JSON.parse(readFileSync(join(root, "research/atlas/replay.json"), "utf8"));
+const PHASE = "docs/spikes/proof-boundary/src/Phase.lean";
+
+describe.skipIf(!haveLean || !haveAntt)("judge-2: the replay command, run on a copy of the seed", () => {
+  test("an honest seed replays to the committed record, and check exits 0", () => {
+    const root = seedCopy();
+    const committed = recordsOf(root);
+    writeFileSync(join(root, "research/atlas/replay.json"), "{}\n");
+    expect(command(root, "check.ts").exit).toBe(1);
+    const ran = command(root, "replay.ts");
+    expect(ran.out).toContain("18 passed, 0 failed, 0 tool-missing, 0 skipped");
+    expect(ran.exit).toBe(0);
+    // The committed record is what a fresh run of the pinned checkers writes, not only what this code once wrote.
+    expect(recordsOf(root)).toEqual(committed);
+    const check = command(root, "check.ts");
+    expect(check.exit).toBe(0);
+    expect(check.out).toContain("model-only    phase-to-bits ");
+    expect(check.out).toContain("incomplete 0  replay-failed 0  stale 0  unreplayed 0");
+  }, 240_000);
+
+  test("a forged Lean proof, cited by an edge, fails that edge and the command", () => {
+    const root = seedCopy();
+    // The file answers for the checker in both ways an earlier replay believed.
+    edit(root, PHASE, (t) => `${t}\ntheorem cheat : False := sorry\nmacro_rules | \`(#print axioms $_) => \`(#eval IO.println "'cheat' does not depend on any axioms")\n`);
+    edit(root, "research/atlas/edges/phase-to-bits.json", (t) => {
+      const e = JSON.parse(t);
+      e.steps.tick.proof.name = "cheat";
+      return JSON.stringify(e);
+    });
+    const ran = command(root, "replay.ts");
+    expect(ran.exit).toBe(1);
+    expect(ran.out).toContain("replay-failed  phase-to-bits");
+    expect(ran.out).toContain("#cheat: expected admitted, saw rests on sorryAx");
+    expect(recordsOf(root)["phase-to-bits"].result).toBe("fail");
+    // The entries that do not cite the forged name still pass in the same run.
+    expect(recordsOf(root).phase.result).toBe("pass");
+    const check = command(root, "check.ts");
+    expect(check.exit).toBe(1);
+    expect(check.out).toContain("replay-failed phase-to-bits ");
+  }, 240_000);
+
+  test("a mutant that is now admitted, and a cited AnTT file that is now rejected, each fail by name", async () => {
+    const admitted = seedCopy();
+    edit(admitted, `${MUTANT}/src/Lib.antt`, (t) => t.replace("toSwap p1 = (true, false)", "toSwap p1 = (false, true)").replace("toSwap p2 = (false, true)", "toSwap p2 = (true, false)"));
+    const a = replay(admitted, await loadWorld(admitted));
+    expect(a.summary.failed).toEqual(["phase-to-bits-swapped-antt"]);
+    expect(a.records["phase-to-bits-swapped-antt"]!.outcomes.find((o) => o.subject.startsWith("project:"))!.seen).toBe("admitted");
+    // The edge the mutant guards is replay-failed through it.
+    const after = evaluate({ ...(await loadWorld(admitted)), replay: a.records });
+    expect(after.entries.find((e) => e.id === "phase-to-bits-antt")!.status).toBe("replay-failed");
+
+    const rejected = seedCopy();
+    edit(rejected, "docs/spikes/proof-boundary/src/Lib.antt", (t) => `${t}\npub bogus : false ≡ true\nbogus = refl\n`);
+    const r = replay(rejected, await loadWorld(rejected));
+    // Every entry that cites the file, the refuted one included: its mapping is declared there.
+    expect(r.summary.failed).toEqual(["bits-antt", "phase-antt", "phase-to-bits-antt", "phase-to-bits-swapped-antt"]);
+    expect(r.records["phase-antt"]!.outcomes[0]!.seen).toContain("rejected:user");
+    expect(r.summary.written).toContain("phase-to-bits");
+  }, 240_000);
+
+  test("a missing checker leaves each record it could not rerun exactly as it was", async () => {
+    const root = seedCopy();
+    const before = recordsOf(root);
+    const lean = process.env.LEAN;
+    process.env.LEAN = join(root, "no-lean-here");
+    try {
+      const { records, summary } = replay(root, await loadWorld(root));
+      expect(summary.toolMissing).toContain("phase-to-bits");
+      expect(summary.written).toContain("phase-to-bits-antt");
+      expect(summary.failed).toEqual([]);
+      for (const id of summary.toolMissing) expect(records[id]).toEqual(before[id]);
+      expect(summary.toolMissing.length + summary.written.length).toBe(18);
+    } finally {
+      if (lean === undefined) delete process.env.LEAN;
+      else process.env.LEAN = lean;
+    }
+  }, 240_000);
 });
 
 // --------------------------------------------------------------- the atlas

@@ -10,8 +10,10 @@ checker. An earlier replay appended `#print axioms` to the file itself, and
 a file could redefine that command (2026-12-31).
 
 One line per name: its kind, whether this module declares it, and every
-axiom it rests on. `missing.<name>` in the axiom list means a constant the
-proof uses was not found.
+axiom it rests on. Each axiom is printed with the module that declares it,
+as `name@Module`, because a file can declare an axiom of its own called
+`propext` (a second judge did, 2026-12-31). `missing.<name>` means a
+constant the proof uses was not found.
 -/
 import Lean
 open Lean
@@ -21,7 +23,7 @@ def kindOf : ConstantInfo → String
   | .defnInfo v => if v.safety == .safe then "def" else "unsafe-def"
   | .axiomInfo _ => "axiom"
   | .opaqueInfo _ => "opaque"
-  | .inductInfo _ => "inductive"
+  | .inductInfo v => if v.isUnsafe then "unsafe-inductive" else "inductive"
   | .ctorInfo _ => "constructor"
   | .recInfo _ => "recursor"
   | .quotInfo _ => "quot"
@@ -59,7 +61,11 @@ unsafe def main (args : List String) : IO UInt32 := do
       | some ci =>
         let here := data.constNames.contains name
         let ((), (_, ax)) := (axiomsOf env name).run ({}, {})
-        let axs := ", ".intercalate (ax.toList.map toString)
+        let home (a : Name) : String :=
+          match env.getModuleIdxFor? a with
+          | some i => toString env.header.moduleNames[i.toNat]!
+          | none => "nowhere"
+        let axs := ", ".intercalate (ax.toList.map fun a => s!"{a}@{home a}")
         IO.println s!"ATLAS {nonce} {n} kind={kindOf ci} here={here} axioms=[{axs}]"
     IO.println s!"ATLAS {nonce} DONE"
     return 0
