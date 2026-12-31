@@ -19,6 +19,13 @@
 - [x] Correct the projection evidence floor: require target coverage and a distinct merged source pair; define the observer and role of continuation evidence so valid projections need not separate through preserved shadow reads. Contrast a non-covering merging map, a valid projection and the refuted due-only two-tick candidate; retain `safe_iff` premises explicitly. See review finding 2.
 - [x] Make freshness mandatory before finalizing `refuted`, preserving historical witnesses while reporting `stale` on changed cited mappings/proofs and propagating staleness to dependents. Add the matching-blob/changed-blob contrast for a refuted entry. See review finding 3.
 
+## Owed by the judge (2026-12-31)
+
+- [x] Close the 14 reproduced findings in [the judge's review](reviews/2026-12-31-judge.md), each with a test that fails when the fix is taken out
+- [x] Ask Lean from outside the cited file: compile, kernel replay, `Probe.lean`
+- [x] Bring the spec delta, the design and the README in line with the stricter rules
+- [ ] A second fresh judge, at the new tree, confirms the fixes and reports what it can still break
+
 - The seed machines are models we wrote. Every one will report
   `model-only` until it has an anchor. That is the expected result and
   the checker must say so.

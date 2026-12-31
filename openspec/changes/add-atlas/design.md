@@ -1,7 +1,8 @@
 # Design: add-atlas
 
 Revised 2026-12-31 after the [format spike](../../../docs/spikes/atlas-format/finding.md)
-and the [first advise](reviews/2026-12-31-advise.md).
+and the [first advise](reviews/2026-12-31-advise.md), and again after a
+[fresh judge broke the built checker](reviews/2026-12-31-judge.md).
 
 ## Layout
 
@@ -15,6 +16,7 @@ research/atlas/
   lib.ts          loading, citation lookup, digests, the status rules
   check.ts        static report, needs only the repository
   replay.ts       reruns proofs and mutants with pinned checkers
+  Probe.lean      asks Lean about a compiled file from outside it
 ```
 
 One file per entry, so two people adding entries do not edit the same
@@ -26,7 +28,13 @@ carry a field the checker does not test.
 A citation is `{ "file", "name" }`. The checker finds the declaration
 by name and takes its span as the lines from the declaration line to
 the line before the next blank line. Line counts come from those spans.
-A name that is not found makes the entry `incomplete`.
+A name that is not found makes the entry `incomplete`. Text inside a
+comment is not a declaration. A Lean name is the full one, so
+`theorem cheat` inside `namespace X` is `X.cheat`. A file checked by
+AnTT must lie inside the project `sources.json` assigns it to.
+
+Finding the name is a reading of text. It locates and counts. What the
+checker holds under that name is replay's question.
 
 Lean and AnTT sources are separate transcriptions of a machine. Each
 gets its own machine entries and its own edge.
@@ -67,6 +75,8 @@ the refuted form below.
 
 An isomorphic edge may add `as_equality`, citations showing the mapping
 used as an equality in a checker that allows it. Other kinds may not.
+The cited file's checker must be one that allows it. Today that is
+AnTT.
 
 Edges may add `crossed` (results carried over, each with its proof) and
 `priced_against` (the direct proofs they were compared with).
@@ -80,7 +90,15 @@ in place of `to` and `mapping`. It says that one read of the source is
 not enough state to carry one of its steps. The `due` read of the phase
 machine is the example.
 
-A mutant is the id of a refuted edge between the same two machines.
+A mutant is the id of a refuted edge between the same two machines,
+of the same kind as the edge, with a different mapping. The failing
+obligation must be one a mapping of that kind carries: a step, a read,
+start, a round trip for the kinds that have one, coverage for a
+projection. One mapping cannot be recorded as holding and as refuted
+for the same kind.
+
+`state`, `unchanged` and `start` are words the edge rules use. They
+cannot name a read or a step.
 
 ## Replay record
 
@@ -89,11 +107,14 @@ writes that file. A record holds
 
 - the digest of the entry's closure: the entry and every entry it
   names, including its mutants and their machines,
-- the git blob of every file cited anywhere in that closure,
+- the git blob of every file replay read for that closure. For a file
+  checked by AnTT that is its whole project, since AnTT checks a file
+  together with its siblings and its project file,
 - the checker and pin used for each file,
 - each expected outcome by name, admitted or rejected, and what was
   seen,
-- the result, `pass` or `fail`.
+- the result, `pass` or `fail`. An outcome that was never observed is
+  recorded as not observed and fails.
 
 `check.ts` computes the closure digest and the blobs again and compares.
 Changing an obligation, a mutant or a cited file therefore makes the
@@ -103,6 +124,27 @@ Replay tells three things apart for a project that should be rejected.
 Rejected with the stated message is the expected outcome. Rejected
 with some other message is a failure. A missing checker is reported as
 `tool-missing` and writes no record.
+
+**Lean is asked from outside the cited file.** Replay compiles the
+file on its own, replays its declarations through the kernel with
+`leanchecker`, and runs `Probe.lean` on the compiled result. The probe
+imports only `Lean`. It prints, for each name, its kind, whether the
+cited file declares it and every axiom it rests on. A name is admitted
+when it is a theorem, definition or type declared in that file and
+rests on nothing outside `propext`, `Quot.sound` and
+`Classical.choice`.
+
+Two earlier designs appended `#print axioms` to a copy of the file.
+The first believed any matching line in the output. The second fenced
+each answer with a marker chosen per run. Both fail, because the file
+controls what the appended commands mean: it can stop early, print the
+answer itself, or redefine the command. Nothing the file prints is
+read now. A file in the module system is refused, because its proof
+bodies are kept where the probe does not read.
+
+An AnTT file is admitted when the checker's line for that file reports
+nothing rejected, no holes and no axiom. That is per file, not per
+name.
 
 ## Status
 
@@ -160,8 +202,24 @@ mutant is in that edge's closure.
   with it. The left-out list and the anchor are the defense, and both
   are written by the same person. Known limit.
 - **Name an unrelated refuted mapping as the mutant.** The checker
-  requires the same two machines and cannot tell whether the mutant
-  differs in one detail. Known limit.
+  requires the same two machines, the same kind and a different
+  mapping. It cannot tell whether the mutant differs in one detail.
+  Known limit.
+- **Write a mutant that is rejected for an unrelated reason.** The
+  seed's AnTT mutant did this by accident: it left the phase open, and
+  AnTT rejects that claim for any mapping. A project witness is matched
+  by a message the author writes, and the project holds its own copy of
+  the machines. The seed mutant is now tested against its corrected
+  mapping. For a new one the fresh reader has to make that check. Known
+  limit.
+- **Have the proof file answer for the checker.** Refused: replay reads
+  nothing the file prints, and asks about each name from a separate
+  program.
+- **Switch the kernel check off.** Refused: the compiled file is
+  replayed through the kernel.
+- **Anchor a machine to a command that observes nothing.** An empty
+  record is refused. A command that prints something unrelated is not.
+  Known limit until the first real anchor exists.
 - **Edit `replay.json` by hand.** The record is bound to digests and
   blobs, which catches ordinary and accidental edits. It does not stop
   someone who forges the whole record. That shows in the git history.
