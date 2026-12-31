@@ -12,6 +12,12 @@
 - [ ] Seed edges: rank fold to sentinel fold, phase to bit pair, history to summary, register to displayed value, the fits edges, and the two refuted mappings
 - [ ] Point step 8 of the spellbook's mapping practice at the atlas
 
+## Owed by advise (2026-12-31)
+
+- [ ] Define and gate `checked` on a durable successful-replay record bound to the entry, cited inputs, checker/version and named proof/mutant outcomes. Pin statuses for absent, failed and invalidated replay evidence. Contrast matching evidence against no replay and changed obligation/mutant references; distinguish intended mutant rejection from tool or unrelated compilation failure. See review finding 1.
+- [ ] Correct the projection evidence floor: require target coverage and a distinct merged source pair; define the observer and role of continuation evidence so valid projections need not separate through preserved shadow reads. Contrast a non-covering merging map, a valid projection and the refuted due-only two-tick candidate; retain `safe_iff` premises explicitly. See review finding 2.
+- [ ] Make freshness mandatory before finalizing `refuted`, preserving historical witnesses while reporting `stale` on changed cited mappings/proofs and propagating staleness to dependents. Add the matching-blob/changed-blob contrast for a refuted entry. See review finding 3.
+
 - The seed machines are models we wrote. Every one except the register
   will report `model-only` until it has an anchor. That is the expected
   result and the checker must say so.
