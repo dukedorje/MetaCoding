@@ -6,7 +6,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { discriminate } from "../../src/testkit/discriminate.ts";
-import { evaluate, findDecl, makeRecord, type Entry, type World } from "./lib.ts";
+import { resolve } from "node:path";
+import { evaluate, findDecl, loadWorld, makeRecord, type Entry, type World } from "./lib.ts";
+import { classifyAntt, classifyLean, classifyRejection } from "./replay.ts";
 
 const FILE = "m/M.lean";
 const c = (name: string) => ({ file: FILE, name });
@@ -483,5 +485,93 @@ describe("status is a named tag", () => {
     expect(entry.cost).toEqual({ mapping: 2, obligations: 6, crossed: 0, priced_against: 0 });
     const longer = run({ id: "a-b", before: (w) => void (w.files[FILE] = w.files[FILE]!.replace("theorem tick_ok : True := trivial", "theorem tick_ok :\n    True := trivial")) });
     expect(longer.entry.cost!.obligations).toBe(7);
+  });
+});
+
+// ------------------------------------------------------------------ replay
+// The three functions that read a checker's output are pure, so they are
+// tested here. Running Lean and AnTT themselves is replay.ts, not this suite.
+
+
+describe("replay separates a rejection from a broken run", () => {
+  test("a mutant is rejected only by exit 1 with the stated message", async () => {
+    const message = "TypeMismatch.*false-comm";
+    await discriminate({
+      name: "how a project that must be rejected ended",
+      verdict: ([exit, output]: [number, string]) => {
+        const seen = classifyRejection(exit, output, message);
+        if (seen === `rejected:${message}`) return "the-intended-rejection";
+        if (seen === "admitted") return "admitted";
+        return seen.startsWith("rejected") ? "another-rejection" : "checker-failed";
+      },
+      cases: {
+        "the-intended-rejection": [1, "mutant/src/Lib.antt:28:16: TypeMismatch: in `false-comm`: expected"],
+        admitted: [0, "3 declaration(s) admitted, 0 rejected"],
+        "another-rejection": [1, "UnboundName: nonsense-name"],
+        "checker-failed": [134, "TypeMismatch: in `false-comm` then a crash"],
+      },
+    });
+  });
+
+  test("a Lean declaration is admitted by name, never by the file compiling alone", async () => {
+    const out = [
+      "'tick_comm' does not depend on any axioms",
+      "'join_sent' depends on axioms: [propext]",
+      "'lazy' depends on axioms: [sorryAx]",
+      "'leaning' depends on axioms: [propext, cheat]",
+    ].join("\n");
+    await discriminate({
+      name: "what Lean said about one name",
+      verdict: ([exit, name]: [number, string]) => {
+        const seen = classifyLean(exit, out, [name])[name]!;
+        if (seen === "admitted") return "admitted";
+        if (seen.startsWith("rests on")) return seen.replace("rests on ", "rests-on-").replace(/[^\w-]/g, "");
+        return seen.startsWith("not reported") ? "not-reported" : "did-not-compile";
+      },
+      cases: {
+        admitted: [0, "tick_comm"],
+        "rests-on-sorryAx": [0, "lazy"],
+        "rests-on-cheat": [0, "leaning"],
+        "not-reported": [0, "never_printed"],
+        "did-not-compile": [1, "tick_comm"],
+      },
+    });
+    expect(classifyLean(0, out, ["join_sent"]).join_sent).toBe("admitted");
+  });
+
+  test("an AnTT file is admitted only when the checker says that file has nothing rejected and no holes", async () => {
+    await discriminate({
+      name: "what AnTT said about one file",
+      verdict: ([exit, output]: [number, string]) => (classifyAntt(exit, output, "src/Lib.antt") === "admitted" ? "admitted" : exit ? "not-admitted" : "not-reported-clean"),
+      cases: {
+        admitted: [0, "src/Lib.antt: 38 declaration(s) admitted, 0 rejected, 0 with holes"],
+        "not-reported-clean": [0, "src/Lib.antt: 37 declaration(s) admitted, 0 rejected, 1 with holes"],
+        "not-admitted": [1, "src/Lib.antt: 37 declaration(s) admitted, 1 rejected, 0 with holes"],
+      },
+    });
+  });
+});
+
+// --------------------------------------------------------------- the atlas
+// The entries in this repository. This fails with `stale` when a cited file
+// changes and replay.ts has not been run since. That is its purpose.
+
+describe("the atlas in this repository", () => {
+  test("nothing is urgent, and each seed entry has the status its evidence earns", async () => {
+    const report = evaluate(await loadWorld(resolve(import.meta.dir, "../..")));
+    const urgent = report.entries.filter((e) => ["incomplete", "replay-failed", "stale", "unreplayed"].includes(e.status));
+    expect(urgent.map((e) => `${e.id}: ${e.status}: ${e.reasons.join("; ")}`)).toEqual([]);
+    const by = Object.fromEntries(report.entries.map((e) => [e.id, e.status]));
+    expect(by["phase-to-bits"]).toBe("model-only");
+    expect(by["phase-to-bits-antt"]).toBe("model-only");
+    expect(by["rank-to-sentinel"]).toBe("model-only");
+    expect(by["rank-to-raw"]).toBe("model-only");
+    expect(by["phase-to-bits-swapped"]).toBe("refuted");
+    expect(by["phase-to-bits-swapped-antt"]).toBe("refuted");
+    expect(by["phase-due-view"]).toBe("refuted");
+    expect(by["regroupable-with-empty"]).toBe("declared");
+    // No machine here is anchored to running code, so nothing may claim checked.
+    expect(report.counts.checked).toBe(0);
+    expect(report.entries.find((e) => e.id === "phase-to-bits-antt")!.as_equality).toBe(true);
   });
 });
