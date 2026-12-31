@@ -69,11 +69,5 @@
       "name": "transport-p1"
     }
   ],
-  "crossed": {
-    "the bit tick at 00, from the phase proof": {
-      "file": "docs/spikes/proof-boundary/src/Lib.antt",
-      "name": "tick-at-zero"
-    }
-  },
-  "note": "Only tick is carried as an equality, packed as a two-argument step. Reset and due are not."
+  "note": "Only tick is carried as an equality, packed as a two-argument step. Reset and due are not. Nothing is recorded as crossed. tick-at-zero in the same file is the tick obligation at phase 0 read backwards and does not use the equality."
 }

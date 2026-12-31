@@ -39,7 +39,7 @@
       "file": "docs/spikes/proof-boundary/src/Phase.lean",
       "name": "tick_from_p1_not_due"
     },
-    "start, reset and four ticks are all due": {
+    "start, a reset from phase 2, and four ticks from start are each due": {
       "file": "docs/spikes/proof-boundary/src/Phase.lean",
       "name": "stories_same_due"
     }

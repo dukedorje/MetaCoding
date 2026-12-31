@@ -30,9 +30,10 @@
     "the TypeScript selector this models: it is a model written as the specification"
   ],
   "results": {
-    "no events and one event of rank 0 fold to the same value": {
+    "no events and one event of rank 0 fold to the same value, stated for collapse": {
       "file": "docs/spikes/compare-lean/src/Compare.lean",
       "name": "collapse_confuses"
     }
-  }
+  },
+  "note": "The result is stated for collapse, which is this fold written without the machine's names. No lemma ties collapse to stepRaw and startRaw."
 }

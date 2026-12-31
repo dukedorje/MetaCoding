@@ -65,5 +65,5 @@
       "name": "reference_csimp_proof"
     }
   },
-  "note": "The second crossed result is the equality that the csimp attribute uses to redirect compiled callers. The lemma states the equality only. What the compiled code runs is in the compare-lean finding."
+  "note": "The second crossed result is the equality that the csimp attribute uses to redirect compiled callers. The lemma states the equality only. What the compiled code runs is in the compare-lean finding. The sentinel fold's only read is the inverse mapping, so the read obligation restates the source round trip."
 }

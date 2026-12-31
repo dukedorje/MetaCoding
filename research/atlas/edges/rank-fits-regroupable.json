@@ -26,5 +26,6 @@
         "name": "join_comm"
       }
     ]
-  }
+  },
+  "note": "For has-an-empty the cited lemmas give the right half and commutativity. The left half follows from the two and has no lemma of its own."
 }

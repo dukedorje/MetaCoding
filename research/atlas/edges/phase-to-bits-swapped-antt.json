@@ -15,5 +15,6 @@
       "project": "docs/spikes/proof-boundary/mutant",
       "message": "TypeMismatch.*false-comm"
     }
-  }
+  },
+  "note": "The witness is AnTT refusing refl at phase 0. That shows this written proof fails. It is weaker than a proof that the mapping cannot keep tick, which the Lean entry phase-to-bits-swapped has."
 }
