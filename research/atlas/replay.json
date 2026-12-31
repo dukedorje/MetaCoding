@@ -34,10 +34,14 @@
   "bits-antt": {
     "digest": "de99094d77b6bdb469867b941ed48dd2220f919cc7facbd9e4741c31df417160",
     "blobs": {
-      "docs/spikes/proof-boundary/src/Lib.antt": "a87642b27290e017fd54ae55287d470ceb8caba6"
+      "docs/spikes/proof-boundary/antt-project.json": "11d72fd1961dc2dbc355e3b33c85493bfab8cf95",
+      "docs/spikes/proof-boundary/src/Lib.antt": "a87642b27290e017fd54ae55287d470ceb8caba6",
+      "docs/spikes/proof-boundary/src/Phase.lean": "254f4268b8624e375c67f6b04490f5d2be12e31a"
     },
     "checkers": {
-      "docs/spikes/proof-boundary/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56"
+      "docs/spikes/proof-boundary/antt-project.json": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary",
+      "docs/spikes/proof-boundary/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary",
+      "docs/spikes/proof-boundary/src/Phase.lean": "lean:leanprover/lean4:v4.35.0"
     },
     "outcomes": [
       {
@@ -113,10 +117,14 @@
   "phase-antt": {
     "digest": "932dcc108d77f54005bea8b987391bb219b604b8ef56cf183a94e61f24adadc7",
     "blobs": {
-      "docs/spikes/proof-boundary/src/Lib.antt": "a87642b27290e017fd54ae55287d470ceb8caba6"
+      "docs/spikes/proof-boundary/antt-project.json": "11d72fd1961dc2dbc355e3b33c85493bfab8cf95",
+      "docs/spikes/proof-boundary/src/Lib.antt": "a87642b27290e017fd54ae55287d470ceb8caba6",
+      "docs/spikes/proof-boundary/src/Phase.lean": "254f4268b8624e375c67f6b04490f5d2be12e31a"
     },
     "checkers": {
-      "docs/spikes/proof-boundary/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56"
+      "docs/spikes/proof-boundary/antt-project.json": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary",
+      "docs/spikes/proof-boundary/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary",
+      "docs/spikes/proof-boundary/src/Phase.lean": "lean:leanprover/lean4:v4.35.0"
     },
     "outcomes": [
       {
@@ -153,7 +161,7 @@
     "result": "pass"
   },
   "phase-due-view": {
-    "digest": "c6cfd80d8efe017e0d1e04db831e6283f895e897fd5c5633eaca633661440f36",
+    "digest": "acf6faa1acaeba8503774ecc716590307cde380749e2e860636d7708cbee316c",
     "blobs": {
       "docs/spikes/proof-boundary/src/Phase.lean": "254f4268b8624e375c67f6b04490f5d2be12e31a"
     },
@@ -229,14 +237,18 @@
   "phase-to-bits-antt": {
     "digest": "2b15c52688efa2a2ff775c3039dccac42bbfe595e1bbc5f441519aed8d124e30",
     "blobs": {
+      "docs/spikes/proof-boundary/antt-project.json": "11d72fd1961dc2dbc355e3b33c85493bfab8cf95",
       "docs/spikes/proof-boundary/mutant/antt-project.json": "302a0ddf5a9786571a28ebf4ff63eb6412504d73",
-      "docs/spikes/proof-boundary/mutant/src/Lib.antt": "eab43d1a3e349e8672f4fa82bcd9deedf7a65ffe",
-      "docs/spikes/proof-boundary/src/Lib.antt": "a87642b27290e017fd54ae55287d470ceb8caba6"
+      "docs/spikes/proof-boundary/mutant/src/Lib.antt": "1f724b4ade1084fd20db73d479681dba8d2ff6de",
+      "docs/spikes/proof-boundary/src/Lib.antt": "a87642b27290e017fd54ae55287d470ceb8caba6",
+      "docs/spikes/proof-boundary/src/Phase.lean": "254f4268b8624e375c67f6b04490f5d2be12e31a"
     },
     "checkers": {
-      "docs/spikes/proof-boundary/mutant/antt-project.json": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56",
-      "docs/spikes/proof-boundary/mutant/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56",
-      "docs/spikes/proof-boundary/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56"
+      "docs/spikes/proof-boundary/antt-project.json": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary",
+      "docs/spikes/proof-boundary/mutant/antt-project.json": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary/mutant",
+      "docs/spikes/proof-boundary/mutant/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary/mutant",
+      "docs/spikes/proof-boundary/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary",
+      "docs/spikes/proof-boundary/src/Phase.lean": "lean:leanprover/lean4:v4.35.0"
     },
     "outcomes": [
       {
@@ -327,14 +339,18 @@
   "phase-to-bits-swapped-antt": {
     "digest": "75895e7ae2f195aa258299b3b52c04126f544efa496152076ad432bf5c0fca91",
     "blobs": {
+      "docs/spikes/proof-boundary/antt-project.json": "11d72fd1961dc2dbc355e3b33c85493bfab8cf95",
       "docs/spikes/proof-boundary/mutant/antt-project.json": "302a0ddf5a9786571a28ebf4ff63eb6412504d73",
-      "docs/spikes/proof-boundary/mutant/src/Lib.antt": "eab43d1a3e349e8672f4fa82bcd9deedf7a65ffe",
-      "docs/spikes/proof-boundary/src/Lib.antt": "a87642b27290e017fd54ae55287d470ceb8caba6"
+      "docs/spikes/proof-boundary/mutant/src/Lib.antt": "1f724b4ade1084fd20db73d479681dba8d2ff6de",
+      "docs/spikes/proof-boundary/src/Lib.antt": "a87642b27290e017fd54ae55287d470ceb8caba6",
+      "docs/spikes/proof-boundary/src/Phase.lean": "254f4268b8624e375c67f6b04490f5d2be12e31a"
     },
     "checkers": {
-      "docs/spikes/proof-boundary/mutant/antt-project.json": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56",
-      "docs/spikes/proof-boundary/mutant/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56",
-      "docs/spikes/proof-boundary/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56"
+      "docs/spikes/proof-boundary/antt-project.json": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary",
+      "docs/spikes/proof-boundary/mutant/antt-project.json": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary/mutant",
+      "docs/spikes/proof-boundary/mutant/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary/mutant",
+      "docs/spikes/proof-boundary/src/Lib.antt": "antt:3237c1496bb7566637d2bacf51c67d8c984d4e56:docs/spikes/proof-boundary",
+      "docs/spikes/proof-boundary/src/Phase.lean": "lean:leanprover/lean4:v4.35.0"
     },
     "outcomes": [
       {
@@ -353,7 +369,7 @@
   "rank-fits-regroupable": {
     "digest": "b4bcf25990fedd3fba00afbf7bbdf9b5f9e89d2455a946b21f62bfa51c9a802d",
     "blobs": {
-      "docs/spikes/compare-lean/src/Compare.lean": "3d2c7a6cbe8fb36e504867b6627231aa290523d7"
+      "docs/spikes/compare-lean/src/Compare.lean": "c5238edc02a5e63909649dc2928dcac039966602"
     },
     "checkers": {
       "docs/spikes/compare-lean/src/Compare.lean": "lean:leanprover/lean4:v4.35.0"
@@ -380,7 +396,7 @@
   "rank-fits-reorderable": {
     "digest": "a374a3faa12ff758c01a82c37ff34a82193b32ac0a484e4ef625586e83ab2c59",
     "blobs": {
-      "docs/spikes/compare-lean/src/Compare.lean": "3d2c7a6cbe8fb36e504867b6627231aa290523d7"
+      "docs/spikes/compare-lean/src/Compare.lean": "c5238edc02a5e63909649dc2928dcac039966602"
     },
     "checkers": {
       "docs/spikes/compare-lean/src/Compare.lean": "lean:leanprover/lean4:v4.35.0"
@@ -407,7 +423,7 @@
   "rank-fold": {
     "digest": "ef9212d5e347797159011e96fde60ccbb0cf05cedc9fadc3086fba4f98f0f834",
     "blobs": {
-      "docs/spikes/compare-lean/src/Compare.lean": "3d2c7a6cbe8fb36e504867b6627231aa290523d7"
+      "docs/spikes/compare-lean/src/Compare.lean": "c5238edc02a5e63909649dc2928dcac039966602"
     },
     "checkers": {
       "docs/spikes/compare-lean/src/Compare.lean": "lean:leanprover/lean4:v4.35.0"
@@ -454,7 +470,7 @@
   "rank-to-raw": {
     "digest": "6b3bf634fa889df2be3ee1a02121d8146551ce6a4e898df8c19297333bbfce9e",
     "blobs": {
-      "docs/spikes/compare-lean/src/Compare.lean": "3d2c7a6cbe8fb36e504867b6627231aa290523d7"
+      "docs/spikes/compare-lean/src/Compare.lean": "c5238edc02a5e63909649dc2928dcac039966602"
     },
     "checkers": {
       "docs/spikes/compare-lean/src/Compare.lean": "lean:leanprover/lean4:v4.35.0"
@@ -506,7 +522,7 @@
   "rank-to-raw-sent": {
     "digest": "54ca4f755d31b5de9156fe9a2256a7cbf289c2f52442c60ac54e565f937ee5e3",
     "blobs": {
-      "docs/spikes/compare-lean/src/Compare.lean": "3d2c7a6cbe8fb36e504867b6627231aa290523d7"
+      "docs/spikes/compare-lean/src/Compare.lean": "c5238edc02a5e63909649dc2928dcac039966602"
     },
     "checkers": {
       "docs/spikes/compare-lean/src/Compare.lean": "lean:leanprover/lean4:v4.35.0"
@@ -526,9 +542,9 @@
     "result": "pass"
   },
   "rank-to-sentinel": {
-    "digest": "253c8b28b3863f73e0a52d76f98c22ebac882c85d01635cd411ce46f67230f2c",
+    "digest": "d854e2db4b07e8aa0a31db2ab898105a6bef0260a788ad72af6a6ac7aa6a94c7",
     "blobs": {
-      "docs/spikes/compare-lean/src/Compare.lean": "3d2c7a6cbe8fb36e504867b6627231aa290523d7"
+      "docs/spikes/compare-lean/src/Compare.lean": "c5238edc02a5e63909649dc2928dcac039966602"
     },
     "checkers": {
       "docs/spikes/compare-lean/src/Compare.lean": "lean:leanprover/lean4:v4.35.0"
@@ -588,16 +604,16 @@
     "result": "pass"
   },
   "rank-to-sentinel-raw": {
-    "digest": "4cf14b424ca3bfef88ed79eeb845d8127fadcbff80fe0423ce49aa649e443120",
+    "digest": "ab3be33db8e99214494c64aec4c8bdab0d30273ff1706e4ab6c035a5288dac6b",
     "blobs": {
-      "docs/spikes/compare-lean/src/Compare.lean": "3d2c7a6cbe8fb36e504867b6627231aa290523d7"
+      "docs/spikes/compare-lean/src/Compare.lean": "c5238edc02a5e63909649dc2928dcac039966602"
     },
     "checkers": {
       "docs/spikes/compare-lean/src/Compare.lean": "lean:leanprover/lean4:v4.35.0"
     },
     "outcomes": [
       {
-        "subject": "decl:docs/spikes/compare-lean/src/Compare.lean#raw_not_sent",
+        "subject": "decl:docs/spikes/compare-lean/src/Compare.lean#raw_not_injective",
         "expect": "admitted",
         "seen": "admitted"
       },
@@ -612,7 +628,7 @@
   "raw-fold": {
     "digest": "e0a9fc63597618bda7c5777d3ea3d7e4caefffc8c422791c4f5496869a8fce92",
     "blobs": {
-      "docs/spikes/compare-lean/src/Compare.lean": "3d2c7a6cbe8fb36e504867b6627231aa290523d7"
+      "docs/spikes/compare-lean/src/Compare.lean": "c5238edc02a5e63909649dc2928dcac039966602"
     },
     "checkers": {
       "docs/spikes/compare-lean/src/Compare.lean": "lean:leanprover/lean4:v4.35.0"
@@ -649,7 +665,7 @@
   "sentinel-fold": {
     "digest": "3b0305b2bfeb1118ede14c08ce792995312b1cacb5b0a2d33992e03360ef3cf3",
     "blobs": {
-      "docs/spikes/compare-lean/src/Compare.lean": "3d2c7a6cbe8fb36e504867b6627231aa290523d7"
+      "docs/spikes/compare-lean/src/Compare.lean": "c5238edc02a5e63909649dc2928dcac039966602"
     },
     "checkers": {
       "docs/spikes/compare-lean/src/Compare.lean": "lean:leanprover/lean4:v4.35.0"

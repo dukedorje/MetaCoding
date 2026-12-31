@@ -80,14 +80,21 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function get<T>(o: Record<string, T> | undefined | null, k: unknown): T | undefined {
   return o && typeof k === "string" && Object.hasOwn(o, k) ? o[k] : undefined;
 }
+const MODIFIERS = ["unsafe", "partial", "private", "protected", "noncomputable"];
 const has = (o: unknown, k: unknown): boolean => isObj(o) && typeof k === "string" && Object.hasOwn(o, k);
 
-/** Replaces block comments with spaces, keeping every line break, so nothing inside one can be cited. */
-function blankBlockComments(content: string, open: string, close: string): string {
+/** Replaces comments with spaces, keeping every line break, so nothing inside one can be cited. */
+function blankComments(content: string, open: string, close: string): string {
   let out = "";
   let depth = 0;
   for (let i = 0; i < content.length; ) {
-    if (content.startsWith(open, i)) {
+    if (depth === 0 && content.startsWith("--", i)) {
+      // A line comment. A block opener inside it opens nothing.
+      const stop = content.indexOf("\n", i);
+      const to = stop < 0 ? content.length : stop;
+      out += " ".repeat(to - i);
+      i = to;
+    } else if (content.startsWith(open, i)) {
       depth++;
       out += " ".repeat(open.length);
       i += open.length;
@@ -108,11 +115,12 @@ function blankBlockComments(content: string, open: string, close: string): strin
  * Finds a declaration by name and returns its 1-based line span. The span
  * runs from the declaration line to the line before the next blank line.
  *
- * Text inside a block comment is never a declaration. In Lean the name is
- * the full one: a `theorem cheat` inside `namespace X` is `X.cheat` and is
- * not found as `cheat`. `axiom`, `opaque`, `unsafe`, `partial` and `private`
- * declarations are not found at all: a citation must point at something the
- * checker had to accept and that replay can ask it about by name.
+ * This reads text. It is how a citation is located and counted, and it is a
+ * first refusal: text inside a comment is not a declaration, a Lean name is
+ * the full one (`theorem cheat` inside `namespace X` is `X.cheat`), and an
+ * `axiom`, `opaque`, `unsafe`, `partial` or `private` declaration is not
+ * found. What the checker actually holds under that name is replay's
+ * question, answered by Probe.lean.
  */
 export function findDecl(
   content: string,
@@ -121,11 +129,11 @@ export function findDecl(
 ): { start: number; end: number } | null {
   let at = -1;
   if (checker === "antt") {
-    const lines = blankBlockComments(content, "{-", "-}").split("\n");
+    const lines = blankComments(content, "{-", "-}").split("\n");
     const re = new RegExp(`^(?:abbrev\\s+)?(?:pub\\s+)?(?:data\\s+)?${esc(name)}\\s+:`);
     at = lines.findIndex((l) => re.test(l));
   } else {
-    const lines = blankBlockComments(content, "/-", "-/").split("\n");
+    const lines = blankComments(content, "/-", "-/").split("\n");
     const decl =
       /^\s*(?:@\[[^\]]*\]\s*)*(?:(?:protected|noncomputable)\s+)*(?:theorem|lemma|def|abbrev|inductive|structure|class|instance)\s+([^\s:({\[]+)/;
     const scope: (string | null)[] = [];
@@ -133,11 +141,14 @@ export function findDecl(
       const l = lines[i]!;
       const ns = l.match(/^\s*namespace\s+(\S+)/);
       if (ns) scope.push(ns[1]!);
-      else if (/^\s*section\b/.test(l)) scope.push(null);
+      else if (/^\s*(?:section|mutual)\b/.test(l)) scope.push(null);
       else if (/^\s*end\b/.test(l)) scope.pop();
       else {
         const d = l.match(decl);
-        if (d && [...scope.filter((x): x is string => x !== null), d[1]!].join(".") === name) at = i;
+        // A modifier may sit on the line above: `unsafe` then `def cheat`.
+        const above = i > 0 ? lines[i - 1]!.trim().split(/\s+/) : [];
+        const refused = above.some((w) => ["unsafe", "partial", "private"].includes(w)) && above.every((w) => MODIFIERS.includes(w));
+        if (d && !refused && [...scope.filter((x): x is string => x !== null), d[1]!].join(".") === name) at = i;
       }
     }
   }

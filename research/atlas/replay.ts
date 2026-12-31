@@ -10,13 +10,17 @@
 // tool-missing and leaves the old record alone: it is not a failed proof and
 // it is not a rejected mutant.
 //
-// WHAT THIS IS NOT. Replay asks the proof checker and believes its answer. It
-// is not a second kernel. A Lean file can switch its own kernel check off;
-// replay refuses the one option that does so by name and has no general
-// defense. Treat a file from someone you do not trust as unchecked.
+// HOW LEAN IS ASKED. A cited file is compiled on its own, its declarations
+// are replayed through the kernel by Lean's `leanchecker`, and a separate
+// program, Probe.lean, reads the compiled result and reports each name. No
+// command is appended to the cited file and nothing it prints is read.
+//
+// WHAT THIS IS NOT. Compiling a file runs whatever code the file contains.
+// Replay defends against a forged answer and an unchecked declaration. It
+// does not defend against a file that attacks the machine it is compiled on.
 
 import { randomBytes } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import {
@@ -36,60 +40,43 @@ import {
 /** Axioms a cited Lean proof may rest on. Anything else, sorryAx included, is not admitted. */
 export const ALLOWED_AXIOMS = ["propext", "Quot.sound", "Classical.choice"];
 
-/**
- * The lines replay appends to a copy of a Lean file. Each name gets a block
- * fenced by a marker carrying `nonce`, a value chosen for this run. Only
- * output inside a block with the right nonce is believed, so nothing the file
- * prints for itself can stand in for the checker's answer, and a file that
- * stops early leaves its names unreported.
- */
-export function leanProbe(names: string[], nonce: string): string {
-  return names
-    .map((n) =>
-      [`#eval IO.println "ATLAS-BEGIN ${nonce} ${n}"`, `#print ${n}`, `#print axioms ${n}`, `#eval IO.println "ATLAS-END ${nonce} ${n}"`].join("\n"),
-    )
-    .join("\n");
+/** Kinds of declaration a citation may point at. An axiom, an opaque constant and an unsafe definition are not among them. */
+export const CITABLE_KINDS = ["theorem", "def", "inductive"];
+
+/** What the three Lean steps said: compiling the file, replaying it through the kernel, and the probe. */
+export interface LeanRun {
+  compile: { exit: number; output: string };
+  kernel: { exit: number; output: string };
+  probe: { exit: number; output: string };
 }
 
-/** What Lean said about each name, read from that name's fenced block. */
-export function classifyLean(exit: number, output: string, names: string[], nonce: string): Map<string, string> {
+/**
+ * What Lean said about each name. Only a probe line carrying this run's
+ * `nonce` is read, and only when the probe reached its last line.
+ */
+export function classifyLean(run: LeanRun, names: string[], nonce: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const n of names) {
-    const begin = `ATLAS-BEGIN ${nonce} ${n}\n`;
-    const end = `ATLAS-END ${nonce} ${n}`;
-    const from = output.indexOf(begin);
-    const to = from < 0 ? -1 : output.indexOf(end, from);
-    if (exit !== 0) out.set(n, `the file did not compile (exit ${exit})`);
-    else if (from < 0 || to < 0) out.set(n, "not reported by the checker");
-    else {
-      const block = output.slice(from + begin.length, to);
-      // `#print` shows the declaration as the checker holds it, under its full
-      // name. Only a plain theorem or definition of exactly the cited name
-      // counts: not `unsafe def`, `opaque` or `axiom`, and not a different
-      // declaration the short name happened to resolve to.
-      const words = block.replace(/^(?:@\[[^\]]*\]\s*)+/, "").split(/\s+/);
-      const modifiers: string[] = [];
-      while (["unsafe", "private", "protected", "noncomputable", "partial"].includes(words[0] ?? "")) modifiers.push(words.shift()!);
-      const kind = [...modifiers.filter((m) => m !== "protected" && m !== "noncomputable"), words[0] ?? "unreadable"].join(" ");
-      const printed = words[1] ?? "";
-      const some = block.match(/' depends on axioms: \[([\s\S]*?)\]/);
-      const none = /' does not depend on any axioms/.test(block);
-      if (kind !== "theorem" && kind !== "def") out.set(n, `is not a plain theorem or definition (${kind})`);
-      else if (printed !== n) out.set(n, `the checker resolved this name to ${printed}`);
-      else if (!some && !none) out.set(n, "not reported by the checker");
+  const lines = run.probe.output.split("\n");
+  const all = (v: string) => names.forEach((n) => out.set(n, v));
+  if (run.compile.exit !== 0) all(`the file did not compile (exit ${run.compile.exit})`);
+  else if (run.kernel.exit !== 0) all("the kernel rejected the file when its declarations were replayed");
+  else if (lines.includes(`ATLAS ${nonce} MODULE-SYSTEM`)) all("the file uses the module system, which replay cannot read");
+  else if (run.probe.exit !== 0 || !lines.includes(`ATLAS ${nonce} DONE`)) all("not reported by the checker");
+  else
+    for (const n of names) {
+      const head = `ATLAS ${nonce} ${n} `;
+      const line = lines.find((l) => l.startsWith(head))?.slice(head.length);
+      const m = line?.match(/^kind=(\S+) here=(true|false) axioms=\[(.*)\]$/);
+      if (line === "absent") out.set(n, "the checker holds no declaration of this name");
+      else if (!m) out.set(n, "not reported by the checker");
+      else if (m[2] !== "true") out.set(n, "is declared in another file, not this one");
+      else if (!CITABLE_KINDS.includes(m[1]!)) out.set(n, `is not a theorem, definition or type (${m[1]})`);
       else {
-        const axioms = some ? some[1]!.split(",").map((s) => s.trim()).filter(Boolean) : [];
-        const extra = axioms.filter((a) => !ALLOWED_AXIOMS.includes(a));
+        const extra = m[3]!.split(",").map((s) => s.trim()).filter((a) => a && !ALLOWED_AXIOMS.includes(a));
         out.set(n, extra.length ? `rests on ${extra.join(", ")}` : "admitted");
       }
     }
-  }
   return out;
-}
-
-/** Text in a Lean file that turns the kernel check off. Refused by name; see the header. */
-export function leanSwitchesOffKernel(content: string): boolean {
-  return /debug\.skipKernelTC/.test(content);
 }
 
 /** Whether AnTT admitted every declaration of one file of a project, with no axiom, hole or rejection. */
@@ -114,18 +101,41 @@ export function classifyRejection(exit: number, output: string, message: string)
 
 type Ran = { exit: number; output: string } | "tool-missing";
 
+/** Longest any one checker run may take. A file that loops is a failed run, not a hung replay. */
+const TIMEOUT_MS = 10 * 60 * 1000;
+
 function sh(cmd: string[], cwd: string, env: Record<string, string> = {}): { exit: number; output: string } {
-  const r = Bun.spawnSync(cmd, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
-  return { exit: r.exitCode, output: r.stdout.toString() + r.stderr.toString() };
+  const r = Bun.spawnSync(cmd, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe", timeout: TIMEOUT_MS });
+  return { exit: r.exitCode ?? 124, output: r.stdout.toString() + r.stderr.toString() };
 }
 
-function runLean(root: string, file: string, toolchain: string, names: string[], nonce: string): Ran {
-  const lean = process.env.LEAN ?? join(homedir(), ".elan/bin/lean");
-  if (!existsSync(lean)) return "tool-missing";
+function runLean(root: string, file: string, toolchain: string, names: string[], nonce: string): LeanRun | "tool-missing" {
+  const elan = process.env.LEAN ?? join(homedir(), ".elan/bin/lean");
+  if (!existsSync(elan)) return "tool-missing";
+  const prefix = sh([elan, `+${toolchain}`, "--print-prefix"], root);
+  const bin = join(prefix.output.trim(), "bin");
+  if (prefix.exit !== 0 || !existsSync(join(bin, "lean")) || !existsSync(join(bin, "leanchecker"))) return "tool-missing";
+  const module = basename(file).replace(/\.lean$/, "");
+  const none = { exit: 0, output: "" };
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(module)) return { compile: { exit: 2, output: `${basename(file)} is not a module name Lean can load` }, kernel: none, probe: none };
   const dir = mkdtempSync(join(tmpdir(), "atlas-lean-"));
-  writeFileSync(join(dir, basename(file)), `${readFileSync(join(root, file), "utf8")}\n${leanProbe(names, nonce)}\n`);
-  if (sh([lean, `+${toolchain}`, "--version"], dir).exit !== 0) return "tool-missing";
-  return sh([lean, `+${toolchain}`, basename(file)], dir);
+  // The bytes are copied as they are, so Lean reads what the recorded blob names.
+  copyFileSync(join(root, file), join(dir, `${module}.lean`));
+  const env = { PATH: `${bin}:${process.env.PATH ?? ""}`, LEAN_PATH: dir };
+  const compile = sh([join(bin, "lean"), "-o", `${module}.olean`, `${module}.lean`], dir, env);
+  if (compile.exit !== 0) return { compile, kernel: none, probe: none };
+  const kernel = sh([join(bin, "leanchecker"), module], dir, env);
+  if (kernel.exit !== 0) return { compile, kernel, probe: none };
+  // The probe runs from its own directory with the same toolchain.
+  const probe = sh([join(bin, "lean"), "--run", join(import.meta.dir, "Probe.lean"), nonce, dir, module, ...names], import.meta.dir, { PATH: env.PATH });
+  return { compile, kernel, probe };
+}
+
+/** Compiles one Lean file with a pinned toolchain and says what was found for each name. */
+export function askLean(root: string, file: string, toolchain: string, names: string[]): Map<string, string> | "tool-missing" {
+  const nonce = randomBytes(12).toString("hex");
+  const ran = runLean(root, file, toolchain, names, nonce);
+  return ran === "tool-missing" ? ran : classifyLean(ran, names, nonce);
 }
 
 function runAntt(root: string, project: string, pin: string): Ran {
@@ -172,7 +182,6 @@ export function replay(root: string, world: World): { records: Record<string, Re
     for (const p of ownProjects(e)) projects.add(p.project);
   }
 
-  const nonce = randomBytes(12).toString("hex");
   const declSeen = new Map<string, string>();
   const missing = new Set<string>();
   for (const [file, names] of namesByFile) {
@@ -180,13 +189,9 @@ export function replay(root: string, world: World): { records: Record<string, Re
     const list = [...names].sort();
     const put = (n: string, v: string) => declSeen.set(`decl:${file}#${n}`, v);
     if (src.checker === "lean") {
-      if (leanSwitchesOffKernel(get(world.files, file) ?? "")) {
-        for (const n of list) put(n, "the file switches off the kernel check");
-        continue;
-      }
-      const ran = runLean(root, file, src.toolchain, list, nonce);
-      if (ran === "tool-missing") missing.add(file);
-      else for (const [n, v] of classifyLean(ran.exit, ran.output, list, nonce)) put(n, v);
+      const said = askLean(root, file, src.toolchain, list);
+      if (said === "tool-missing") missing.add(file);
+      else for (const [n, v] of said) put(n, v);
     } else {
       const ran = runAntt(root, src.project, src.pin);
       if (ran === "tool-missing") missing.add(file);
