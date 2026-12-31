@@ -11,6 +11,10 @@
 // that proves something else satisfies every rule here. The required mutant
 // narrows that gap and does not close it; a fresh reader of each new edge is
 // still owed.
+//
+// Every lookup by a name that comes from an entry goes through `get` or `has`.
+// A plain `in` or `[]` would find `constructor` and `toString` on any object,
+// and a fresh judge used exactly that to walk past the schema (2026-12-31).
 
 import { createHash } from "node:crypto";
 
@@ -72,29 +76,75 @@ export interface World {
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Own-property lookup. Never finds anything inherited from Object.prototype. */
+export function get<T>(o: Record<string, T> | undefined | null, k: unknown): T | undefined {
+  return o && typeof k === "string" && Object.hasOwn(o, k) ? o[k] : undefined;
+}
+const has = (o: unknown, k: unknown): boolean => isObj(o) && typeof k === "string" && Object.hasOwn(o, k);
+
+/** Replaces block comments with spaces, keeping every line break, so nothing inside one can be cited. */
+function blankBlockComments(content: string, open: string, close: string): string {
+  let out = "";
+  let depth = 0;
+  for (let i = 0; i < content.length; ) {
+    if (content.startsWith(open, i)) {
+      depth++;
+      out += " ".repeat(open.length);
+      i += open.length;
+    } else if (depth > 0 && content.startsWith(close, i)) {
+      depth--;
+      out += " ".repeat(close.length);
+      i += close.length;
+    } else {
+      const ch = content[i]!;
+      out += depth > 0 && ch !== "\n" ? " " : ch;
+      i++;
+    }
+  }
+  return out;
+}
+
 /**
  * Finds a declaration by name and returns its 1-based line span. The span
  * runs from the declaration line to the line before the next blank line.
- * `axiom` and `opaque` are not declarations here: a citation must point at
- * something the checker had to accept, never at something it was told.
+ *
+ * Text inside a block comment is never a declaration. In Lean the name is
+ * the full one: a `theorem cheat` inside `namespace X` is `X.cheat` and is
+ * not found as `cheat`. `axiom`, `opaque`, `unsafe`, `partial` and `private`
+ * declarations are not found at all: a citation must point at something the
+ * checker had to accept and that replay can ask it about by name.
  */
 export function findDecl(
   content: string,
   name: string,
   checker: "lean" | "antt",
 ): { start: number; end: number } | null {
-  const lines = content.split("\n");
-  const re =
-    checker === "lean"
-      ? new RegExp(
-          `^(?:@\\[[^\\]]*\\]\\s*)*(?:(?:private|protected|noncomputable|partial)\\s+)*` +
-            `(?:theorem|lemma|def|abbrev|inductive|structure|class|instance)\\s+${esc(name)}(?![\\w.'!?])`,
-        )
-      : new RegExp(`^(?:abbrev\\s+)?(?:pub\\s+)?(?:data\\s+)?${esc(name)}\\s+:`);
-  const at = lines.findIndex((l) => re.test(l));
+  let at = -1;
+  if (checker === "antt") {
+    const lines = blankBlockComments(content, "{-", "-}").split("\n");
+    const re = new RegExp(`^(?:abbrev\\s+)?(?:pub\\s+)?(?:data\\s+)?${esc(name)}\\s+:`);
+    at = lines.findIndex((l) => re.test(l));
+  } else {
+    const lines = blankBlockComments(content, "/-", "-/").split("\n");
+    const decl =
+      /^\s*(?:@\[[^\]]*\]\s*)*(?:(?:protected|noncomputable)\s+)*(?:theorem|lemma|def|abbrev|inductive|structure|class|instance)\s+([^\s:({\[]+)/;
+    const scope: (string | null)[] = [];
+    for (let i = 0; i < lines.length && at < 0; i++) {
+      const l = lines[i]!;
+      const ns = l.match(/^\s*namespace\s+(\S+)/);
+      if (ns) scope.push(ns[1]!);
+      else if (/^\s*section\b/.test(l)) scope.push(null);
+      else if (/^\s*end\b/.test(l)) scope.pop();
+      else {
+        const d = l.match(decl);
+        if (d && [...scope.filter((x): x is string => x !== null), d[1]!].join(".") === name) at = i;
+      }
+    }
+  }
   if (at < 0) return null;
+  const raw = content.split("\n");
   let end = at;
-  while (end + 1 < lines.length && lines[end + 1]!.trim() !== "") end++;
+  while (end + 1 < raw.length && raw[end + 1]!.trim() !== "") end++;
   return { start: at + 1, end: end + 1 };
 }
 
@@ -156,8 +206,13 @@ export function expectedOutcomes(entry: Entry): Outcome[] {
 
 function ownFiles(entry: Entry, world: World): string[] {
   const out = new Set<string>();
-  for (const c of ownCites(entry)) out.add(c.file);
-  for (const p of ownProjects(entry)) for (const f of world.projectFiles[p.project] ?? []) out.add(f);
+  for (const c of ownCites(entry)) {
+    out.add(c.file);
+    // AnTT checks a file together with its whole project, so the project is what replay read.
+    const src = get(world.sources.files, c.file);
+    if (src?.checker === "antt") for (const f of get(world.projectFiles, src.project) ?? []) out.add(f);
+  }
+  for (const p of ownProjects(entry)) for (const f of get(world.projectFiles, p.project) ?? []) out.add(f);
   for (const c of ownCommands(entry)) {
     out.add(c.record);
     if (c.source) out.add(c.source);
@@ -181,7 +236,7 @@ export function closure(world: World, id: string): string[] {
   const seen = new Set<string>([id]);
   const queue = [id];
   while (queue.length) {
-    const e = world.entries[queue.pop()!];
+    const e = get(world.entries, queue.pop()!);
     if (!e) continue;
     for (const r of refsOf(e))
       if (!seen.has(r)) {
@@ -203,14 +258,14 @@ function canonical(v: unknown): string {
 }
 
 export function closureDigest(world: World, id: string): string {
-  const parts = closure(world, id).map((i) => [i, world.entries[i] ?? null]);
+  const parts = closure(world, id).map((i) => [i, get(world.entries, i) ?? null]);
   return createHash("sha256").update(canonical(parts)).digest("hex");
 }
 
 export function closureFiles(world: World, id: string): string[] {
   const out = new Set<string>();
   for (const i of closure(world, id)) {
-    const e = world.entries[i];
+    const e = get(world.entries, i);
     if (e) for (const f of ownFiles(e, world)) out.add(f);
   }
   return [...out].sort();
@@ -225,17 +280,26 @@ export function blobOf(content: string): string {
 export function currentBlobs(world: World, id: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const f of closureFiles(world, id)) {
-    const c = world.files[f];
+    const c = get(world.files, f);
     out[f] = c === undefined ? "missing" : blobOf(c);
   }
   return out;
 }
 
+/** Every AnTT project the atlas knows, with its pin: the ones cited files belong to and the ones that must be rejected. */
+function anttProjects(world: World): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const src of Object.values(world.sources.files)) if (src.checker === "antt") out.set(src.project, src.pin);
+  for (const [dir, p] of Object.entries(world.sources.projects)) out.set(dir, p.pin);
+  return out;
+}
+
+/** The checker a file was read by. For AnTT the project is part of it, so repointing a file to another project shows. */
 export function pinOf(world: World, file: string): string {
-  const s = world.sources.files[file];
-  if (s) return s.checker === "lean" ? `lean:${s.toolchain}` : `antt:${s.pin}`;
-  for (const [dir, p] of Object.entries(world.sources.projects))
-    if ((world.projectFiles[dir] ?? []).includes(file)) return `${p.checker}:${p.pin}`;
+  const s = get(world.sources.files, file);
+  if (s) return s.checker === "lean" ? `lean:${s.toolchain}` : `antt:${s.pin}:${s.project}`;
+  for (const [dir, pin] of anttProjects(world))
+    if ((get(world.projectFiles, dir) ?? []).includes(file)) return `antt:${pin}:${dir}`;
   return "none";
 }
 
@@ -246,13 +310,13 @@ export function currentCheckers(world: World, id: string): Record<string, string
 }
 
 /**
- * Builds the record replay writes. `seen` gives what was observed for a
- * subject; a subject with no entry in `seen` is recorded as seen exactly as
- * expected. Tests use the default. Replay always passes every subject.
+ * Builds the record replay writes. `seen` is what was observed for each
+ * subject. A subject that was never observed is recorded as such and fails:
+ * silence from a checker is not an admission.
  */
-export function makeRecord(world: World, id: string, seen: Record<string, string> = {}): ReplayRecord {
-  const entry = world.entries[id] ?? {};
-  const outcomes = expectedOutcomes(entry).map((o) => ({ ...o, seen: seen[o.subject] ?? o.expect }));
+export function makeRecord(world: World, id: string, seen: ReadonlyMap<string, string>): ReplayRecord {
+  const entry = get(world.entries, id) ?? {};
+  const outcomes = expectedOutcomes(entry).map((o) => ({ ...o, seen: seen.get(o.subject) ?? "not observed" }));
   return {
     digest: closureDigest(world, id),
     blobs: currentBlobs(world, id),
@@ -265,17 +329,17 @@ export function makeRecord(world: World, id: string, seen: Record<string, string
 type RecordState = { state: "absent" | "pass" | "fail" } | { state: "mismatch"; why: string };
 
 function recordState(world: World, id: string): RecordState {
-  const r = world.replay[id];
+  const r = get(world.replay, id);
   if (!r) return { state: "absent" };
   if (r.digest !== closureDigest(world, id))
     return { state: "mismatch", why: "the entry or an entry it names changed since replay" };
   const blobs = currentBlobs(world, id);
   for (const f of new Set([...Object.keys(blobs), ...Object.keys(r.blobs ?? {})]))
-    if (blobs[f] !== r.blobs?.[f]) return { state: "mismatch", why: `${f} changed since replay` };
+    if (get(blobs, f) !== get(r.blobs, f)) return { state: "mismatch", why: `${f} changed since replay` };
   const pins = currentCheckers(world, id);
   for (const f of Object.keys(pins))
-    if (pins[f] !== r.checkers?.[f]) return { state: "mismatch", why: `the checker pinned for ${f} changed since replay` };
-  const want = expectedOutcomes(world.entries[id] ?? {});
+    if (get(pins, f) !== get(r.checkers, f)) return { state: "mismatch", why: `the checker pinned for ${f} changed since replay` };
+  const want = expectedOutcomes(get(world.entries, id) ?? {});
   const got = r.outcomes ?? [];
   if (canonical(want) !== canonical(got.map(({ subject, expect }) => ({ subject, expect }))))
     return { state: "mismatch", why: "the record's outcomes are not the ones this entry expects" };
@@ -296,8 +360,13 @@ const cite: Check = (v, w, p) => {
   if (!isCite(v)) p.push(`${w} must be a citation with exactly file and name`);
 };
 const witness: Check = (v, w, p) => {
-  if (!isCite(v) && !isProjectWitness(v))
-    p.push(`${w} must be a citation, or a project with the message it must be rejected with`);
+  if (isProjectWitness(v)) {
+    try {
+      new RegExp(v.message);
+    } catch {
+      p.push(`${w}.message is not a pattern the checker can match`);
+    }
+  } else if (!isCite(v)) p.push(`${w} must be a citation, or a project with the message it must be rejected with`);
 };
 const listOf =
   (item: Check, min = 0): Check =>
@@ -317,12 +386,12 @@ const shape =
   (fields: Record<string, Check>, optional: Record<string, Check> = {}): Check =>
   (v, w, p) => {
     if (!isObj(v)) return void p.push(`${w} must be an object`);
-    for (const k of Object.keys(v)) if (!(k in fields) && !(k in optional)) p.push(`${w}.${k} is not a field the checker knows`);
+    for (const k of Object.keys(v)) if (!has(fields, k) && !has(optional, k)) p.push(`${w}.${k} is not a field the checker knows`);
     for (const [k, c] of Object.entries(fields)) {
-      if (!(k in v)) p.push(`${w}.${k} is missing`);
+      if (!has(v, k)) p.push(`${w}.${k} is missing`);
       else c(v[k], `${w}.${k}`, p);
     }
-    for (const [k, c] of Object.entries(optional)) if (k in v) c(v[k], `${w}.${k}`, p);
+    for (const [k, c] of Object.entries(optional)) if (has(v, k)) c(v[k], `${w}.${k}`, p);
   };
 
 const obligation = shape({ to: str, proof: cite });
@@ -353,7 +422,7 @@ const EDGE: Record<string, Check> = {
   embedding: shape({ ...mappingHead, round_trips: shape({ source: cite }), unreached: cite }, { ...optionalEdge, inverse: cite }),
   fits: shape({ ...head, binds: mapOf(str, 1), laws: mapOf(listOf(cite, 1)) }, { note: str }),
   extends: shape(head, { note: str, laws: mapOf(listOf(cite, 1)) }),
-  "agrees-on-tests": shape({ ...head, tests: shape({ command: str, record: str }) }, { note: str }),
+  "agrees-on-tests": shape({ ...head, tests: shape({ command: str, record: str }, { source: str }) }, { note: str }),
 };
 const MAPPING_KINDS = ["isomorphic", "projection", "embedding"];
 const REFUTED_MAPPING = shape({ ...head, mapping: cite, refuted: REFUTED_BLOCK }, { note: str });
@@ -362,18 +431,24 @@ const REFUTED_VIEW = shape({ ...common, kind: str, from: str, view: str, refuted
 function schemaProblems(id: string, e: Entry): string[] {
   const p: string[] = [];
   if (!isObj(e)) return ["the entry is not an object"];
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) p.push(`the id ${JSON.stringify(id)} must be lower-case letters, digits and hyphens`);
   if (e.id !== id) p.push(`id is ${JSON.stringify(e.id)} and the entry is filed as ${id}`);
-  if (e.type === "machine") MACHINE(e, id, p);
+  if (e.type === "machine") {
+    MACHINE(e, id, p);
+    // Words the edge rules give a meaning to. A step or read with one of these names would be read as that meaning.
+    if (has(e.reads, "state")) p.push(`${id}.reads.state: state is the word for the whole state and cannot name a read`);
+    for (const w of ["unchanged", "start"]) if (has(e.steps, w)) p.push(`${id}.steps.${w}: ${w} is a reserved word and cannot name a step`);
+  }
   else if (e.type === "structure") STRUCTURE(e, id, p);
   else if (e.type === "edge") {
-    if ("refuted" in e) {
+    if (has(e, "refuted")) {
       if (!MAPPING_KINDS.includes(e.kind)) p.push(`${id}.kind: only a mapping can be refuted, and ${JSON.stringify(e.kind)} is not one`);
-      else if ("view" in e) {
+      else if (has(e, "view")) {
         if (e.kind !== "projection") p.push(`${id}.kind: a refuted view is a refuted projection`);
         REFUTED_VIEW(e, id, p);
       } else REFUTED_MAPPING(e, id, p);
     } else {
-      const s = EDGE[e.kind];
+      const s = get(EDGE, e.kind);
       if (!s) p.push(`${id}.kind ${JSON.stringify(e.kind)} is not one of ${Object.keys(EDGE).join(", ")}`);
       else s(e, id, p);
     }
@@ -386,25 +461,36 @@ function schemaProblems(id: string, e: Entry): string[] {
 function names(world: World, id: string, e: Entry): string[] {
   const p: string[] = [];
   for (const c of ownCites(e)) {
-    const content = world.files[c.file];
-    const src = world.sources.files[c.file];
+    const content = get(world.files, c.file);
+    const src = get(world.sources.files, c.file);
     if (content === undefined) p.push(`cites ${c.file}, which does not exist`);
     else if (!src) p.push(`cites ${c.file}, which has no checker in sources.json`);
+    else if (src.checker === "antt" && !c.file.startsWith(`${src.project}/`))
+      p.push(`cites ${c.file}, which is not inside its project ${src.project}`);
     else if (!findDecl(content, c.name, src.checker)) p.push(`cites ${c.name}, which is not declared in ${c.file}`);
   }
   for (const w of ownProjects(e)) {
-    if (!world.sources.projects[w.project]) p.push(`names project ${w.project}, which has no checker in sources.json`);
-    else if (!(world.projectFiles[w.project] ?? []).length) p.push(`names project ${w.project}, which has no files`);
+    if (!get(world.sources.projects, w.project)) p.push(`names project ${w.project}, which has no checker in sources.json`);
+    else if (!(get(world.projectFiles, w.project) ?? []).length) p.push(`names project ${w.project}, which has no files`);
   }
   for (const c of ownCommands(e)) {
-    if (world.files[c.record] === undefined) p.push(`names the record ${c.record}, which does not exist`);
-    if (c.source !== undefined && world.files[c.source] === undefined) p.push(`names the source ${c.source}, which does not exist`);
+    const record = get(world.files, c.record);
+    if (record === undefined) p.push(`names the record ${c.record}, which does not exist`);
+    else if (record.trim() === "") p.push(`the record ${c.record} is empty, so it shows nothing was observed`);
+    if (c.source !== undefined && get(world.files, c.source) === undefined) p.push(`names the source ${c.source}, which does not exist`);
+    if (c.source === c.record) p.push(`the record ${c.record} is the source itself, not a record of running it`);
   }
+  for (const c of isObj(e) && Array.isArray(e.as_equality) ? (e.as_equality as Cite[]) : [])
+    if (!EQUALITY_CHECKERS.includes(get(world.sources.files, c.file)?.checker ?? ""))
+      p.push(`as_equality cites ${c.file}, whose checker cannot use a mapping as an equality`);
   return p;
 }
 
+/** Checkers in which an isomorphic mapping can be used as an equality between the two machines. */
+const EQUALITY_CHECKERS = ["antt"];
+
 function entryOfType(world: World, ref: unknown, type: string, role: string, p: string[]): Entry | null {
-  const e = typeof ref === "string" ? world.entries[ref] : undefined;
+  const e = get(world.entries, ref);
   if (!e) {
     p.push(`${role} names ${JSON.stringify(ref)}, which is not in the atlas`);
     return null;
@@ -427,7 +513,7 @@ function obligations(
   opts: { everySource: boolean; everyTarget: boolean; allowUnchanged: boolean },
   p: string[],
 ): void {
-  if (opts.everySource) for (const s of sourceNames) if (!(s in have)) p.push(`no obligation for the source ${what} ${s}`);
+  if (opts.everySource) for (const s of sourceNames) if (!has(have, s)) p.push(`no obligation for the source ${what} ${s}`);
   for (const [s, o] of Object.entries(have)) {
     if (!sourceNames.includes(s)) p.push(`an obligation names ${s}, which is not a ${what} of the source`);
     const to = isObj(o) ? o.to : undefined;
@@ -440,28 +526,43 @@ function obligations(
   }
 }
 
-function failingObligation(o: string, from: Entry, view: boolean): string | null {
-  const [head, name] = o.split(":");
-  if (head === "step") return name && name in (from.steps ?? {}) ? null : `the refuted obligation names the step ${name}, which the source does not have`;
+/** Which obligations each kind of mapping carries, and so which ones a refutation of that kind may name. */
+const REFUTABLE: Record<string, string[]> = {
+  isomorphic: ["start", "round_trip:source", "round_trip:target"],
+  projection: ["start", "covers"],
+  embedding: ["start", "round_trip:source"],
+};
+
+function failingObligation(o: string, kind: string, from: Entry, view: boolean): string | null {
+  const step = o.match(/^step:([^:]+)$/);
+  const read = o.match(/^read:([^:]+)$/);
+  if (step) return has(from.steps, step[1]) ? null : `the refuted obligation names the step ${step[1]}, which the source does not have`;
   if (view) return "a refuted view must name the step it cannot carry, as step:<name>";
-  if (head === "read") return name && name in (from.reads ?? {}) ? null : `the refuted obligation names the read ${name}, which the source does not have`;
-  if (o === "start" || o === "covers" || o === "round_trip:source" || o === "round_trip:target") return null;
-  return `the refuted obligation ${JSON.stringify(o)} is not start, covers, step:<name>, read:<name> or round_trip:source|target`;
+  if (read) return has(from.reads, read[1]) ? null : `the refuted obligation names the read ${read[1]}, which the source does not have`;
+  if ((get(REFUTABLE, kind) ?? []).includes(o)) return null;
+  return `the refuted obligation ${JSON.stringify(o)} is not one a ${kind} mapping carries`;
 }
+
+const sameCite = (a: unknown, b: unknown) => isCite(a) && isCite(b) && a.file === b.file && a.name === b.name;
 
 function evidence(world: World, id: string, e: Entry): string[] {
   const p: string[] = [];
   if (e.type !== "edge") return p;
 
-  if ("refuted" in e) {
+  if (has(e, "refuted")) {
     const from = entryOfType(world, e.from, "machine", "from", p);
-    const view = "view" in e;
+    const view = has(e, "view");
     if (!view) entryOfType(world, e.to, "machine", "to", p);
     if (from) {
-      if (view && !(e.view in (from.reads ?? {}))) p.push(`the view ${e.view} is not a read of ${e.from}`);
-      const bad = failingObligation(e.refuted.obligation, from, view);
+      if (view && !has(from.reads, e.view)) p.push(`the view ${e.view} is not a read of ${e.from}`);
+      const bad = failingObligation(e.refuted.obligation, e.kind, from, view);
       if (bad) p.push(bad);
     }
+    // One mapping cannot be recorded as both holding and refuted for the same kind.
+    if (!view)
+      for (const [other, o] of Object.entries(world.entries))
+        if (isObj(o) && o.type === "edge" && !has(o, "refuted") && o.kind === e.kind && o.from === e.from && o.to === e.to && sameCite(o.mapping, e.mapping))
+          p.push(`refutes the mapping that ${other} records as ${e.kind}`);
     return p;
   }
 
@@ -469,13 +570,13 @@ function evidence(world: World, id: string, e: Entry): string[] {
     const m = entryOfType(world, e.from, "machine", "from", p);
     const s = entryOfType(world, e.to, "structure", "to", p);
     if (m && s) {
-      for (const step of s.steps as string[]) if (!(step in e.binds)) p.push(`the structure step ${step} is not bound`);
+      for (const step of s.steps as string[]) if (!has(e.binds, step)) p.push(`the structure step ${step} is not bound`);
       for (const [step, to] of Object.entries(e.binds as Record<string, string>)) {
         if (!(s.steps as string[]).includes(step)) p.push(`binds ${step}, which is not a step of ${e.to}`);
-        if (to !== "start" && !(to in m.steps)) p.push(`binds ${step} to ${to}, which is not a step of ${e.from} or start`);
+        if (to !== "start" && !has(m.steps, to)) p.push(`binds ${step} to ${to}, which is not a step of ${e.from} or start`);
       }
-      for (const law of keysOf(s.laws)) if (!(law in e.laws)) p.push(`no proof for the law ${law}`);
-      for (const law of keysOf(e.laws)) if (!(law in s.laws)) p.push(`proves ${law}, which is not a law of ${e.to}`);
+      for (const law of keysOf(s.laws)) if (!has(e.laws, law)) p.push(`no proof for the law ${law}`);
+      for (const law of keysOf(e.laws)) if (!has(s.laws, law)) p.push(`proves ${law}, which is not a law of ${e.to}`);
     }
     return p;
   }
@@ -483,10 +584,15 @@ function evidence(world: World, id: string, e: Entry): string[] {
   if (e.kind === "extends") {
     const strong = entryOfType(world, e.from, "structure", "from", p);
     const weak = entryOfType(world, e.to, "structure", "to", p);
-    if (strong && weak)
-      for (const law of keysOf(weak.laws))
-        if (!(law in strong.laws) && !(law in (e.laws ?? {})))
-          p.push(`the law ${law} of ${e.to} is neither a law of ${e.from} by that name nor proved here`);
+    if (strong && weak) {
+      for (const law of keysOf(weak.laws)) {
+        if (has(e.laws, law)) continue;
+        if (!has(strong.laws, law)) p.push(`the law ${law} of ${e.to} is neither a law of ${e.from} by that name nor proved here`);
+        else if (strong.laws[law] !== weak.laws[law])
+          p.push(`the law ${law} is stated differently in ${e.from} and ${e.to}, so the name alone does not carry it`);
+      }
+      for (const law of keysOf(e.laws)) if (!has(weak.laws, law)) p.push(`proves ${law}, which is not a law of ${e.to}`);
+    }
     return p;
   }
 
@@ -502,18 +608,20 @@ function evidence(world: World, id: string, e: Entry): string[] {
   if (projection) {
     const by = e.merged.told_apart.by;
     if (by !== "state") {
-      if (!(by in from.reads)) p.push(`the merged pair is told apart by ${by}, which is not a read of ${e.from} or the word state`);
-      else if (by in e.reads)
+      if (!has(from.reads, by)) p.push(`the merged pair is told apart by ${by}, which is not a read of ${e.from} or the word state`);
+      else if (has(e.reads, by))
         p.push(`the merged pair is told apart by ${by}, a read the shadow keeps. A kept read that separates a merged pair refutes the projection.`);
     }
   }
 
   if (!e.mutants.length) p.push("no mutant: nothing shows this mapping can fail");
   for (const m of e.mutants as string[]) {
-    const mu = world.entries[m];
+    const mu = get(world.entries, m);
     if (!mu) p.push(`the mutant ${m} is not in the atlas`);
-    else if (mu.type !== "edge" || !("refuted" in mu) || "view" in mu) p.push(`the mutant ${m} is not a refuted mapping`);
+    else if (mu.type !== "edge" || !has(mu, "refuted") || has(mu, "view")) p.push(`the mutant ${m} is not a refuted mapping`);
     else if (mu.from !== e.from || mu.to !== e.to) p.push(`the mutant ${m} is not between ${e.from} and ${e.to}`);
+    else if (mu.kind !== e.kind) p.push(`the mutant ${m} is refuted as ${mu.kind}, which says nothing about a ${e.kind} mapping`);
+    else if (sameCite(mu.mapping, e.mapping)) p.push(`the mutant ${m} is this edge's own mapping, not a changed one`);
   }
   return p;
 }
@@ -548,8 +656,8 @@ function lines(world: World, cites: unknown[]): number {
   walk(cites, (o) => {
     if (!isCite(o)) return false;
     const key = `${o.file}#${o.name}`;
-    const src = world.sources.files[o.file];
-    const content = world.files[o.file];
+    const src = get(world.sources.files, o.file);
+    const content = get(world.files, o.file);
     if (!seen.has(key) && src && content !== undefined) {
       const span = findDecl(content, o.name, src.checker);
       if (span) n += span.end - span.start + 1;
@@ -578,7 +686,7 @@ export function evaluate(world: World): Report {
   const one = (id: string): EntryReport => {
     const cached = done.get(id);
     if (cached) return cached;
-    const e = world.entries[id]!;
+    const e = get(world.entries, id)!;
     const r: EntryReport = { id, type: String(e?.type), status: "incomplete", reasons: [] };
     if (isObj(e) && typeof e.kind === "string") r.kind = e.kind;
     done.set(id, r);
@@ -589,10 +697,10 @@ export function evaluate(world: World): Report {
     open.add(id);
     try {
       // 1 to 3: schema, names, evidence.
-      r.reasons.push(...(world.loadProblems?.[id] ?? []), ...schemaProblems(id, e));
+      r.reasons.push(...(get(world.loadProblems, id) ?? []), ...schemaProblems(id, e));
       if (!r.reasons.length) r.reasons.push(...names(world, id, e), ...evidence(world, id, e));
       if (r.reasons.length) return r;
-      if (e.type === "edge" && MAPPING_KINDS.includes(e.kind) && !("view" in e)) {
+      if (e.type === "edge" && MAPPING_KINDS.includes(e.kind) && !has(e, "view")) {
         r.cost = costOf(world, e);
         if (e.as_equality) r.as_equality = true;
       } else if (e.type === "edge" && e.kind === "fits") r.cost = costOf(world, e);
@@ -615,7 +723,7 @@ export function evaluate(world: World): Report {
           r.reasons.push(s.why);
         } else if (s.state === "fail") {
           own = "replay-failed";
-          const bad = world.replay[id]!.outcomes.filter((o) => o.seen !== o.expect);
+          const bad = get(world.replay, id)!.outcomes.filter((o) => o.seen !== o.expect);
           for (const o of bad) r.reasons.push(`${o.subject}: expected ${o.expect}, saw ${o.seen}`);
         } else own = "pass";
       }
@@ -635,11 +743,11 @@ export function evaluate(world: World): Report {
       }
 
       // 7: the refuted block, then the anchor.
-      if ("refuted" in e) {
+      if (has(e, "refuted")) {
         r.status = "refuted";
         return r;
       }
-      const unanchored = closure(world, id).filter((i) => world.entries[i]?.type === "machine" && !world.entries[i]!.anchor);
+      const unanchored = closure(world, id).filter((i) => get(world.entries, i)?.type === "machine" && !has(get(world.entries, i), "anchor"));
       if (unanchored.length) {
         r.status = "model-only";
         r.reasons.push(`no anchor: ${unanchored.join(", ")}`);
@@ -663,7 +771,7 @@ const DIRS = ["machines", "structures", "edges"] as const;
 /** Sorted matches, or none when the directory is not there. */
 function scan(pattern: string, cwd: string): string[] {
   try {
-    return [...new Bun.Glob(pattern).scanSync({ cwd, onlyFiles: true })].sort();
+    return [...new Bun.Glob(pattern).scanSync({ cwd, onlyFiles: true, followSymlinks: true })].sort();
   } catch {
     return [];
   }
@@ -671,21 +779,25 @@ function scan(pattern: string, cwd: string): string[] {
 
 /** Reads the atlas under `<root>/research/atlas`. Every path in a world is relative to `root`. */
 export async function loadWorld(root: string, atlasDir = "research/atlas"): Promise<World> {
+  // Null-prototype maps: an entry filed as `__proto__` or `constructor` is an entry like any other.
+  const map = <T>(from: Record<string, T> = {}): Record<string, T> => Object.assign(Object.create(null), from);
   const world: World = {
-    entries: {},
-    sources: { files: {}, projects: {} },
-    files: {},
-    projectFiles: {},
-    replay: {},
-    loadProblems: {},
+    entries: map(),
+    sources: { files: map(), projects: map() },
+    files: map(),
+    projectFiles: map(),
+    replay: map(),
+    loadProblems: map(),
   };
+  // Bytes are decoded without dropping a byte-order mark, so the blob computed here is git's.
+  const text = async (rel: string) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(await Bun.file(`${root}/${rel}`).arrayBuffer());
   const readJson = async (rel: string): Promise<unknown> => {
     const f = Bun.file(`${root}/${rel}`);
     return (await f.exists()) ? JSON.parse(await f.text()) : undefined;
   };
   const sources = (await readJson(`${atlasDir}/sources.json`)) as Partial<Sources> | undefined;
-  world.sources = { files: sources?.files ?? {}, projects: sources?.projects ?? {} };
-  world.replay = ((await readJson(`${atlasDir}/replay.json`)) as Record<string, ReplayRecord> | undefined) ?? {};
+  world.sources = { files: map(sources?.files), projects: map(sources?.projects) };
+  world.replay = map((await readJson(`${atlasDir}/replay.json`)) as Record<string, ReplayRecord> | undefined);
 
   for (const dir of DIRS) {
     const paths = scan("*.json", `${root}/${atlasDir}/${dir}`);
@@ -700,14 +812,21 @@ export async function loadWorld(root: string, atlasDir = "research/atlas"): Prom
       }
       const want = dir === "machines" ? "machine" : dir === "structures" ? "structure" : "edge";
       if (isObj(entry) && entry.type !== undefined && entry.type !== want) problems.push(`a ${entry.type} filed under ${dir}`);
-      if (id in world.entries) problems.push(`the id ${id} is used by more than one entry`);
+      if (has(world.entries, id)) problems.push(`the id ${id} is used by more than one entry`);
       world.entries[id] = entry;
       if (problems.length) world.loadProblems![id] = problems;
     }
   }
 
-  for (const dir of Object.keys(world.sources.projects)) {
-    world.projectFiles[dir] = scan("**/*", `${root}/${dir}`).map((f) => `${dir}/${f}`);
+  // A project is what replay hands to AnTT: its project file and everything under its source directory.
+  for (const dir of anttProjects(world).keys()) {
+    let src = "src";
+    try {
+      src = JSON.parse(await text(`${dir}/antt-project.json`)).src ?? "src";
+    } catch {}
+    const found = scan("**/*", `${root}/${dir}/${src}`).map((f) => `${dir}/${src}/${f}`);
+    if (await Bun.file(`${root}/${dir}/antt-project.json`).exists()) found.push(`${dir}/antt-project.json`);
+    world.projectFiles[dir] = found.sort();
   }
   const wanted = new Set<string>();
   for (const e of Object.values(world.entries)) {
@@ -719,8 +838,7 @@ export async function loadWorld(root: string, atlasDir = "research/atlas"): Prom
   }
   for (const fs of Object.values(world.projectFiles)) for (const f of fs) wanted.add(f);
   for (const rel of wanted) {
-    const f = Bun.file(`${root}/${rel}`);
-    if (await f.exists()) world.files[rel] = await f.text();
+    if (await Bun.file(`${root}/${rel}`).exists()) world.files[rel] = await text(rel);
   }
   return world;
 }

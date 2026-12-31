@@ -60,9 +60,10 @@
       "file": "docs/spikes/compare-lean/src/Compare.lean",
       "name": "decode_stream"
     },
-    "the compiled reference runs the sentinel fold": {
+    "the reference function equals the sentinel fold body": {
       "file": "docs/spikes/compare-lean/src/Compare.lean",
       "name": "reference_csimp_proof"
     }
-  }
+  },
+  "note": "The second crossed result is the equality that the csimp attribute uses to redirect compiled callers. The lemma states the equality only. What the compiled code runs is in the compare-lean finding."
 }

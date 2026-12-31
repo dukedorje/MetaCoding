@@ -12,5 +12,5 @@
       "name": "due_separates_after_two"
     }
   },
-  "note": "Phases 1 and 2 agree on due now and after one tick, and differ after two."
+  "note": "Phases 1 and 2 agree on due after one tick and differ after two. That is the witness. They also agree now, by hidden_same_due."
 }

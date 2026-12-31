@@ -1,7 +1,7 @@
 {
   "type": "edge",
   "id": "rank-to-sentinel-raw",
-  "title": "Dropping the plus one loses the round trip",
+  "title": "Dropping the plus one merges empty with rank 0, so nothing undoes it",
   "kind": "isomorphic",
   "from": "rank-fold",
   "to": "sentinel-fold",
@@ -13,7 +13,7 @@
     "obligation": "round_trip:source",
     "witness": {
       "file": "docs/spikes/compare-lean/src/Compare.lean",
-      "name": "raw_not_sent"
+      "name": "raw_not_injective"
     }
   }
 }

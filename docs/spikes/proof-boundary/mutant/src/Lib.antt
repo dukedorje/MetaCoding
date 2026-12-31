@@ -1,5 +1,6 @@
 -- Negative control. Swapped bit weights do not commute with tickB.
--- The checker must reject false-comm.
+-- The checker must reject false-comm. Each phase has its own clause, so the
+-- rejection is about the mapping and not about an open variable.
 from std.Bool use Bool, false, true
 from std.Path use refl, ◌≡◌
 
@@ -25,4 +26,7 @@ toSwap p2 = (false, true)
 toSwap p3 = (true, true)
 
 pub false-comm : (p : Phase) → toSwap (tickP p) ≡ tickB (toSwap p)
-false-comm p = refl
+false-comm p0 = refl
+false-comm p1 = refl
+false-comm p2 = refl
+false-comm p3 = refl

@@ -209,10 +209,9 @@ theorem raw_merged_distinct : (none : Option Nat) ≠ some 0 := by
   intro h
   cases h
 
-/-- `toRaw` is not a mapping onto the sentinel machine: the round trip fails. -/
-theorem raw_not_sent : fromSent (toRaw (some 0)) ≠ some 0 := by
-  intro h
-  cases h
+/-- `toRaw` sends two different states to one, so no mapping undoes it. -/
+theorem raw_not_injective : toRaw none = toRaw (some 0) ∧ (none : Option Nat) ≠ some 0 :=
+  ⟨rfl, raw_merged_distinct⟩
 
 /-- `toSent` is not a mapping onto the raw machine: it does not keep the step. -/
 theorem sent_not_raw : toSent (observe none 0) ≠ stepRaw (toSent none) 0 := by
