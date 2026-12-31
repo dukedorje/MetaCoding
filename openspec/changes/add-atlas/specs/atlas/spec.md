@@ -4,23 +4,40 @@
 The atlas SHALL hold machines, structures and edges as separate entries,
 each with a stable id. An edge SHALL name its kind as one of `fits`,
 `isomorphic`, `projection`, `embedding`, `extends` or `agrees-on-tests`,
-and SHALL name the entries it joins.
+and SHALL name the entries it joins. An entry SHALL NOT carry a field
+the checker does not know.
 
 #### Scenario: An edge names a machine that is not in the atlas
 - GIVEN an edge whose `from` is an id with no entry
 - WHEN the checker runs
 - THEN that edge's status is `incomplete` and the missing id is named
 
+#### Scenario: An entry carries an unknown field
+- GIVEN an edge entry with a `lines` field written by hand
+- WHEN the checker runs
+- THEN that edge's status is `incomplete` and `lines` is named
+
+### Requirement: A citation names a declaration
+A citation SHALL be a file and a declaration name. The checker SHALL
+locate the declaration, and SHALL report `incomplete` when the file or
+the name is not found. Line counts SHALL be computed from the located
+declarations. An entry SHALL NOT store a count or a line number.
+
+#### Scenario: A cited lemma was renamed
+- GIVEN an edge citing `tick_comm` in a file that no longer declares it
+- WHEN the checker runs
+- THEN the edge's status is `incomplete` and `tick_comm` is named
+
 ### Requirement: A machine states its anchor
-A machine entry SHALL list state, start, steps, reads and what was left
-out. It SHALL either carry an anchor (source location, commit and the
-trace command on which the lists and the running code agreed) or be
-reported as `model-only`. An edge that touches a `model-only` machine
-SHALL report `model-only` and SHALL NOT report `checked`.
+A machine entry SHALL cite its state, its start, every step and every
+read, and SHALL list what was left out. It SHALL either carry an anchor
+(a source file, a trace command and the committed record of its output)
+or have none. An entry whose closure contains a machine with no anchor
+SHALL NOT report `checked`.
 
 #### Scenario: Both sides were written as the specification
 - GIVEN the phase machine and the bit-pair machine, neither with an anchor
-- AND an isomorphic edge between them whose proofs all pass
+- AND an isomorphic edge between them with a matching passing replay record
 - WHEN the checker runs
 - THEN the edge's status is `model-only`
 
@@ -30,76 +47,124 @@ report `incomplete`, naming what is missing, when any of it is absent.
 
 | Kind | Required |
 | --- | --- |
-| `isomorphic` | Start obligation, one commuting obligation for every step of the source machine, one obligation for every read, both round trips |
-| `projection` | Start, every step, every read of the shadow, a merged pair and the continuation that separates it |
-| `embedding` | Start, every step, every read of the part, one round trip, a state of the whole that is not reached |
-| `fits` | One proof for every law of the structure |
-| `extends` | One proof that each law of the weaker structure follows |
-| `agrees-on-tests` | The test command and its counts, and no crossing results |
+| `isomorphic` | Mapping, inverse, start obligation, an obligation for every source step and every source read, every target step and read reached, both round trips, a mutant |
+| `projection` | Mapping, start obligation, an obligation for every source step, every shadow step reached, an obligation onto every shadow read, proof that every shadow state is reached, a merged pair, a mutant |
+| `embedding` | Mapping, start obligation, an obligation for every step and read of the part, the round trip through the whole, an unreached state of the whole, a mutant |
+| `fits` | Every structure step bound, at least one proof for every law of the structure |
+| `extends` | Each law of the weaker structure is a law of the stronger by name, or has a proof |
+| `agrees-on-tests` | A test command and the committed record of its output, and no crossing results |
 
 #### Scenario: An isomorphic edge omits one step
 - GIVEN a source machine with steps `tick` and `reset`
-- AND an isomorphic edge that carries a commuting obligation for `tick` only
+- AND an isomorphic edge that carries an obligation for `tick` only
 - WHEN the checker runs
 - THEN the edge's status is `incomplete` and `reset` is named
 
-#### Scenario: A projection carries no merged pair
-- GIVEN a projection edge with every obligation and no merged pair
+#### Scenario: A merging map that misses a shadow state
+- GIVEN a projection edge with every obligation and a merged pair
+- AND no proof that every shadow state is reached
 - WHEN the checker runs
-- THEN the edge's status is `incomplete`
+- THEN the edge's status is `incomplete` and `covers` is named
+
+### Requirement: A merged pair is told apart outside the shadow
+A projection's merged pair SHALL cite a proof that two source states
+share a shadow, and SHALL name what tells them apart. That observer
+SHALL be a source read with no obligation onto the shadow, or the
+source state itself. An edge whose merged pair is told apart by a read
+the shadow keeps SHALL be `incomplete`.
+
+#### Scenario: A valid projection whose hidden state never shows in the shadow
+- GIVEN a projection edge whose merged pair is told apart by a source read the shadow does not keep
+- AND every other required evidence
+- WHEN the checker runs
+- THEN the edge is not `incomplete`
+
+#### Scenario: The observer is a kept read
+- GIVEN a projection edge whose merged pair names a read that has an obligation onto the shadow
+- WHEN the checker runs
+- THEN the edge's status is `incomplete` and the read is named
 
 ### Requirement: A mapping is shown to be able to fail
-Every `isomorphic`, `projection` and `embedding` edge SHALL name a
-mutant of its mapping and the evidence that the mutant was rejected. A
-refuted mapping SHALL be kept as an entry with status `refuted` and the
-witness that refuted it.
+Every `isomorphic`, `projection` and `embedding` edge SHALL name at
+least one mutant. A mutant SHALL be a refuted edge between the same two
+machines. A refuted entry SHALL give the obligation that fails and a
+witness, which is a declaration that must be admitted or a project that
+must be rejected with a stated message. A refuted entry SHALL be kept
+and reported.
 
 #### Scenario: The swapped bit weights
-- GIVEN an entry for the swapped-weight mapping from phases to bit pairs
-- AND the witness `wrong_translation_fails`
+- GIVEN a refuted edge for the swapped-weight mapping from phases to bit pairs
+- AND the witness `wrong_translation_fails` with a matching passing replay record
 - WHEN the checker runs
 - THEN the entry's status is `refuted` and it appears in the report
 
-### Requirement: An entry goes stale when what it cites changes
-Every reference to a proof, a mapping or anchored source SHALL record
-the git blob of the file it cites. When the current blob differs the
-checker SHALL report `stale` for that entry and for every edge that
-depends on it.
+#### Scenario: A read that is not enough state
+- GIVEN a refuted entry naming the `due` read of the phase machine as a view and `tick` as the step it cannot carry
+- AND the witness `due_separates_after_two` with a matching passing replay record
+- WHEN the checker runs
+- THEN the entry's status is `refuted`
 
-#### Scenario: The cited Lean file is edited
-- GIVEN an edge whose commuting obligation cites `Phase.lean` at a recorded blob
-- WHEN `Phase.lean` changes and the checker runs
+### Requirement: Checked means replayed and unchanged
+The replay command SHALL write one record per entry holding the digest
+of the entry's closure, the git blob of every file cited in that
+closure, the checker and pin per file, each expected outcome by name
+with what was seen, and a result. The closure of an entry is the entry
+and every entry it names, including mutants and their machines. The
+checker SHALL report `unreplayed` when an entry that cites something
+has no record, `stale` when the record's digest or any blob differs
+from the current one, and `replay-failed` when a matching record's
+result is `fail`. It SHALL report `refuted`, `model-only` or `checked`
+only on a matching record whose result is `pass`.
+
+#### Scenario: Same entry, with and without a replay record
+- GIVEN two copies of an anchored edge with identical content
+- AND a matching passing record for the first only
+- WHEN the checker runs
+- THEN the first is `checked` and the second is `unreplayed`
+
+#### Scenario: An obligation is repointed after replay
+- GIVEN an edge with a matching passing record
+- WHEN one of its obligations is changed to cite a different declaration in the same file
 - THEN the edge's status is `stale`
 
-### Requirement: Status is a named tag
-The checker SHALL report exactly one of `checked`, `model-only`,
-`stale`, `incomplete` or `refuted` for every entry, and SHALL exit
-non-zero when any entry is `incomplete` or `stale`. It SHALL NOT reduce
-the report to a single pass or fail.
+#### Scenario: The cited file is edited
+- GIVEN an edge with a matching passing record
+- WHEN a file it cites changes
+- THEN the edge's status is `stale`
 
-#### Scenario: A clean seed
-- GIVEN the seed atlas with no stale or incomplete entry
-- WHEN the checker runs
-- THEN it exits zero and prints a count for each of the five tags
+#### Scenario: A refuted mapping's witness file changes
+- GIVEN a refuted edge with a matching passing record, named as the mutant of an isomorphic edge
+- WHEN the witness file changes
+- THEN the refuted edge is `stale` and the isomorphic edge is `stale`
 
-### Requirement: Costs are derived
-An edge SHALL cite the line spans of its mapping, of each crossing
-result and of the direct proof it was priced against. The checker SHALL
-compute every line count from those spans. An entry SHALL NOT store a
-count.
-
-#### Scenario: A hand-written count
-- GIVEN an edge entry with a `lines` field written by hand
-- WHEN the checker runs
-- THEN the entry is rejected by the schema
-
-### Requirement: Replay reruns the cited proofs
-The replay command SHALL run each entry's proofs with the checker and
-version the entry pins, SHALL confirm that every cited declaration is
-admitted and every cited mutant is rejected, and SHALL report by name
-any that is not.
+### Requirement: Replay separates a rejection from a broken run
+For a project that must be rejected, replay SHALL record a pass only
+when the checker ran, exited with a rejection and printed the stated
+message. A rejection with another message SHALL be recorded as a
+failure. A missing checker SHALL be reported as `tool-missing` and
+SHALL write no record. For a declaration that must be admitted, replay
+SHALL confirm that declaration by name.
 
 #### Scenario: A mutant that now passes
-- GIVEN an edge whose mutant is admitted by the pinned checker
+- GIVEN a refuted edge whose project is admitted by the pinned checker
 - WHEN replay runs
-- THEN the edge is reported with the mutant's name and replay exits non-zero
+- THEN the record's result is `fail`, the project is named and replay exits non-zero
+
+#### Scenario: The checker is not installed
+- GIVEN an entry citing a file whose checker is missing
+- WHEN replay runs
+- THEN the entry is reported `tool-missing` and its record is left as it was
+
+### Requirement: Status is a named tag
+The checker SHALL report exactly one of `incomplete`, `declared`,
+`unreplayed`, `stale`, `replay-failed`, `refuted`, `model-only` or
+`checked` for every entry. It SHALL exit non-zero when any entry is
+`incomplete`, `unreplayed`, `stale` or `replay-failed`. It SHALL NOT
+reduce the report to a single pass or fail. An entry that names another
+entry SHALL take the more urgent of its own status and that entry's, in
+the order `incomplete`, `replay-failed`, `stale`, `unreplayed`.
+
+#### Scenario: A clean seed
+- GIVEN the seed atlas after a passing replay
+- WHEN the checker runs
+- THEN it exits zero and prints a count for each tag

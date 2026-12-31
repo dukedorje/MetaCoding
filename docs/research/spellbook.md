@@ -72,8 +72,9 @@ the decision that might change. Ask whether forgetting a distinction
 could change that decision, including after one more event.
 
 A view that drops a distinction is a candidate projection. The
-`conflict` in step 3 is a merged pair that matters to the caller, and
-the continuation in step 5 shows the hidden state.
+`conflict` in step 3 is a pair it merges whose answers differ. If the
+caller's answer is one the view was meant to keep, the pair refutes the
+projection. Otherwise it shows the hidden state.
 
 In [Route 02](../library/register.md), the screen still says A. The
 synchronizer has accepted a new write. The next event exposes what the
@@ -313,7 +314,7 @@ which, and go on with the weaker claim.
 | --- | --- | --- |
 | Mutant | Change one detail of the mapping. It must fail. | Swapping the bit weights fails at phase 0, `wrong_translation_fails` |
 | Count the survivors | Ask how many mappings pass. If several do, the steps do not say which state is which. Add the step or read that does. | `tick` is one cycle of four, so a mapping that commutes with it is fixed by where phase 0 lands. That leaves four. Requiring `reset` to land on the bit machine's reset state leaves one. This is a counting argument and no lemma checks it. |
-| Merged pair | Look for two states with the same reads now and different reads after more steps | Phases 1 and 2 agree on `due` now and after one tick, and differ after two, `due_separates_after_two` |
+| Merged pair | For a candidate projection, look for two states it merges whose kept reads differ after more steps. Finding one refutes it. | Phases 1 and 2 agree on `due` now and after one tick, and differ after two, `due_separates_after_two`. So `due` alone is not enough state to carry `tick`. |
 | Reading of the domain | Ask the owners which rule they mean | Two withdrawal programs agree under "take what remains" and differ under "decline", in the [transfer study](../../research/reflect/transfer.md) |
 | What was left out | Reread the fifth list of each machine | A [rank-only reading can agree while the chosen payload does not](../spikes/discover-operations/finding.md) |
 
@@ -327,9 +328,10 @@ which, and go on with the weaker claim.
 | Embedding | Laws that hold for every state of the whole hold on the part |
 | Agrees on tests | Evidence. No proof moves. |
 
-For a projection, replacing a source state by one representative of its
-shadow keeps an answer exactly when that answer never differs across a
-merged pair. That is `safe_iff` in
+For a projection, suppose a rewrite keeps every state's shadow and picks
+the same representative for all states with one shadow. Then it keeps
+an answer exactly when that answer never differs across a merged pair.
+That is `safe_iff`, with those two premises, in
 [Information.lean](../../research/reflect/Information.lean).
 
 Our two checkers move results differently across an isomorphic edge. In
@@ -351,9 +353,13 @@ yourself as the specification, no real source has been checked yet.
 
 ### 8. Record the edge
 
-Keep the mapping, the three obligations, the mutant that failed, the
-number of survivors, the merged pair and its continuation for a
-projection, what was left out, both costs and the commit. Keep a refuted
+Keep the mapping, the three obligations, the mutant that failed, what
+was left out and the proofs you priced it against. For a projection
+also keep the proof that it reaches every shadow state, a merged pair,
+and the source read that tells the pair apart. That read must be one
+the shadow does not keep. If a read the shadow keeps separates the
+pair, as `due` does for phases 1 and 2, you have refuted the
+projection. Keep a refuted
 mapping too, with its witness. Until the atlas exists these go in a
 spike finding. The planned format is in
 [`openspec/changes/add-atlas`](../../openspec/changes/add-atlas/proposal.md).
