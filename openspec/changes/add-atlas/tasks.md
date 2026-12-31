@@ -24,7 +24,10 @@
 - [x] Close the 14 reproduced findings in [the judge's review](reviews/2026-12-31-judge.md), each with a test that fails when the fix is taken out
 - [x] Ask Lean from outside the cited file: compile, kernel replay, `Probe.lean`
 - [x] Bring the spec delta, the design and the README in line with the stricter rules
-- [ ] A second fresh judge, at the new tree, confirms the fixes and reports what it can still break
+- [x] A second fresh judge, at the new tree, confirms the fixes and reports what it can still break. It confirmed all 14 and broke ten more: [second review](reviews/2026-12-31-judge-2.md)
+- [x] Close the second judge's ten findings, each with a test
+- [x] A test for every rule the second judge found untested, each failing for its own reason, and tests that run the replay and check commands on a copy of the seed
+- [x] Correct the four spec sentences the code did not enforce
 
 - The seed machines are models we wrote. Every one will report
   `model-only` until it has an anchor. That is the expected result and

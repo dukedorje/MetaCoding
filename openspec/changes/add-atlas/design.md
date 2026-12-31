@@ -1,8 +1,9 @@
 # Design: add-atlas
 
 Revised 2026-12-31 after the [format spike](../../../docs/spikes/atlas-format/finding.md)
-and the [first advise](reviews/2026-12-31-advise.md), and again after a
-[fresh judge broke the built checker](reviews/2026-12-31-judge.md).
+and the [first advise](reviews/2026-12-31-advise.md), and again after
+[a fresh judge broke the built checker](reviews/2026-12-31-judge.md)
+and [a second one broke the fixes](reviews/2026-12-31-judge-2.md).
 
 ## Layout
 
@@ -32,6 +33,12 @@ A name that is not found makes the entry `incomplete`. Text inside a
 comment is not a declaration. A Lean name is the full one, so
 `theorem cheat` inside `namespace X` is `X.cheat`. A file checked by
 AnTT must lie inside the project `sources.json` assigns it to.
+
+A cited path is written one way only: no `.` or `..` part, no doubled
+slash, no `#`. Two citations of one file are then the same text, which
+the mutant rules compare. `sources.json` names what replay will run, so
+a pin must be a commit id and a toolchain must be a Lean release. Files
+are read as UTF-8 text, and one that is not cannot be cited.
 
 Finding the name is a reading of text. It locates and counts. What the
 checker holds under that name is replay's question.
@@ -130,9 +137,13 @@ file on its own, replays its declarations through the kernel with
 `leanchecker`, and runs `Probe.lean` on the compiled result. The probe
 imports only `Lean`. It prints, for each name, its kind, whether the
 cited file declares it and every axiom it rests on. A name is admitted
-when it is a theorem, definition or type declared in that file and
-rests on nothing outside `propext`, `Quot.sound` and
-`Classical.choice`.
+when it is a theorem, definition or type declared in that file, is not
+unsafe, and rests on nothing outside `propext`, `Quot.sound` and
+`Classical.choice`. Each of the three is matched together with the core
+module that declares it. A file can start with `prelude`, import part
+of the core library and declare an axiom of its own called `propext`.
+Only the compiled file is carried from the compile step to the two
+steps after it.
 
 Two earlier designs appended `#print axioms` to a copy of the file.
 The first believed any matching line in the output. The second fenced
@@ -142,9 +153,17 @@ answer itself, or redefine the command. Nothing the file prints is
 read now. A file in the module system is refused, because its proof
 bodies are kept where the probe does not read.
 
-An AnTT file is admitted when the checker's line for that file reports
-nothing rejected, no holes and no axiom. That is per file, not per
-name.
+**AnTT is asked for a report.** `antt report --declared` checks the
+whole project and answers in JSON. A cited name is admitted when the
+project's verdict is `accepted`, nothing was taken on trust, the cited
+file is a module of the project, and that module declares the name. An
+axiom anywhere the project rests on changes the verdict, so a proof
+over a sibling module's axiom is refused. A name that is only text in a
+comment is not among the declared names.
+
+A command's output is compared with its record byte for byte. Exit 127
+from a bare tool name is a missing tool. From a path it is a missing
+script, and that is a failure.
 
 ## Status
 
@@ -217,6 +236,19 @@ mutant is in that edge's closure.
   program.
 - **Switch the kernel check off.** Refused: the compiled file is
   replayed through the kernel.
+- **Declare your own `propext`.** Refused: an allowed axiom is matched
+  with the core module that declares it.
+- **Prove it from an axiom in another AnTT module.** Refused: the
+  project's verdict must be `accepted` with nothing on trust.
+- **Cite the edge's own mapping as its mutant under another spelling of
+  the path.** Refused: a cited path has one spelling.
+- **Point `sources.json` at another executable.** Refused: a pin is a
+  commit id and a toolchain is a Lean release.
+- **Redefine a word the lemma's statement uses.** A file can make
+  `False` mean `True` with one macro line, and `theorem cheat : False`
+  is then a proof of `True`. Replay admits it, correctly: the kernel
+  holds a true statement. The reader of the edge is fooled unless they
+  read the whole file. Known limit.
 - **Anchor a machine to a command that observes nothing.** An empty
   record is refused. A command that prints something unrelated is not.
   Known limit until the first real anchor exists.

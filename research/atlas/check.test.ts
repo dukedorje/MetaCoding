@@ -723,6 +723,11 @@ describe("judge 12: what findDecl will locate", () => {
       "",
       "private theorem hidden : True := trivial",
       "",
+      "private",
+      "-- judge-2 L1: a comment between the modifier and the declaration",
+      "",
+      "theorem hidden_past_comment : True := trivial",
+      "",
       "namespace Y",
       "mutual",
       "theorem in_mutual : True := trivial",
@@ -736,7 +741,7 @@ describe("judge 12: what findDecl will locate", () => {
       cases: { found: "X.inner", absent: "inner" },
     });
     const found = (n: string) => (findDecl(src, n, "lean") ? "found" : "absent");
-    expect(["in_block", "in_line", "looped", "hidden"].map(found)).toEqual(["absent", "absent", "absent", "absent"]);
+    expect(["in_block", "in_line", "looped", "hidden", "hidden_past_comment"].map(found)).toEqual(["absent", "absent", "absent", "absent", "absent"]);
     // Controls: the lines after each construct are still read as they are.
     // The `end` of a mutual block closes the block, not the namespace around it.
     expect(["after_line_comment", "Y.in_mutual", "Y.after_mutual", "after_mutual"].map(found)).toEqual(["found", "found", "found", "absent"]);
@@ -818,7 +823,7 @@ describe("judge-2: every rule, taken away, is noticed", () => {
     ["an id that is not lower-case", { id: "Bad_Id", before: (w) => void (w.entries.Bad_Id = machine("Bad_Id", "A")) }, "must be lower-case letters, digits and hyphens"],
     // judge-2 F2: the empty name.
     ["a citation with an empty name", { id: "a", before: (w) => void (w.entries.a!.results = { r: { file: FILE, name: "" } }) }, "a.results.r must be a citation"],
-    // judge-2 F3: a file and a name that join to another citation's text.
+    // judge-2 F3: a file and a name joined to another citation's text. With no # in a path, no two can.
     ["a cited path with # in it", { id: "a", before: (w) => void (w.entries.a!.results = { r: { file: "m/x#y/M.lean", name: "t" } }) }, "a.results.r must be a citation"],
     // judge-2 L4: a second spelling of the path of the edge's own mapping.
     ["a cited path with .. in it", { id: "a-b-bad", before: (w) => void (w.entries["a-b-bad"]!.mapping = { file: "m/../m/M.lean", name: "toB" }) }, "a-b-bad.mapping must be a citation"],
@@ -841,14 +846,6 @@ describe("judge-2: every rule, taken away, is noticed", () => {
       expect(status(k)).toBe("incomplete");
       expect(reasons(k)).toContain(reason);
     });
-
-  test("judge-2 F3: two citations that join to the same text are both looked for", () => {
-    const k: Case = {
-      id: "a",
-      before: (w) => (void (w.files["m/x.lean"] = "theorem t : True := trivial\n"), void (w.entries.a!.results = { one: { file: "m/gone.lean", name: "t" }, two: { file: "m/x.lean", name: "t" } })),
-    };
-    expect(reasons(k)).toContain("cites m/gone.lean, which does not exist");
-  });
 
   test("a failed replay among the entries an edge names outranks a stale one", async () => {
     const failA = (w: World) => void (w.replay.a = makeRecord(w, "a", seen(w, "a", { [`decl:${FILE}#startA`]: "not found" })));
@@ -1330,6 +1327,15 @@ describe.skipIf(!haveAntt)("judge-2 F1 and F2: AnTT admits a name the project ac
       },
       cases: { admitted: honest, "rests-on-an-axiom": forged },
     });
+  }, 120_000);
+
+  test("judge-2 L3: a project replay cannot lay out fails by name and does not throw", () => {
+    const root = onDisk({
+      "p/antt-project.json": JSON.stringify({ name: "p", src: "src", mounts: { std: "src" } }),
+      "p/src/Lib.antt": `${head}\npub same : false ≡ false\nsame = refl\n`,
+    });
+    expect(said(ask(root, ["same"]), "same")).toBe("the project was not admitted (exit 2)");
+    expect(askRejection(root, "p", anttPin, "x")).toBe("the checker failed (exit 2)");
   }, 120_000);
 
   test("a name written only in a comment, or brought in from another module, is not this file's declaration", () => {

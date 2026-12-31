@@ -212,6 +212,7 @@ function runAntt(root: string, project: string, pin: string, command: string[]):
     for (const mount of Object.values(config.mounts ?? {})) symlinkSync(lib, join(dir, mount));
     mkdirSync(join(dir, "cache"));
   } catch (err) {
+    // A project replay cannot lay out is that project's failure. It does not stop the replay of the others.
     return refused(`the project could not be set up for the checker: ${(err as Error).message}`);
   }
   return sh([antt, ...command, "--no-cache", src], dir, { ANTT_CACHE_DIR: join(dir, "cache") });
@@ -258,23 +259,13 @@ export function replay(root: string, world: World): { records: Record<string, Re
   for (const [file, names] of namesByFile) {
     const src = get(world.sources.files, file)!;
     const list = [...names].sort();
-    let said: Map<string, string> | "tool-missing";
-    try {
-      said = src.checker === "lean" ? askLean(root, file, src.toolchain, list) : askAntt(root, src.project, src.pin, file, list);
-    } catch (err) {
-      // One file's trouble is that file's failure. It does not stop the replay of the others.
-      said = new Map(list.map((n) => [n, `the checker could not be run: ${(err as Error).message}`]));
-    }
+    const said = src.checker === "lean" ? askLean(root, file, src.toolchain, list) : askAntt(root, src.project, src.pin, file, list);
     if (said === "tool-missing") missing.add(file);
     else for (const [n, v] of said) declSeen.set(`decl:${file}#${n}`, v);
   }
   for (const key of witnesses.keys()) {
     const [project, message] = JSON.parse(key) as [string, string];
-    try {
-      witnesses.set(key, askRejection(root, project, get(world.sources.projects, project)!.pin, message));
-    } catch (err) {
-      witnesses.set(key, `the checker could not be run: ${(err as Error).message}`);
-    }
+    witnesses.set(key, askRejection(root, project, get(world.sources.projects, project)!.pin, message));
   }
   const commandRuns = new Map<string, ReturnType<typeof sh>>();
 

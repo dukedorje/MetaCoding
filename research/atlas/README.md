@@ -32,14 +32,18 @@ moved. `replay.ts` is the only writer of `replay.json`.
 For a Lean file, replay compiles it, replays its declarations through
 the kernel with `leanchecker`, and runs [Probe.lean](Probe.lean) on
 the compiled result. A cited name is admitted when it is a theorem,
-definition or type declared in that file and rests on nothing outside
-`propext`, `Quot.sound` and `Classical.choice`. Replay reads nothing
-the file prints. A file in the module system is refused.
+definition or type declared in that file, is not unsafe, and rests on
+nothing outside `propext`, `Quot.sound` and `Classical.choice` as the
+core library declares them. Replay reads nothing the file prints. A
+file in the module system is refused.
 
-For an AnTT file, replay checks its whole project. The file is
-admitted when AnTT reports nothing rejected, no holes and no axiom for
-it. A project that must be rejected passes only with exit 1 and the
-stated message.
+For an AnTT file, replay asks `antt report --declared` about its whole
+project. A cited name is admitted when the project's verdict is
+`accepted` with nothing on trust and the cited file's module declares
+the name. A project that must be rejected passes only with exit 1 and
+the stated message.
+
+A command must reproduce its record byte for byte and exit 0.
 
 Replay needs the pinned Lean through elan and the pinned AnTT build.
 Without one it reports `tool-missing` and leaves the old record. The
@@ -54,8 +58,10 @@ seed has no `checked` entry. That is the honest state.
    mapping and its proofs.
 2. Write one JSON file per entry under `machines/`, `structures/` or
    `edges/`. The file name is the id. Copy the nearest existing entry.
-   A citation is a file and a declaration name. Add the file to
-   `sources.json` with its checker and pin if it is new.
+   A citation is a file and a declaration name. Write the path one
+   way, from the repository root, with no `..`. Add the file to
+   `sources.json` with its checker and pin if it is new. A pin is a
+   commit id. A Lean toolchain is a release, `leanprover/lean4:vX.Y.Z`.
 3. Run `check.ts`. It names whatever is missing.
 4. Add a refuted entry for a mutant of your mapping, with the lemma
    that shows it fails, and list it under `mutants`. The mutant has
@@ -101,14 +107,28 @@ An anchor's record must be non-empty and must not be the source file.
   a source read exactly or computes a coarser one from it. In
   `rank-to-raw` the shadow's read is coarser, so the pair is recorded
   as told apart by `state`.
-- For AnTT a declaration counts as admitted when its whole file is
-  admitted with nothing rejected, no holes and no axiom. Lean is
-  checked by name.
+- A file can redefine a word its own lemma uses. One macro line makes
+  `False` mean `True`, and `theorem cheat : False` is then a checked
+  proof of `True`. Replay admits it. Read the whole file, not only the
+  cited declaration.
+- A project witness shows that one written proof is rejected. That is
+  weaker than a declaration proving the mapping fails. The AnTT mutant
+  of the seed is of the weaker sort and its Lean twin of the stronger.
+- A Lean file that imports a sibling file cannot be cited: replay
+  compiles each cited file alone. A project with a second mounted
+  library cannot be replayed either.
+- Declarations are located by reading text. Some forms are missed and
+  the entry is then `incomplete`: in Lean `def foo.{u}`, `nonrec
+  theorem`, `set_option … in theorem` and names local to a `where`; in
+  AnTT a signature whose colon is on the next line, `unfoldable pub`,
+  `instance pub`, `pub record` and members of `mod X where`. A string
+  holding `/-` hides what follows it.
 - A project that must be rejected is matched by the message its author
   wrote, and it holds its own copy of the machines. A loose message, or
   a claim that fails for an unrelated reason, passes. The seed's AnTT
   mutant had exactly that fault until 2026-12-31.
-- An anchor's command is not checked to run the machine it anchors.
+- An anchor's command is not checked to run the machine it anchors,
+  and a `tests` command is not checked to test the two machines.
 - Compiling a Lean file runs the code in it. Replay defends against a
   forged answer and an unchecked proof. It does not defend against a
   file that attacks the machine it runs on.
@@ -118,8 +138,11 @@ An anchor's record must be non-empty and must not be the source file.
   the code under test changes.
 - `replay.json` is bound to digests and blobs. That catches ordinary
   edits and does not stop someone forging the whole record.
-- A fresh judge broke the first version of these rules in 14 ways. The
-  findings and the fixes are in the
-  [judge's review](../../openspec/changes/add-atlas/reviews/2026-12-31-judge.md).
+- A fresh judge broke the first version of these rules in 14 ways, and
+  a second judge broke the fixed version in ten more. The findings and
+  the fixes are in the
+  [first](../../openspec/changes/add-atlas/reviews/2026-12-31-judge.md)
+  and [second](../../openspec/changes/add-atlas/reviews/2026-12-31-judge-2.md)
+  reviews. Expect a third to find more.
 - No embedding and no agrees-on-tests edge exists yet outside the
   tests. No machine is anchored.

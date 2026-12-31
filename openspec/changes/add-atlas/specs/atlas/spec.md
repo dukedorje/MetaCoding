@@ -29,8 +29,16 @@ locate the declaration, and SHALL report `incomplete` when the file or
 the name is not found. Text inside a comment SHALL NOT count as a
 declaration. A Lean name SHALL be the full name, namespaces included.
 A file checked by AnTT SHALL lie inside the project it is assigned to.
-Line counts SHALL be computed from the located declarations. An entry
-SHALL NOT store a count or a line number.
+A cited path SHALL be written one way only, with no `.` or `..` part
+and no `#`, and a cited name SHALL NOT be empty. A cited file SHALL be
+UTF-8 text. Line counts SHALL be computed from the located
+declarations. An entry SHALL have no field for a count or a line
+number.
+
+Each cited file's entry in `sources.json` names what replay runs. A
+pin SHALL be a commit id, a Lean toolchain SHALL be a Lean release, and
+a checker the atlas does not know SHALL make the citing entry
+`incomplete`.
 
 #### Scenario: A cited lemma was renamed
 - GIVEN an edge citing `tick_comm` in a file that no longer declares it
@@ -42,14 +50,25 @@ SHALL NOT store a count or a line number.
 - WHEN the checker runs
 - THEN the entry's status is `incomplete`
 
+#### Scenario: A second spelling of a cited path
+- GIVEN a refuted edge whose mapping cites `src/../src/Phase.lean`
+- WHEN the checker runs
+- THEN the entry's status is `incomplete`
+
+#### Scenario: A pin that is a path
+- GIVEN an entry citing a file whose pin in `sources.json` is `../../elsewhere`
+- WHEN the checker runs
+- THEN the entry's status is `incomplete` and replay runs nothing for it
+
 ### Requirement: A machine states its anchor
-A machine entry SHALL cite its state, its start, every step and every
-read, and SHALL list what was left out. It SHALL either carry an anchor
+A machine entry SHALL describe its state in words, SHALL cite its
+start, every step and every read, and SHALL carry a list of what was
+left out. An empty list is a claim that nothing was. It SHALL either carry an anchor
 (a source file, a trace command and the committed record of its output)
 or have none. An anchor's record SHALL be non-empty and SHALL NOT be
 the source file. An entry whose closure contains a machine with no
 anchor SHALL NOT report `checked`. The words `state`, `unchanged` and
-`start` SHALL NOT name a read or a step.
+`start` SHALL NOT name a read or a step of a machine.
 
 #### Scenario: Both sides were written as the specification
 - GIVEN the phase machine and the bit-pair machine, neither with an anchor
@@ -195,10 +214,21 @@ For a Lean declaration that must be admitted, replay SHALL NOT read
 anything the cited file prints. It SHALL compile the file, replay the
 file's declarations through the kernel, and ask a separate program
 about each name. A name SHALL be admitted only when it is a theorem,
-definition or type declared in the cited file and rests on no axiom
-outside `propext`, `Quot.sound` and `Classical.choice`. For a file
-checked by AnTT, replay SHALL admit it only when the checker reports
-nothing rejected, no holes and no axiom for that file.
+definition or type declared in the cited file, is not unsafe, and rests
+on no axiom outside `propext`, `Quot.sound` and `Classical.choice` as
+the core library declares them. An axiom of one of those names declared
+anywhere else SHALL NOT count.
+
+For a name in a file checked by AnTT, replay SHALL admit it only when
+the checker's verdict on the whole project is accepted, with no axiom,
+no hole and nothing taken on trust, and the cited file's own module
+declares the name.
+
+For a command, replay SHALL compare its output with the record byte for
+byte and SHALL record a non-zero exit as a failure. A command that is a
+bare tool name and is not installed SHALL be reported as `tool-missing`.
+A command that is a path to a script that is not there SHALL be a
+failure.
 
 #### Scenario: A mutant that now passes
 - GIVEN a refuted edge whose project is admitted by the pinned checker
@@ -221,9 +251,25 @@ nothing rejected, no holes and no axiom for that file.
 - WHEN replay runs on an entry citing any name in that file
 - THEN the record's result is `fail`
 
-#### Scenario: An axiom in an AnTT file
-- GIVEN an AnTT file that declares an axiom and a declaration derived from it
-- WHEN replay runs on an entry citing the derived declaration
+#### Scenario: A file's own axiom named propext
+- GIVEN a Lean file that declares `axiom propext : False` of its own and proves `False` from it
+- WHEN replay runs on an entry citing that proof
+- THEN the record's result is `fail`
+
+#### Scenario: An axiom in an AnTT project
+- GIVEN an AnTT project in which one module declares an axiom
+- AND a second module whose proof rests on it
+- WHEN replay runs on an entry citing any name in the second module
+- THEN the record's result is `fail`
+
+#### Scenario: An AnTT name that is only written in a comment
+- GIVEN an AnTT file that is admitted and mentions `cheat` only inside a comment
+- WHEN replay runs on an entry citing `cheat`
+- THEN the record's result is `fail`
+
+#### Scenario: The trace script was deleted
+- GIVEN a machine anchored to `./t/trace.sh` with a passing record
+- WHEN the script is removed and replay runs
 - THEN the record's result is `fail`
 
 #### Scenario: The same claim over the right mapping
