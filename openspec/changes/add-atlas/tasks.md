@@ -3,15 +3,15 @@
 - [x] Fresh advise accepts `design.md` and the spec delta
 - [x] Spike H1: write the `proof-boundary` and `compare-lean` entries by hand against the draft format, before any checker code. Finding: `docs/spikes/atlas-format/finding.md`
 - [x] Revise the format from what H1 showed
-- [ ] Entry schema for machine, structure and edge
-- [ ] `check.ts`: schema, name resolution, the per-kind evidence rules, the replay record match, derived costs, the eight named statuses
-- [ ] A contrast pair for every rule in the checker, using `src/testkit/discriminate.ts`
-- [ ] `replay`: rerun proofs and mutants with pinned checkers, report admitted and rejected by name
-- [ ] Add the start declarations and start lemmas the spike found missing to `Phase.lean`, `Compare.lean` and `proof-boundary/src/Lib.antt`
-- [ ] Seed machines: phase and bit pair in Lean and in AnTT, rank fold and sentinel fold in Lean
-- [ ] Seed structures: regroupable with an empty, and the reorderable one that extends it
-- [ ] Seed edges: phase to bit pair in Lean and in AnTT, rank fold to sentinel fold, the fits and extends edges, the refuted swapped weights and the refuted `due` view
-- [ ] Point step 8 of the spellbook's mapping practice at the atlas
+- [x] Entry schema for machine, structure and edge
+- [x] `check.ts`: schema, name resolution, the per-kind evidence rules, the replay record match, derived costs, the eight named statuses
+- [x] A contrast pair for every rule in the checker, using `src/testkit/discriminate.ts`
+- [x] `replay`: rerun proofs and mutants with pinned checkers, report admitted and rejected by name
+- [x] Add the start declarations and start lemmas the spike found missing to `Phase.lean`, `Compare.lean` and `proof-boundary/src/Lib.antt`
+- [x] Seed machines: phase and bit pair in Lean and in AnTT, rank fold, sentinel fold and raw fold in Lean
+- [x] Seed structures: regroupable with an empty, and the reorderable one that extends it
+- [x] Seed edges: phase to bit pair in Lean and in AnTT, rank fold to sentinel fold, the fits and extends edges, the rank fold's projection onto the raw fold, the refuted swapped weights and the refuted `due` view
+- [x] Point step 8 of the spellbook's mapping practice at the atlas
 
 ## Owed by advise (2026-12-31)
 
@@ -24,5 +24,5 @@
   the checker must say so.
 - Deferred, each with a bead: history to summary (needs citations into
   the pinned external kernel), register to displayed value (needs a
-  proof that the mapping keeps the steps), a proved projection, a proved
-  embedding, a structure-level proof of fold order.
+  proof that the mapping keeps the steps), a proved embedding, a
+  structure-level proof of fold order, an anchored machine.

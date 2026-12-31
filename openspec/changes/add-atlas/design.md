@@ -171,6 +171,22 @@ mutant is in that edge's closure.
   Refused: `covers` is required.
 - **Keep a status after the code moved.** Refused by blobs.
 
+## Found while seeding
+
+- A projection's read obligation does not say whether the shadow keeps
+  a source read exactly or computes a coarser one from it. In
+  `rank-to-raw` the rank fold's one read is its whole state, and the
+  shadow's read is coarser. The pair is recorded as told apart by
+  `state`. Naming the read would be reported as a refutation, which
+  would be wrong there. Tracked as a follow-up.
+- A structure, or an edge between structures, that cites a proof has no
+  machine in its closure and reports `checked`. That is intended: a
+  result proved from laws alone is about no code.
+- The seed gained one proved projection, `rank-to-raw`, from short
+  lemmas added to `Compare.lean`. The proposal said no new research;
+  these lemmas give `collapse_confuses` a home and let the projection
+  rules run on a real entry.
+
 ## Verified by the spike
 
 H1 was tested and found false as stated. The ten changes it forced are

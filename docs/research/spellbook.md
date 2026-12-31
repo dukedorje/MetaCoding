@@ -353,16 +353,18 @@ yourself as the specification, no real source has been checked yet.
 
 ### 8. Record the edge
 
-Keep the mapping, the three obligations, the mutant that failed, what
-was left out and the proofs you priced it against. For a projection
-also keep the proof that it reaches every shadow state, a merged pair,
-and the source read that tells the pair apart. That read must be one
-the shadow does not keep. If a read the shadow keeps separates the
-pair, as `due` does for phases 1 and 2, you have refuted the
-projection. Keep a refuted
-mapping too, with its witness. Until the atlas exists these go in a
-spike finding. The planned format is in
-[`openspec/changes/add-atlas`](../../openspec/changes/add-atlas/proposal.md).
+Write the edge into [the atlas](../../research/atlas/README.md). An
+entry holds the mapping, the three obligations, a mutant that failed and
+what was left out of each machine. For a projection it also holds the
+proof that every shadow state is reached, a merged pair, and what tells
+the pair apart. That must be something the shadow does not keep. If a
+read the shadow keeps separates the pair, as `due` does for phases 1
+and 2, you have refuted the projection, and the atlas keeps that too.
+
+Run `bun research/atlas/check.ts`. It names what is missing and gives
+the entry a status. The worked example is `phase-to-bits`, with
+`phase-to-bits-swapped` as its mutant and `phase-due-view` as the
+refuted view. `rank-to-raw` is a projection.
 
 ## Find the structure a machine fits
 
@@ -418,14 +420,17 @@ the Reflect kernel that is `summarize_append`.
 
 ### 6. Record the fit
 
-Keep the structure, the proof of each law, the case that removed each
-missing freedom, the caller's needs from step 4 and the commit.
+Write a `fits` edge into [the atlas](../../research/atlas/README.md),
+with a proof for each law. `rank-fits-regroupable` is the example. Keep
+the case that removed each missing freedom and the caller's needs from
+step 4 in the entry's note.
 
 ### What is checked
 
 The two practices above are done by hand today. No tool searches for a
-mapping or probes a law on your code. Every lemma named in them is
-checked in its own spike with a pinned checker. Run
-`sh docs/spikes/proof-boundary/repro-command.sh` for the scheduler. The
-counting argument in step 5 of the mapping practice and the table of
-what crosses each edge are stated here without a machine check.
+mapping or probes a law on your code. The atlas records what you found
+and rechecks it. `bun research/atlas/replay.ts` reruns every cited
+lemma and mutant with pinned Lean and AnTT, and
+`bun research/atlas/check.ts` reports whether anything has moved since.
+The counting argument in step 5 of the mapping practice and the table
+of what crosses each edge are stated here without a machine check.
