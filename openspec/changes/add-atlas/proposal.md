@@ -1,6 +1,6 @@
 # add-atlas
 
-> **PENDING**
+> **ACTIVE BUILD**
 
 ## Why
 
