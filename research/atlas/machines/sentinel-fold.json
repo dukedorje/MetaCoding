@@ -1,0 +1,32 @@
+{
+  "type": "machine",
+  "id": "sentinel-fold",
+  "title": "Greatest rank seen, stored as rank plus one with 0 for empty",
+  "caller": "A reader that needs the highest rank observed so far, and needs to know when nothing was observed.",
+  "state": "Nat",
+  "start": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "startSent"
+  },
+  "steps": {
+    "observe": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "step"
+    },
+    "join": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "joinSent"
+    }
+  },
+  "reads": {
+    "rank": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "fromSent"
+    }
+  },
+  "left_out": [
+    "the payload carried with a rank",
+    "ties between equal ranks",
+    "the TypeScript selector this models: it is a model written as the specification"
+  ]
+}

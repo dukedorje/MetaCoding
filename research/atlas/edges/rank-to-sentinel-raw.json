@@ -1,0 +1,19 @@
+{
+  "type": "edge",
+  "id": "rank-to-sentinel-raw",
+  "title": "Dropping the plus one loses the round trip",
+  "kind": "isomorphic",
+  "from": "rank-fold",
+  "to": "sentinel-fold",
+  "mapping": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "toRaw"
+  },
+  "refuted": {
+    "obligation": "round_trip:source",
+    "witness": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "raw_not_sent"
+    }
+  }
+}

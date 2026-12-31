@@ -1,0 +1,14 @@
+{
+  "type": "structure",
+  "id": "reorderable-regroupable-with-empty",
+  "title": "Reorderable and regroupable with an empty",
+  "steps": [
+    "combine",
+    "empty"
+  ],
+  "laws": {
+    "regroupable": "combine (combine a b) c = combine a (combine b c)",
+    "has-an-empty": "combine empty a = a and combine a empty = a",
+    "reorderable": "combine a b = combine b a"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "edge",
+  "id": "rank-to-raw-sent",
+  "title": "The sentinel mapping does not keep the raw step",
+  "kind": "projection",
+  "from": "rank-fold",
+  "to": "raw-fold",
+  "mapping": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "toSent"
+  },
+  "refuted": {
+    "obligation": "step:observe",
+    "witness": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "sent_not_raw"
+    }
+  }
+}

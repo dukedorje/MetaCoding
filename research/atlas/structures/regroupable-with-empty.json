@@ -1,0 +1,14 @@
+{
+  "type": "structure",
+  "id": "regroupable-with-empty",
+  "title": "Regroupable with an empty",
+  "steps": [
+    "combine",
+    "empty"
+  ],
+  "laws": {
+    "regroupable": "combine (combine a b) c = combine a (combine b c)",
+    "has-an-empty": "combine empty a = a and combine a empty = a"
+  },
+  "note": "No result is proved from these laws alone yet. Streaming equals batch is proved for the rank fold only."
+}

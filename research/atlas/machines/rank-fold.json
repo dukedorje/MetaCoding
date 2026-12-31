@@ -1,0 +1,46 @@
+{
+  "type": "machine",
+  "id": "rank-fold",
+  "title": "Greatest rank seen, empty kept apart from rank 0",
+  "caller": "A reader that needs the highest rank observed so far, and needs to know when nothing was observed.",
+  "state": "Option Nat",
+  "start": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "startRank"
+  },
+  "steps": {
+    "observe": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "observe"
+    },
+    "join": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "join"
+    }
+  },
+  "reads": {
+    "rank": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "readRank"
+    }
+  },
+  "left_out": [
+    "the payload carried with a rank",
+    "ties between equal ranks",
+    "the TypeScript selector this models: it is a model written as the specification"
+  ],
+  "results": {
+    "streaming equals batch": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "stream_batch"
+    },
+    "a left fold from any state is a join with the batch": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "foldl_join"
+    },
+    "empty differs from one rank 0": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "batch_separates"
+    }
+  }
+}

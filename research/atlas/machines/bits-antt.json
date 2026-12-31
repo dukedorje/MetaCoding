@@ -1,0 +1,34 @@
+{
+  "type": "machine",
+  "id": "bits-antt",
+  "title": "Four-phase scheduler, as a bit pair (AnTT)",
+  "caller": "A scheduler client that asks only whether work is due.",
+  "state": "Bool × Bool",
+  "start": {
+    "file": "docs/spikes/proof-boundary/src/Lib.antt",
+    "name": "startB"
+  },
+  "steps": {
+    "tick": {
+      "file": "docs/spikes/proof-boundary/src/Lib.antt",
+      "name": "tickB"
+    },
+    "reset": {
+      "file": "docs/spikes/proof-boundary/src/Lib.antt",
+      "name": "resetB"
+    }
+  },
+  "reads": {
+    "due": {
+      "file": "docs/spikes/proof-boundary/src/Lib.antt",
+      "name": "dueB"
+    }
+  },
+  "left_out": [
+    "what runs when work is due",
+    "any modulus other than 4",
+    "queues and payload",
+    "the running scheduler: this is a model written as the specification",
+    "nothing proves this transcription equal to the Lean one"
+  ]
+}

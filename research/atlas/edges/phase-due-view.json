@@ -1,0 +1,16 @@
+{
+  "type": "edge",
+  "id": "phase-due-view",
+  "title": "The due bit alone is not enough state to carry tick",
+  "kind": "projection",
+  "from": "phase",
+  "view": "due",
+  "refuted": {
+    "obligation": "step:tick",
+    "witness": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "due_separates_after_two"
+    }
+  },
+  "note": "Phases 1 and 2 agree on due now and after one tick, and differ after two."
+}

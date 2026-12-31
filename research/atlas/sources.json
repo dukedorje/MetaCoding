@@ -1,0 +1,23 @@
+{
+  "files": {
+    "docs/spikes/proof-boundary/src/Phase.lean": {
+      "checker": "lean",
+      "toolchain": "leanprover/lean4:v4.35.0"
+    },
+    "docs/spikes/compare-lean/src/Compare.lean": {
+      "checker": "lean",
+      "toolchain": "leanprover/lean4:v4.35.0"
+    },
+    "docs/spikes/proof-boundary/src/Lib.antt": {
+      "checker": "antt",
+      "pin": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+      "project": "docs/spikes/proof-boundary"
+    }
+  },
+  "projects": {
+    "docs/spikes/proof-boundary/mutant": {
+      "checker": "antt",
+      "pin": "3237c1496bb7566637d2bacf51c67d8c984d4e56"
+    }
+  }
+}

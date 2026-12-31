@@ -1,0 +1,79 @@
+{
+  "type": "edge",
+  "id": "phase-to-bits-antt",
+  "title": "A phase is its high and low bit, and AnTT uses the mapping as an equality",
+  "kind": "isomorphic",
+  "from": "phase-antt",
+  "to": "bits-antt",
+  "mapping": {
+    "file": "docs/spikes/proof-boundary/src/Lib.antt",
+    "name": "toBits"
+  },
+  "inverse": {
+    "file": "docs/spikes/proof-boundary/src/Lib.antt",
+    "name": "fromBits"
+  },
+  "start": {
+    "file": "docs/spikes/proof-boundary/src/Lib.antt",
+    "name": "start-hom"
+  },
+  "steps": {
+    "tick": {
+      "to": "tick",
+      "proof": {
+        "file": "docs/spikes/proof-boundary/src/Lib.antt",
+        "name": "tick-hom"
+      }
+    },
+    "reset": {
+      "to": "reset",
+      "proof": {
+        "file": "docs/spikes/proof-boundary/src/Lib.antt",
+        "name": "reset-hom"
+      }
+    }
+  },
+  "reads": {
+    "due": {
+      "to": "due",
+      "proof": {
+        "file": "docs/spikes/proof-boundary/src/Lib.antt",
+        "name": "due-hom"
+      }
+    }
+  },
+  "round_trips": {
+    "source": {
+      "file": "docs/spikes/proof-boundary/src/Lib.antt",
+      "name": "from-to"
+    },
+    "target": {
+      "file": "docs/spikes/proof-boundary/src/Lib.antt",
+      "name": "to-from"
+    }
+  },
+  "mutants": [
+    "phase-to-bits-swapped-antt"
+  ],
+  "as_equality": [
+    {
+      "file": "docs/spikes/proof-boundary/src/Lib.antt",
+      "name": "phase-equiv"
+    },
+    {
+      "file": "docs/spikes/proof-boundary/src/Lib.antt",
+      "name": "tick-path"
+    },
+    {
+      "file": "docs/spikes/proof-boundary/src/Lib.antt",
+      "name": "transport-p1"
+    }
+  ],
+  "crossed": {
+    "the bit tick at 00, from the phase proof": {
+      "file": "docs/spikes/proof-boundary/src/Lib.antt",
+      "name": "tick-at-zero"
+    }
+  },
+  "note": "Only tick is carried as an equality, packed as a two-argument step. Reset and due are not."
+}

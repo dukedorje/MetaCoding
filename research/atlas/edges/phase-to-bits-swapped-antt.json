@@ -1,0 +1,19 @@
+{
+  "type": "edge",
+  "id": "phase-to-bits-swapped-antt",
+  "title": "Swapping the bit weights does not keep tick (AnTT rejects the claim)",
+  "kind": "isomorphic",
+  "from": "phase-antt",
+  "to": "bits-antt",
+  "mapping": {
+    "file": "docs/spikes/proof-boundary/src/Lib.antt",
+    "name": "toSwap"
+  },
+  "refuted": {
+    "obligation": "step:tick",
+    "witness": {
+      "project": "docs/spikes/proof-boundary/mutant",
+      "message": "TypeMismatch.*false-comm"
+    }
+  }
+}

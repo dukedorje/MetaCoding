@@ -1,0 +1,38 @@
+{
+  "type": "machine",
+  "id": "raw-fold",
+  "title": "Greatest rank seen, starting from 0",
+  "caller": "A reader that needs the highest rank and does not ask whether anything was observed.",
+  "state": "Nat",
+  "start": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "startRaw"
+  },
+  "steps": {
+    "observe": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "stepRaw"
+    },
+    "join": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "joinRaw"
+    }
+  },
+  "reads": {
+    "greatest": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "readRaw"
+    }
+  },
+  "left_out": [
+    "the payload carried with a rank",
+    "ties between equal ranks",
+    "the TypeScript selector this models: it is a model written as the specification"
+  ],
+  "results": {
+    "no events and one event of rank 0 fold to the same value": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "collapse_confuses"
+    }
+  }
+}

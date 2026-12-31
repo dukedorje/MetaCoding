@@ -1,0 +1,8 @@
+{
+  "type": "edge",
+  "id": "reorderable-extends-regroupable",
+  "title": "Reorderable and regroupable with an empty is regroupable with an empty",
+  "kind": "extends",
+  "from": "reorderable-regroupable-with-empty",
+  "to": "regroupable-with-empty"
+}

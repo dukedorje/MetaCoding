@@ -1,0 +1,36 @@
+{
+  "type": "edge",
+  "id": "rank-fits-reorderable",
+  "title": "The rank fold's join is also reorderable",
+  "kind": "fits",
+  "from": "rank-fold",
+  "to": "reorderable-regroupable-with-empty",
+  "binds": {
+    "combine": "join",
+    "empty": "start"
+  },
+  "laws": {
+    "regroupable": [
+      {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "join_assoc"
+      }
+    ],
+    "has-an-empty": [
+      {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "join_none_right"
+      },
+      {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "join_comm"
+      }
+    ],
+    "reorderable": [
+      {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "join_comm"
+      }
+    ]
+  }
+}

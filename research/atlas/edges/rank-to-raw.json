@@ -1,0 +1,62 @@
+{
+  "type": "edge",
+  "id": "rank-to-raw",
+  "title": "The greatest rank from 0 is a shadow of the rank fold",
+  "kind": "projection",
+  "from": "rank-fold",
+  "to": "raw-fold",
+  "mapping": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "toRaw"
+  },
+  "start": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "start_raw"
+  },
+  "steps": {
+    "observe": {
+      "to": "observe",
+      "proof": {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "step_raw"
+      }
+    },
+    "join": {
+      "to": "join",
+      "proof": {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "join_raw"
+      }
+    }
+  },
+  "reads": {
+    "rank": {
+      "to": "greatest",
+      "proof": {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "read_raw"
+      }
+    }
+  },
+  "covers": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "raw_covers"
+  },
+  "merged": {
+    "same_shadow": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "raw_merges"
+    },
+    "told_apart": {
+      "by": "state",
+      "proof": {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "raw_merged_distinct"
+      }
+    }
+  },
+  "mutants": [
+    "rank-to-raw-sent"
+  ],
+  "note": "The hidden state is whether anything was observed. The shadow's read is computed from the source's read and is coarser than it."
+}

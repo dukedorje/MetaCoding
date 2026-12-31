@@ -1,0 +1,33 @@
+{
+  "type": "machine",
+  "id": "bits",
+  "title": "Four-phase scheduler, as a bit pair (Lean)",
+  "caller": "A scheduler client that asks only whether work is due.",
+  "state": "Bool × Bool",
+  "start": {
+    "file": "docs/spikes/proof-boundary/src/Phase.lean",
+    "name": "startB"
+  },
+  "steps": {
+    "tick": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "tickB"
+    },
+    "reset": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "resetB"
+    }
+  },
+  "reads": {
+    "due": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "dueB"
+    }
+  },
+  "left_out": [
+    "what runs when work is due",
+    "any modulus other than 4",
+    "queues and payload",
+    "the running scheduler: this is a model written as the specification"
+  ]
+}

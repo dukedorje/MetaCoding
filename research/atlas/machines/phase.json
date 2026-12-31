@@ -1,0 +1,47 @@
+{
+  "type": "machine",
+  "id": "phase",
+  "title": "Four-phase scheduler, as a phase (Lean)",
+  "caller": "A scheduler client that asks only whether work is due.",
+  "state": "Phase",
+  "start": {
+    "file": "docs/spikes/proof-boundary/src/Phase.lean",
+    "name": "start"
+  },
+  "steps": {
+    "tick": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "tick"
+    },
+    "reset": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "reset"
+    }
+  },
+  "reads": {
+    "due": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "due"
+    }
+  },
+  "left_out": [
+    "what runs when work is due",
+    "any modulus other than 4",
+    "queues and payload",
+    "the running scheduler: this is a model written as the specification"
+  ],
+  "results": {
+    "reset always gives due": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "reset_always_due"
+    },
+    "one tick from phase 1 is not due": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "tick_from_p1_not_due"
+    },
+    "start, reset and four ticks are all due": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "stories_same_due"
+    }
+  }
+}

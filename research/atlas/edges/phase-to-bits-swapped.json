@@ -1,0 +1,19 @@
+{
+  "type": "edge",
+  "id": "phase-to-bits-swapped",
+  "title": "Swapping the bit weights does not keep tick",
+  "kind": "isomorphic",
+  "from": "phase",
+  "to": "bits",
+  "mapping": {
+    "file": "docs/spikes/proof-boundary/src/Phase.lean",
+    "name": "toSwap"
+  },
+  "refuted": {
+    "obligation": "step:tick",
+    "witness": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "wrong_translation_fails"
+    }
+  }
+}

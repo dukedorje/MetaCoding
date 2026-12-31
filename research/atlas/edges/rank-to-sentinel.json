@@ -1,0 +1,68 @@
+{
+  "type": "edge",
+  "id": "rank-to-sentinel",
+  "title": "Empty is 0 and rank n is n plus one",
+  "kind": "isomorphic",
+  "from": "rank-fold",
+  "to": "sentinel-fold",
+  "mapping": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "toSent"
+  },
+  "inverse": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "fromSent"
+  },
+  "start": {
+    "file": "docs/spikes/compare-lean/src/Compare.lean",
+    "name": "start_sent"
+  },
+  "steps": {
+    "observe": {
+      "to": "observe",
+      "proof": {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "step_observe"
+      }
+    },
+    "join": {
+      "to": "join",
+      "proof": {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "join_sent"
+      }
+    }
+  },
+  "reads": {
+    "rank": {
+      "to": "rank",
+      "proof": {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "read_sent"
+      }
+    }
+  },
+  "round_trips": {
+    "source": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "from_to"
+    },
+    "target": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "to_from"
+    }
+  },
+  "mutants": [
+    "rank-to-sentinel-raw"
+  ],
+  "crossed": {
+    "decoding the sentinel fold gives the stream": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "decode_stream"
+    },
+    "the compiled reference runs the sentinel fold": {
+      "file": "docs/spikes/compare-lean/src/Compare.lean",
+      "name": "reference_csimp_proof"
+    }
+  }
+}

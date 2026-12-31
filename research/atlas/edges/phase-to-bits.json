@@ -1,0 +1,64 @@
+{
+  "type": "edge",
+  "id": "phase-to-bits",
+  "title": "A phase is its high and low bit",
+  "kind": "isomorphic",
+  "from": "phase",
+  "to": "bits",
+  "mapping": {
+    "file": "docs/spikes/proof-boundary/src/Phase.lean",
+    "name": "toBits"
+  },
+  "inverse": {
+    "file": "docs/spikes/proof-boundary/src/Phase.lean",
+    "name": "fromBits"
+  },
+  "start": {
+    "file": "docs/spikes/proof-boundary/src/Phase.lean",
+    "name": "start_comm"
+  },
+  "steps": {
+    "tick": {
+      "to": "tick",
+      "proof": {
+        "file": "docs/spikes/proof-boundary/src/Phase.lean",
+        "name": "tick_comm"
+      }
+    },
+    "reset": {
+      "to": "reset",
+      "proof": {
+        "file": "docs/spikes/proof-boundary/src/Phase.lean",
+        "name": "reset_comm"
+      }
+    }
+  },
+  "reads": {
+    "due": {
+      "to": "due",
+      "proof": {
+        "file": "docs/spikes/proof-boundary/src/Phase.lean",
+        "name": "due_comm"
+      }
+    }
+  },
+  "round_trips": {
+    "source": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "round_to"
+    },
+    "target": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "round_from"
+    }
+  },
+  "mutants": [
+    "phase-to-bits-swapped"
+  ],
+  "crossed": {
+    "due after one tick, written on bits, is due after one tick on the phase": {
+      "file": "docs/spikes/proof-boundary/src/Phase.lean",
+      "name": "step_agree"
+    }
+  }
+}

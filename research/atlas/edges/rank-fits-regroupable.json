@@ -1,0 +1,30 @@
+{
+  "type": "edge",
+  "id": "rank-fits-regroupable",
+  "title": "The rank fold's join is regroupable with an empty",
+  "kind": "fits",
+  "from": "rank-fold",
+  "to": "regroupable-with-empty",
+  "binds": {
+    "combine": "join",
+    "empty": "start"
+  },
+  "laws": {
+    "regroupable": [
+      {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "join_assoc"
+      }
+    ],
+    "has-an-empty": [
+      {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "join_none_right"
+      },
+      {
+        "file": "docs/spikes/compare-lean/src/Compare.lean",
+        "name": "join_comm"
+      }
+    ]
+  }
+}
