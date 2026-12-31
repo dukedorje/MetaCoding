@@ -11,11 +11,11 @@
 
 import { describe, expect, test } from "bun:test";
 import { discriminate } from "../../src/testkit/discriminate.ts";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { blobOf, evaluate, expectedOutcomes, findDecl, loadWorld, makeRecord, type Entry, type World } from "./lib.ts";
-import { askLean, classifyAntt, classifyLean, classifyRejection, replay, type LeanRun } from "./replay.ts";
+import { askLean, askRejection, classifyAntt, classifyLean, classifyRejection, replay, type LeanRun } from "./replay.ts";
 
 const FILE = "m/M.lean";
 const c = (name: string) => ({ file: FILE, name });
@@ -1039,6 +1039,36 @@ describe.skipIf(!haveLean)("judge 2 and 12: Lean admits a name only for a checke
   }, LEAN_TEST_MS);
 });
 
+// ---------------------------------------------------------- replay, with AnTT
+// Judge 1. The seed's AnTT mutant used to be rejected whatever mapping it
+// held, because its claim left the phase open. The pair below is the seed
+// mutant and the same project with the correct mapping put back.
+
+const REPO = resolve(import.meta.dir, "../..");
+const MUTANT = "docs/spikes/proof-boundary/mutant";
+const mutantEdge = JSON.parse(readFileSync(join(REPO, "research/atlas/edges/phase-to-bits-swapped-antt.json"), "utf8"));
+const anttPin = JSON.parse(readFileSync(join(REPO, "research/atlas/sources.json"), "utf8")).projects[MUTANT].pin as string;
+const mutantProject = (lib: string) =>
+  onDisk({ "m/antt-project.json": readFileSync(join(REPO, MUTANT, "antt-project.json"), "utf8"), "m/src/Lib.antt": lib });
+const seedMutant = readFileSync(join(REPO, MUTANT, "src/Lib.antt"), "utf8");
+const rejection = (lib: string) => askRejection(mutantProject(lib), "m", anttPin, mutantEdge.refuted.witness.message);
+const haveAntt = rejection(seedMutant) !== "tool-missing";
+
+describe.skipIf(!haveAntt)("judge 1: the AnTT mutant is rejected for its mapping", () => {
+  test("the swapped weights are rejected with the stated message, and the correct weights are admitted", async () => {
+    const corrected = seedMutant.replace("toSwap p1 = (true, false)", "toSwap p1 = (false, true)").replace("toSwap p2 = (false, true)", "toSwap p2 = (true, false)");
+    expect(corrected).not.toBe(seedMutant);
+    await discriminate({
+      name: "the same claim over two mappings",
+      verdict: (lib: string) => {
+        const got = rejection(lib);
+        return got === "admitted" ? "admitted" : got.startsWith("rejected:") ? "the-intended-rejection" : got;
+      },
+      cases: { "the-intended-rejection": seedMutant, admitted: corrected },
+    });
+  }, 120_000);
+});
+
 // --------------------------------------------------------------- the atlas
 // The entries in this repository. This fails with `stale` when a cited file
 // changes and replay.ts has not been run since. That is its purpose.
@@ -1062,9 +1092,10 @@ describe("the atlas in this repository", () => {
     expect(report.entries.find((e) => e.id === "phase-to-bits-antt")!.as_equality).toBe(true);
   });
 
-  test("every pinned Lean test above ran: a skipped group is not a passing one", () => {
+  test("a skipped checker group is named, not left as a quiet skip", () => {
     // Where the toolchain is missing this says so instead of leaving a quiet skip in the count.
     if (!haveLean) console.warn(`atlas: ${TOOLCHAIN} is not installed, so the Lean replay tests were skipped`);
-    expect(typeof haveLean).toBe("boolean");
+    if (!haveAntt) console.warn(`atlas: AnTT ${anttPin} is not built, so the AnTT replay test was skipped`);
+    expect([typeof haveLean, typeof haveAntt]).toEqual(["boolean", "boolean"]);
   });
 });

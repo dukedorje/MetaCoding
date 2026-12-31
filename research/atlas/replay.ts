@@ -158,6 +158,12 @@ function runAntt(root: string, project: string, pin: string): Ran {
   return sh([antt, "check", "--no-cache", src], dir, { ANTT_CACHE_DIR: join(dir, "cache") });
 }
 
+/** Runs a project that must be rejected and says how it ended. */
+export function askRejection(root: string, project: string, pin: string, message: string): string {
+  const ran = runAntt(root, project, pin);
+  return ran === "tool-missing" ? ran : classifyRejection(ran.exit, ran.output, message);
+}
+
 export interface ReplaySummary {
   written: string[];
   failed: string[];
